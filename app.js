@@ -63,6 +63,7 @@ function sectionSeconds(section = currentSection(), level = state.level) {
     return base;
   }
   const base = section?.seconds || DEFAULT_TEST_SECONDS;
+  if (section?.fixedTime) return base;
   if (level === "easy") return Math.round(base * 1.15);
   if (level === "hard") return Math.round(base * 0.85);
   return base;
@@ -346,6 +347,7 @@ window.addEventListener("beforeunload", (event) => {
 // Keyboard: 1–8 or א–ח pick an answer, arrows move between questions, Enter continues.
 document.addEventListener("keydown", (event) => {
   if (state.mode !== "test" && state.mode !== "examples") return;
+  if (state.mode === "test" && currentSection()?.sheet) return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.target.closest?.("input, textarea, select")) return;
 
@@ -867,9 +869,17 @@ function demoQuestions(sectionId) {
   return Array.from({ length: count }, (_, i) => pool[Math.floor(i * step)]);
 }
 
+function examQuestionCount(section) {
+  if (section.sheet) return section.sheetExam;
+  if (section.session) return section.session.exam.test;
+  return DRAW.exam.test;
+}
+
 function demoSeconds(sectionId) {
+  const section = SECTIONS.find((item) => item.id === sectionId);
   const full = EXAM_SECONDS[sectionId] || DEFAULT_TEST_SECONDS;
-  return Math.max(30, Math.round((full * DEMO_PER_SECTION) / DRAW.exam.test / 5) * 5);
+  const rows = section ? examQuestionCount(section) : DRAW.exam.test;
+  return Math.max(30, Math.round((full * DEMO_PER_SECTION) / rows / 5) * 5);
 }
 
 function demoCardHtml() {
@@ -1250,14 +1260,14 @@ function showExamIntro() {
           <li>
             <span class="mono step-num">${String(index + 1).padStart(2, "0")}</span>
             <span class="step-title">${section.title}</span>
-            <span class="step-meta"><span class="mono">${DRAW.exam.test}</span> שאלות</span>
+            <span class="step-meta"><span class="mono">${examQuestionCount(section)}</span> ${section.sheet ? "שורות" : "שאלות"}</span>
             <span class="mono step-time">${formatClock(EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS)}</span>
           </li>
         `).join("")}
         <li class="total">
           <span></span>
           <span class="step-title">סה״כ</span>
-          <span class="step-meta"><span class="mono">${DRAW.exam.test * SECTIONS.length}</span> שאלות</span>
+          <span class="step-meta"><span class="mono">${SECTIONS.reduce((sum, section) => sum + examQuestionCount(section), 0)}</span> שאלות</span>
           <span class="mono step-time">${formatClock(totalSeconds)}</span>
         </li>
       </ol>
@@ -1372,7 +1382,7 @@ function renderExamGate() {
       <h1>${section.title}</h1>
       <p class="muted">${isolateMath(section.instruction)}</p>
       <dl class="gate-meta">
-        <div><dt>שאלות</dt><dd class="mono">${count}</dd></div>
+        <div><dt>${section.sheet ? "שורות" : "שאלות"}</dt><dd class="mono">${count}</dd></div>
         <div><dt>זמן</dt><dd class="mono">${formatClock(sectionSeconds(section))}</dd></div>
         <div><dt>רמה</dt><dd>${levelBadge()}</dd></div>
       </dl>
@@ -1929,13 +1939,15 @@ function renderGate() {
       <p class="kicker">${section.title}</p>
       <h1>מוכנה?</h1>
       <dl class="gate-meta">
-        <div><dt>שאלות</dt><dd class="mono">${count}</dd></div>
+        <div><dt>${section.sheet ? "שורות" : "שאלות"}</dt><dd class="mono">${count}</dd></div>
         <div><dt>זמן</dt><dd class="mono">${formatClock(seconds)}</dd></div>
         <div><dt>רמה</dt><dd>${levelBadge()}</dd></div>
       </dl>
       <ul class="gate-tips">
-        <li>תוכלי לקפוץ בחזרה לכל שאלה דרך הנקודות שלמעלה.</li>
-        <li class="desk-only">מקשים <kbd>1</kbd>–<kbd>4</kbd> בחרי תשובה, והחיצים יעבירו אותך בין השאלות.</li>
+        ${section.sheet
+          ? "<li>כל השורות על מסך אחד. סמני ✓ אם שני הצדדים זהים ו־✕ אם יש הבדל, ואז הגישי.</li>"
+          : `<li>תוכלי לקפוץ בחזרה לכל שאלה דרך הנקודות שלמעלה.</li>
+        <li class="desk-only">מקשים <kbd>1</kbd>–<kbd>4</kbd> בחרי תשובה, והחיצים יעבירו אותך בין השאלות.</li>`}
         ${section.hasManual ? "<li>המסמך יישאר זמין לך בכל רגע דרך הכפתור „פתיחת המסמך”.</li>" : ""}
       </ul>
       <button type="button" class="primary wide" id="start-test">יאללה · מפעילים שעון</button>
@@ -2000,6 +2012,10 @@ function dotsHtml() {
 }
 
 function renderTest() {
+  if (currentSection()?.sheet) {
+    renderSheet();
+    return;
+  }
   const section = currentSection();
   const questions = testQuestions();
   const question = questions[state.testIndex];
@@ -2038,6 +2054,78 @@ function renderTest() {
   document.getElementById("finish-btn")?.addEventListener("click", () => {
     const left = state.answers.filter((answer) => answer === null).length;
     if (left && !window.confirm(`נשארו לך ${left} שאלות בלי תשובה. לסיים בכל זאת?`)) return;
+    finishTest();
+  });
+}
+
+function renderSheet() {
+  const section = currentSection();
+  const questions = testQuestions();
+  const answered = state.answers.filter((answer) => answer !== null).length;
+  const leftHead = section.id === "speed-names" ? "שם 1" : "מספר 1";
+  const rightHead = section.id === "speed-names" ? "שם 2" : "מספר 2";
+  focusBar({
+    count: `נענו <span class="mono">${answered}</span> מתוך <span class="mono">${questions.length}</span>`,
+    timer: true,
+  });
+  updateTimerDisplay();
+  window.scrollTo(0, 0);
+
+  app.innerHTML = `
+    <section class="q-screen">
+      <p class="q-instruction">${isolateMath(section.instruction)}</p>
+      <p class="cmp-legend"><span>✓ זהה</span><span>✕ שונה</span></p>
+      <div class="cmp-wrap">
+        <table class="cmp ${section.id === "speed-names" ? "cmp-names" : "cmp-nums"}">
+          <thead>
+            <tr>
+              <th>${leftHead}</th>
+              <th class="cmp-mark-head"><span class="sr">סימון</span></th>
+              <th>${rightHead}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${questions.map((question, index) => {
+              const selected = state.answers[index];
+              return `
+                <tr>
+                  <td class="cmp-val"><bdi>${escapeXml(question.left)}</bdi></td>
+                  <td class="cmp-marks">
+                    <button type="button" class="cmp-mark ${selected === "זהה" ? "selected" : ""}" data-row="${index}" data-choice="זהה" aria-label="שורה ${index + 1}, זהה" aria-pressed="${selected === "זהה"}">✓</button>
+                    <button type="button" class="cmp-mark ${selected === "שונה" ? "selected" : ""}" data-row="${index}" data-choice="שונה" aria-label="שורה ${index + 1}, שונה" aria-pressed="${selected === "שונה"}">✕</button>
+                  </td>
+                  <td class="cmp-val"><bdi>${escapeXml(question.right)}</bdi></td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+      <div class="q-footer">
+        <button type="button" class="primary" id="submit-btn">הגשה</button>
+      </div>
+    </section>
+  `;
+
+  app.querySelectorAll("[data-row]").forEach((button) => {
+    button.addEventListener("click", () => {
+      if (state.mode !== "test") return;
+      const row = Number(button.dataset.row);
+      state.answers[row] = button.dataset.choice;
+      const cell = button.parentElement;
+      cell.querySelectorAll("[data-row]").forEach((item) => {
+        const on = item === button;
+        item.classList.toggle("selected", on);
+        item.setAttribute("aria-pressed", String(on));
+      });
+      const done = state.answers.filter((answer) => answer !== null).length;
+      const count = document.querySelector(".fb-count");
+      if (count) count.innerHTML = `נענו <span class="mono">${done}</span> מתוך <span class="mono">${questions.length}</span>`;
+    });
+  });
+  document.getElementById("submit-btn").addEventListener("click", () => {
+    const left = state.answers.filter((answer) => answer === null).length;
+    if (left && !window.confirm(`נשארו ${left} שורות בלי סימון. להגיש בכל זאת?`)) return;
     finishTest();
   });
 }
@@ -2244,7 +2332,10 @@ function reviewSnippet(sectionId, question) {
   if (sectionId === "syntax") {
     return `<div class="chips small">${question.list.map((word, i) => `<span class="chip"><small>${i + 1}</small>${word}</span>`).join("")}</div><p>${question.prompt}</p>`;
   }
-  if (sectionId === "pairs") return `<div class="pair small"><span class="pair-box">${question.left}</span><span class="pair-box">${question.right}</span></div>`;
+  if (sectionId === "instructions") return instructionFigure(question);
+  if (sectionId === "pairs" || sectionId === "speed-numbers" || sectionId === "speed-names") {
+    return `<div class="pair small"><span class="pair-box">${escapeXml(question.left)}</span><span class="pair-box">${escapeXml(question.right)}</span></div>`;
+  }
   if (sectionId === "numbers") return seriesHtml(question.seq.map((num) => `<span class="seq-item">${num}</span>`), "small");
   if (sectionId === "shapes") return seriesHtml(question.sequence.map((shape) => `<span class="shape-frame">${shapeSvg(shape)}</span>`), "small shapes");
   if (sectionId === "boxes") return boxesSolutionHtml(question, { id: "review" });
@@ -2306,7 +2397,33 @@ function pictureChoices(pictures, selected, extra = "") {
   `;
 }
 
+function instructionFigure(question) {
+  const rows = ["א", "ב", "ג", "ד", "ה"];
+  return `
+    <div class="inst-words" dir="rtl">
+      ${question.words.map((word) => `<span class="chip">${escapeXml(word)}</span>`).join("")}
+    </div>
+    <p class="prompt">${escapeXml(question.prompt)}</p>
+    <div class="cmp-wrap">
+      <table class="cmp inst-grid" dir="rtl">
+        <tbody>
+          ${question.grid.map((cols, index) => `
+            <tr>
+              <th scope="row">${rows[index]}</th>
+              ${cols.map((cell) => `<td>${cell ? escapeXml(cell) : ""}</td>`).join("")}
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
 function renderBody(sectionId, question, selected = null) {
+  if (sectionId === "instructions") {
+    return `${instructionFigure(question)}${choiceList(question.choices, selected, "omr-row")}`;
+  }
+
   if (sectionId === "syntax") {
     return `
       <div class="chips">${question.list.map((word, index) => `<span class="chip"><small>${index + 1}</small>${word}</span>`).join("")}</div>
@@ -2315,11 +2432,11 @@ function renderBody(sectionId, question, selected = null) {
     `;
   }
 
-  if (sectionId === "pairs") {
+  if (sectionId === "pairs" || sectionId === "speed-numbers" || sectionId === "speed-names") {
     return `
       <div class="pair">
-        <span class="pair-box">${question.left}</span>
-        <span class="pair-box">${question.right}</span>
+        <span class="pair-box">${escapeXml(question.left)}</span>
+        <span class="pair-box">${escapeXml(question.right)}</span>
       </div>
       ${choiceList(["זהה", "שונה"], selected, "omr-row")}
     `;

@@ -31,6 +31,54 @@ QUESTIONS.cubes = [];
 QUESTIONS.matrix = [];
 QUESTIONS.grid = [];
 
+// Speed-and-accuracy sheets, matching the real exam: one table, mark every row, two minutes.
+SECTIONS.push(
+  {
+    id: "speed-numbers",
+    title: "זריזות ודיוק במספרים",
+    blurb: "טבלה של מספרים ארוכים. בכל שורה מסמנים אם שני המספרים זהים.",
+    instruction: "לפנייך שתי עמודות של מספרים. בכל שורה סמני ✓ אם הם זהים ו־✕ אם יש הבדל, גם של ספרה אחת. יש שתי דקות לכל הטבלה.",
+    seconds: 120,
+    fixedTime: true,
+    sheet: true,
+    sheetEasy: 12,
+    sheetHard: 15,
+    sheetExam: 15,
+  },
+  {
+    id: "speed-names",
+    title: "זריזות ודיוק בשמות",
+    blurb: "טבלה של שמות. בכל שורה מסמנים אם שני השמות זהים.",
+    instruction: "לפנייך שתי עמודות של שמות. בכל שורה סמני ✓ אם הם זהים ו־✕ אם יש הבדל, גם של אות אחת. יש שתי דקות לכל הטבלה.",
+    seconds: 120,
+    fixedTime: true,
+    sheet: true,
+    sheetEasy: 12,
+    sheetHard: 15,
+    sheetExam: 15,
+  },
+);
+EXAM_SECONDS["speed-numbers"] = 120;
+EXAM_SECONDS["speed-names"] = 120;
+QUESTIONS["speed-numbers"] = [];
+QUESTIONS["speed-names"] = [];
+
+// Exam-style instruction items: two letter-count differences, then a cell in a table.
+SECTIONS.push({
+  id: "instructions",
+  title: "הבנת הוראות",
+  blurb: "שורת מילים, שני חישובים, ואז מוצאים את התא הנכון בטבלה.",
+  instruction: "המילה הראשונה מימין היא זו שבקצה הימני. קודם מחשבים את שני ההפרשים, ורק אחר כך נכנסים לטבלה ובוחרים את אות השורה.",
+  seconds: 480,
+  session: {
+    easy: { examples: 2, test: 6 },
+    hard: { examples: 2, test: 6 },
+    exam: { examples: 0, test: 6 },
+  },
+});
+EXAM_SECONDS.instructions = 420;
+QUESTIONS.instructions = [];
+
 function makeSeededRandom(seed) {
   let state = seed | 0;
   return function rand() {
@@ -992,6 +1040,262 @@ function buildDiagramQuestions(rand, level) {
     for (let i = 0; i < 6000 && QUESTIONS.grid.filter((q) => q.level === level).length < target; i += 1) {
       const q = buildGridQuestion(rand, level);
       if (q && !keys.has(q.key)) { keys.add(q.key); QUESTIONS.grid.push(q); }
+    }
+  });
+}());
+
+// ---------------------------------------------------------------- speed sheets
+
+(function buildSpeedSheets() {
+  const rand = makeSeededRandom(20261219);
+  const DIGITS = "0123456789";
+  const LETTERS = "אבגדהוזחטיכלמנסעפצקרשת";
+  const SIMILAR = [["א", "ע"], ["ה", "ח"], ["כ", "ק"], ["ת", "ט"], ["ו", "י"], ["ס", "ש"], ["ב", "כ"], ["ג", "ז"]];
+  const FIRST = ["אביגדור", "עמירם", "אודרי", "חנה", "יולאנה", "יונתן", "דניאלה", "שוקי", "ניצה", "זהבה", "מיכאל", "מאירה", "שלומי", "אריאלה", "יוסף", "חביבה", "דינה", "שמעיה", "מרים", "קלמן", "שנורא", "רחל", "דוד", "נועה", "יעל", "אורן", "תמר", "ליאור", "הדר", "עידו", "מאיה", "רונית", "אבי", "שרה", "משה", "לאה", "יצחק", "רבקה", "אסתר", "דניאל", "מיכל", "עדי", "גיא", "שירה", "אלון", "קרן", "בועז", "הילה", "נתן", "אילן"];
+  const LAST = ["המאירי", "פריל", "קלמנסביץ", "איסטרובסקי", "וילברמן", "סנדרסון", "מקינטוש", "חוננברג", "אמסלם", "אבן-פרי", "מיכאלי", "מודלאי", "גולדברג", "מרגולי", "סטוסבסקי", "אוקונוביץ", "שיפמן", "סידסקי", "גרסיה", "ברונברגר", "חתאלי", "פרלסון", "שמעוני", "מנדלברג", "דונברג", "כהן", "לוי", "מזרחי", "פרץ", "ביטון", "אברהם", "דהן", "אוחיון", "חדד", "עמר", "ברק", "שפירא", "גולן", "נחום", "אלבז"];
+
+  function pick(list) {
+    return list[Math.floor(rand() * list.length)];
+  }
+
+  function changeAt(text, index, alphabet) {
+    const chars = [...text];
+    const current = chars[index];
+    let next = alphabet[Math.floor(rand() * alphabet.length)];
+    for (let guard = 0; next === current && guard < 6; guard += 1) {
+      next = alphabet[Math.floor(rand() * alphabet.length)];
+    }
+    if (next === current) {
+      const at = alphabet.indexOf(current);
+      next = alphabet[(at + 1) % alphabet.length];
+    }
+    if (index === 0 && alphabet === DIGITS && next === "0") next = "1";
+    chars[index] = next;
+    return chars.join("");
+  }
+
+  function numberOf(len) {
+    let out = String(1 + Math.floor(rand() * 9));
+    while (out.length < len) out += String(Math.floor(rand() * 10));
+    return out;
+  }
+
+  function differNumber(value, hard) {
+    const span = hard ? [2, value.length - 3] : [0, value.length - 1];
+    const index = span[0] + Math.floor(rand() * (span[1] - span[0] + 1));
+    return changeAt(value, index, DIGITS);
+  }
+
+  function differName(full, hard) {
+    const parts = full.split(" ");
+    const which = Math.floor(rand() * parts.length);
+    const word = parts[which];
+    const chars = [...word];
+    let next = null;
+    if (hard) {
+      const hits = chars.map((char, index) => (SIMILAR.some((pair) => pair.includes(char)) ? index : -1)).filter((index) => index >= 0);
+      if (hits.length && rand() < 0.7) {
+        const index = hits[Math.floor(rand() * hits.length)];
+        const pair = SIMILAR.find((item) => item.includes(chars[index]));
+        chars[index] = pair[0] === chars[index] ? pair[1] : pair[0];
+        next = chars.join("");
+      } else if (rand() < 0.5 && /[וי]/.test(word)) {
+        const idxs = chars.map((char, index) => (char === "ו" || char === "י" ? index : -1)).filter((index) => index >= 0);
+        chars.splice(idxs[Math.floor(rand() * idxs.length)], 1);
+        next = chars.join("");
+      } else {
+        const index = Math.floor(rand() * (chars.length + 1));
+        chars.splice(index, 0, rand() < 0.5 ? "ו" : "י");
+        next = chars.join("");
+      }
+    } else {
+      next = changeAt(word, Math.floor(rand() * word.length), LETTERS);
+    }
+    if (!next || next === word) return full;
+    parts[which] = next;
+    return parts.join(" ");
+  }
+
+  function pushPair(sectionId, level, left, right, same, explain) {
+    const key = `${sectionId}:${level}:${left}|${right}`;
+    if (QUESTIONS[sectionId].some((question) => question.key === key)) return false;
+    QUESTIONS[sectionId].push({
+      level,
+      left,
+      right,
+      answer: same ? "זהה" : "שונה",
+      explain,
+      key,
+    });
+    return true;
+  }
+
+  ["easy", "hard"].forEach((level) => {
+    const hard = level === "hard";
+    for (let i = 0; i < 80; i += 1) {
+      const len = hard ? 10 + (i % 3) : 8 + (i % 2);
+      const left = numberOf(len);
+      const same = i % 2 === 0;
+      const right = same ? left : differNumber(left, hard);
+      if (right === left && !same) continue;
+      pushPair(
+        "speed-numbers",
+        level,
+        left,
+        right,
+        same,
+        same ? "כל הספרות זהות לכל האורך." : "יש כאן הבדל בספרה אחת.",
+      );
+    }
+    const seenNames = new Set();
+    for (let i = 0; i < 400 && QUESTIONS["speed-names"].filter((question) => question.level === level).length < 80; i += 1) {
+      const left = `${pick(FIRST)} ${pick(LAST)}`;
+      const same = i % 2 === 0;
+      const right = same ? left : differName(left, hard);
+      if (right === left && !same) continue;
+      const finger = `${left}|${right}`;
+      if (seenNames.has(finger)) continue;
+      seenNames.add(finger);
+      pushPair(
+        "speed-names",
+        level,
+        left,
+        right,
+        same,
+        same ? "השמות זהים לגמרי." : "יש כאן הבדל באות אחת.",
+      );
+    }
+  });
+}());
+
+// ---------------------------------------------------------------- instruction tables
+
+(function buildInstructionBank() {
+  const rand = makeSeededRandom(20261220);
+  const ORD = ["", "הראשונה", "השנייה", "השלישית", "הרביעית", "החמישית", "השישית", "השביעית"];
+  const ROWS = ["א", "ב", "ג", "ד", "ה"];
+  const EASY = ["שמש", "כלב", "בית", "ילד", "ספר", "דלת", "פרח", "חצר", "עיר", "חתול", "מחשב", "חלון", "מורה", "כיתה", "כדור", "ציור", "משחק", "שולחן", "מחברת", "עיפרון", "תלמיד", "מוזיקה", "חשבון", "ספרייה", "מגרש", "חללית", "מצלמה", "אופניים"];
+  const HARD = ["טכנופוביה", "אנדרלמוסיה", "זנגביל", "אינדיבידואל", "קריסטלוגרפיה", "אוניברסיטה", "פסיכולוגיה", "אסטרונומיה", "גיאוגרפיה", "מתמטיקה", "אנציקלופדיה", "טמפרטורה", "ארכיטקטורה", "דמוקרטיה", "פילוסופיה", "אלקטרוניקה", "קונסטרוקציה", "ביבליוגרפיה", "כוריאוגרפיה", "סטטיסטיקה", "אנתרופולוגיה", "פיזיולוגיה", "קרטוגרפיה", "מטאורולוגיה"];
+
+  function pick(list) {
+    return list[Math.floor(rand() * list.length)];
+  }
+  function place(column) {
+    if (column.rel) {
+      const of = column.of;
+      const ofText = of === 1 ? "הימנית ביותר" : `${ORD[of]} מימין`;
+      return `במשבצת שמשמאל למשבצת ${ofText}`;
+    }
+    if (column.n === 1) return "במשבצת הימנית ביותר";
+    return `במשבצת ${ORD[column.n]} מימין`;
+  }
+  function actualCol(column) {
+    return column.n;
+  }
+
+  function make(level) {
+    const hard = level === "hard";
+    const pool = hard ? HARD : EASY;
+    const words = [];
+    const used = new Set();
+    let guard = 0;
+    while (words.length < 5 && guard < 40) {
+      guard += 1;
+      const word = pick(pool);
+      if (used.has(word)) continue;
+      used.add(word);
+      words.push(word);
+    }
+    if (words.length < 5) return null;
+    const len = words.map((word) => [...word].length);
+    const cols = hard ? 7 : 5;
+    const spots = [1, 2, 3, 4, 5];
+    const a = pick(spots);
+    let b = pick(spots.filter((n) => n !== a));
+    let c = pick(spots);
+    let d = pick(spots.filter((n) => n !== c));
+    if (a === c && b === d) d = spots.find((n) => n !== c && n !== d) || d;
+    const left = len[b - 1] - len[a - 1];
+    const right = len[d - 1] - len[c - 1];
+    const yes = left === right;
+
+    function column(preferRelative) {
+      if (preferRelative) {
+        const of = 1 + Math.floor(rand() * (cols - 1));
+        return { rel: true, of, n: of + 1 };
+      }
+      return { rel: false, n: 1 + Math.floor(rand() * cols) };
+    }
+    let truePlace = column(hard && rand() < 0.5);
+    let falsePlace = column(hard);
+    let spins = 0;
+    while (actualCol(truePlace) === actualCol(falsePlace) && spins < 8) {
+      falsePlace = column(hard);
+      spins += 1;
+    }
+    if (hard && !truePlace.rel && !falsePlace.rel) falsePlace = column(true);
+    if (actualCol(truePlace) === actualCol(falsePlace)) return null;
+
+    const trueWord = rand() < 0.5 ? "בן" : "בר";
+    const falseWord = trueWord === "בן" ? "בר" : "בן";
+    const targetWord = yes ? trueWord : falseWord;
+    const targetCol = (yes ? actualCol(truePlace) : actualCol(falsePlace)) - 1;
+    const answerRow = Math.floor(rand() * 5);
+    const grid = Array.from({ length: 5 }, () => Array(cols).fill(""));
+    grid[answerRow][targetCol] = targetWord;
+
+    for (let row = 0; row < 5; row += 1) {
+      if (row === answerRow) continue;
+      let col = Math.floor(rand() * cols);
+      for (let i = 0; col === targetCol && i < 6; i += 1) col = Math.floor(rand() * cols);
+      if (col !== targetCol) grid[row][col] = targetWord;
+    }
+    let others = 0;
+    for (let tries = 0; tries < 12 && others < 3; tries += 1) {
+      const row = Math.floor(rand() * 5);
+      const col = Math.floor(rand() * cols);
+      if (grid[row][col]) continue;
+      grid[row][col] = falseWord === targetWord ? trueWord : falseWord;
+      others += 1;
+    }
+    const hits = [];
+    grid.forEach((row, index) => { if (row[targetCol] === targetWord) hits.push(index); });
+    if (hits.length !== 1 || hits[0] !== answerRow) return null;
+    const flat = grid.flat();
+    if (flat.filter((cell) => cell === "בן").length < 2) return null;
+    if (flat.filter((cell) => cell === "בר").length < 2) return null;
+
+    const prompt = `אם בהחסרת מספר האותיות במילה ${ORD[a]} מימין ממספר האותיות במילה ${ORD[b]} מימין תתקבל תוצאה ששווה להחסרת מספר האותיות במילה ${ORD[c]} מימין ממספר האותיות במילה ${ORD[d]} מימין, יש לבחור באפשרות שבה המילה «${trueWord}» מופיעה ${place(truePlace)}. אם לא, יש לבחור באפשרות שבה המילה «${falseWord}» מופיעה ${place(falsePlace)}.`;
+    const listed = words.map((word, index) => `${word} (${len[index]})`).join(" · ");
+    const explain = `מימין לשמאל: ${listed}. ${len[b - 1]} פחות ${len[a - 1]} = ${left}, ו־${len[d - 1]} פחות ${len[c - 1]} = ${right}. ${yes ? "ההפרשים שווים" : "ההפרשים לא שווים"}, אז מחפשים «${targetWord}» במשבצת ${targetCol + 1} מימין. היא בשורה ${ROWS[answerRow]}.`;
+    const key = `instructions:${level}:${words.join(",")}:${prompt}:${JSON.stringify(grid)}`;
+    return {
+      level,
+      words,
+      grid,
+      prompt,
+      choices: ROWS.slice(),
+      answer: ROWS[answerRow],
+      explain,
+      equal: yes,
+      key,
+    };
+  }
+
+  ["easy", "hard"].forEach((level) => {
+    const seen = new Set();
+    let yes = 0;
+    let no = 0;
+    for (let i = 0; i < 800 && QUESTIONS.instructions.filter((question) => question.level === level).length < 28; i += 1) {
+      const question = make(level);
+      if (!question || seen.has(question.key)) continue;
+      const equal = question.equal;
+      if (equal && yes > no + 4) continue;
+      if (!equal && no > yes + 4) continue;
+      seen.add(question.key);
+      if (equal) yes += 1;
+      else no += 1;
+      QUESTIONS.instructions.push(question);
     }
   });
 }());
