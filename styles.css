@@ -1210,15 +1210,9 @@ body.focus main { max-width: 760px; }
 .mini-option .cube-view { width: 70px; height: 80px; }
 .inline-shape .cube-view, .inline-shape .matrix-cell { width: 40px; height: 44px; }
 
-/* manual illustration: slow flow in the pipes */
+/* manual illustration */
 
-.irrigation-scene { display: block; width: 100%; height: auto; }
-.irrigation-scene .irr-flow { stroke-dasharray: 10 8; animation: irr-flow 2.4s linear infinite; }
-
-@keyframes irr-flow {
-  from { stroke-dashoffset: 0; }
-  to { stroke-dashoffset: -36; }
-}
+.manual-illustration { display: block; width: 100%; height: auto; }
 
 /* feedback after an example */
 

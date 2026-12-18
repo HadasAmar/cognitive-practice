@@ -99,6 +99,11 @@ function escapeXml(value) {
     .replaceAll('"', "&quot;");
 }
 
+// "4×6" or "2×4 = 8" inside Hebrew text would render reversed (6×4). Keep each expression left-to-right.
+function isolateMath(text) {
+  return String(text ?? "").replace(/\d+(?:\s*[×+\-=]\s*\d+)+%?/g, (match) => `<span dir="ltr" class="math">${match}</span>`);
+}
+
 function isPracticeRow(row) {
   return !row.kind || row.kind === "practice";
 }
@@ -1013,7 +1018,7 @@ function categoryCard(section, index, history, suggestedId) {
       <span class="cat-body">
         ${section.id === suggestedId ? `<span class="cat-flag">הצעה להיום</span>` : ""}
         <strong class="cat-title">${section.title}</strong>
-        <span class="cat-blurb">${section.blurb}</span>
+        <span class="cat-blurb">${isolateMath(section.blurb)}</span>
         <span class="cat-levels">${pills}</span>
       </span>
     </button>
@@ -1041,7 +1046,7 @@ function showSectionLevels(sectionId) {
       <div>
         <p class="kicker">קטגוריה ${String(index + 1).padStart(2, "0")}</p>
         <h1>${section.title}</h1>
-        <p class="muted">${section.blurb}</p>
+        <p class="muted">${isolateMath(section.blurb)}</p>
       </div>
     </section>
 
@@ -1223,7 +1228,7 @@ function renderExamGate() {
       ${examStrip()}
       <p class="kicker">חלק ${exam.index + 1} מתוך ${exam.sectionIds.length}</p>
       <h1>${section.title}</h1>
-      <p class="muted">${section.instruction}</p>
+      <p class="muted">${isolateMath(section.instruction)}</p>
       <dl class="gate-meta">
         <div><dt>שאלות</dt><dd class="mono">${count}</dd></div>
         <div><dt>זמן</dt><dd class="mono">${formatClock(sectionSeconds(section))}</dd></div>
@@ -1582,118 +1587,6 @@ function renderManualIntro() {
   document.getElementById("back-home").addEventListener("click", showHome);
 }
 
-function irrigationSceneSvg() {
-  const cells = [];
-  for (let row = 0; row < 4; row += 1) {
-    for (let col = 0; col < 6; col += 1) {
-      const x = 318 + col * 22;
-      const y = 78 + row * 22;
-      const occupied = (row + col) % 3 !== 2;
-      cells.push(`
-        <rect x="${x}" y="${y}" width="18" height="18" rx="3" fill="${occupied ? "#e5f2ea" : "#ffffff"}" stroke="#1c1b19" stroke-width="1"/>
-        ${occupied ? `
-          <path d="M${x + 9} ${y + 14} V${y + 8}" stroke="#2f8f62" stroke-width="1.6" stroke-linecap="round"/>
-          <ellipse cx="${x + 9}" cy="${y + 6}" rx="4.5" ry="3.2" fill="#2f8f62"/>
-          <ellipse cx="${x + 6}" cy="${y + 7.5}" rx="3.2" ry="2.2" fill="#5aa882"/>
-          <ellipse cx="${x + 12}" cy="${y + 7.5}" rx="3.2" ry="2.2" fill="#5aa882"/>
-        ` : ""}
-      `);
-    }
-  }
-
-  return `
-    <svg class="irrigation-scene" viewBox="0 0 560 260" role="img" aria-label="הדמיית מערכת השקייה בחממה">
-      <defs>
-        <linearGradient id="gh-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#fbf8f2"/>
-          <stop offset="100%" stop-color="#f7f3ec"/>
-        </linearGradient>
-        <linearGradient id="tank-water" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#d6e2e8"/>
-          <stop offset="100%" stop-color="#8aa6b8"/>
-        </linearGradient>
-        <linearGradient id="tank-fert" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#e2e8cc"/>
-          <stop offset="100%" stop-color="#9aab6e"/>
-        </linearGradient>
-        <linearGradient id="tank-guard" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#f6c7b8"/>
-          <stop offset="100%" stop-color="#e0573a"/>
-        </linearGradient>
-        <linearGradient id="machine" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#ffffff"/>
-          <stop offset="100%" stop-color="#f1ebe1"/>
-        </linearGradient>
-      </defs>
-
-      <rect x="0" y="0" width="560" height="260" rx="18" fill="url(#gh-sky)"/>
-      <path d="M20 40 Q280 8 540 40 V70 Q280 42 20 70 Z" fill="#ece5d9" opacity="0.85"/>
-      <rect x="18" y="198" width="524" height="44" rx="8" fill="#e3dccf"/>
-      <rect x="18" y="198" width="524" height="10" fill="#d6ccbb"/>
-
-      <!-- tanks -->
-      <g class="irr-tank">
-        <rect x="28" y="88" width="44" height="88" rx="8" fill="url(#tank-water)" stroke="#1c1b19" stroke-width="2"/>
-        <rect x="34" y="96" width="32" height="28" rx="4" fill="#ffffff" opacity="0.55"/>
-        <circle cx="50" cy="78" r="10" fill="#8aa6b8" stroke="#1c1b19" stroke-width="2"/>
-        <text x="50" y="192" text-anchor="middle" font-size="11" font-weight="700" fill="#1c1b19">מים</text>
-      </g>
-      <g class="irr-tank">
-        <rect x="84" y="88" width="44" height="88" rx="8" fill="url(#tank-fert)" stroke="#1c1b19" stroke-width="2"/>
-        <rect x="90" y="96" width="32" height="28" rx="4" fill="#ffffff" opacity="0.55"/>
-        <circle cx="106" cy="78" r="10" fill="#9aab6e" stroke="#1c1b19" stroke-width="2"/>
-        <text x="106" y="192" text-anchor="middle" font-size="11" font-weight="700" fill="#1c1b19">דשן</text>
-      </g>
-      <g class="irr-tank">
-        <rect x="140" y="88" width="44" height="88" rx="8" fill="url(#tank-guard)" stroke="#1c1b19" stroke-width="2"/>
-        <rect x="146" y="96" width="32" height="28" rx="4" fill="#ffffff" opacity="0.55"/>
-        <circle cx="162" cy="78" r="10" fill="#e0573a" stroke="#1c1b19" stroke-width="2"/>
-        <text x="162" y="192" text-anchor="middle" font-size="11" font-weight="700" fill="#1c1b19">מגן</text>
-      </g>
-
-      <!-- pipes into processor -->
-      <path class="irr-flow" d="M72 130 H198" stroke="#8aa6b8" stroke-width="5" stroke-linecap="round"/>
-      <path class="irr-flow" d="M128 130 H198" stroke="#9aab6e" stroke-width="5" stroke-linecap="round"/>
-      <path class="irr-flow" d="M184 130 H198" stroke="#e0573a" stroke-width="5" stroke-linecap="round"/>
-
-      <!-- dosing processor -->
-      <g>
-        <rect x="198" y="78" width="92" height="100" rx="14" fill="url(#machine)" stroke="#1c1b19" stroke-width="2.2"/>
-        <rect x="210" y="92" width="68" height="36" rx="8" fill="#33312d"/>
-        <text x="244" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#f7f3ec">מינון</text>
-        <circle cx="220" cy="150" r="6" fill="#2f8f62"/>
-        <circle cx="244" cy="150" r="6" fill="#f3b9a8"/>
-        <circle cx="268" cy="150" r="6" fill="#8aa6b8"/>
-        <text x="244" y="172" text-anchor="middle" font-size="11" font-weight="700" fill="#1c1b19">מעבד</text>
-      </g>
-
-      <!-- hose to tray -->
-      <path class="irr-flow" d="M290 128 C310 128 310 108 330 108" stroke="#1c1b19" stroke-width="5" fill="none" stroke-linecap="round"/>
-      <circle cx="330" cy="108" r="5" fill="#8aa6b8"/>
-
-      <!-- planting tray 4x6 -->
-      <g>
-        <rect x="308" y="62" width="148" height="116" rx="12" fill="#c9bfae" stroke="#1c1b19" stroke-width="2"/>
-        <rect x="314" y="68" width="136" height="104" rx="8" fill="#b3a892"/>
-        ${cells.join("")}
-        <text x="382" y="192" text-anchor="middle" font-size="11" font-weight="700" fill="#1c1b19">משטח שתילה 4×6</text>
-      </g>
-
-      <!-- status panel -->
-      <g>
-        <rect x="478" y="78" width="64" height="100" rx="12" fill="#33312d" stroke="#1c1b19" stroke-width="2"/>
-        <rect x="486" y="90" width="48" height="28" rx="6" fill="#1c1b19"/>
-        <text x="510" y="108" text-anchor="middle" font-size="11" font-weight="700" fill="#e5f2ea">תקין</text>
-        <rect x="490" y="130" width="12" height="12" rx="3" fill="#2f8f62"/>
-        <rect x="508" y="130" width="12" height="12" rx="3" fill="#f3b9a8"/>
-        <rect x="526" y="130" width="12" height="12" rx="3" fill="#e0573a"/>
-        <text x="510" y="164" text-anchor="middle" font-size="10" font-weight="700" fill="#f1ebe1">לוח חיווי</text>
-      </g>
-      <path d="M456 128 H478" stroke="#1c1b19" stroke-width="3"/>
-    </svg>
-  `;
-}
-
 function renderNabiyaManual() {
   return `
     <article class="manual">
@@ -1703,8 +1596,8 @@ function renderNabiyaManual() {
       </header>
 
       <figure class="manual-figure">
-        ${irrigationSceneSvg()}
-        <figcaption>התחנה: מיכלים וצינורות → מעבד מינון → מגש שתילים 4×6 ולוח חיווי</figcaption>
+        <img class="manual-illustration" src="assets/irrigation.svg" width="1080" height="340" alt="תחנת ההשקיה: שלושה מיכלים, מעבד מינון, מגש שתילים ולוח חיווי" />
+        <figcaption>משמאל לימין: שלושה מיכלים (מים, דשן, מגן), מעבד מינון, מגש שתילים <span dir="ltr">4×6</span> ולוח חיווי.</figcaption>
       </figure>
 
       <section class="manual-block">
@@ -1752,8 +1645,8 @@ function renderNabiyaManual() {
       <section class="manual-block">
         <h3>5. גודל שתיל ויחס בלוקים</h3>
         <ul>
-          <li>גודל שתיל = מספר התאים שהוא תופס (למשל 2×4 = 8 תאים).</li>
-          <li>שינוי יחס הבלוקים (למשל מ־2×4 ל־4×2) משנה רק את <strong>סידור</strong> התאים במשטח.</li>
+          <li>גודל שתיל = מספר התאים שהוא תופס (למשל <span dir="ltr">2×4 = 8</span> תאים).</li>
+          <li>שינוי יחס הבלוקים (למשל מ־<span dir="ltr">2×4</span> ל־<span dir="ltr">4×2</span>) משנה רק את <strong>סידור</strong> התאים במשטח.</li>
           <li>אם מכפלת השורות×עמודות נשארת זהה — <strong>מספר התאים לא משתנה</strong>.</li>
           <li>יחס הבלוקים <strong>לא משפיע</strong> על ערכי המתכון במעבד. המתכון נקבע בנפרד.</li>
         </ul>
@@ -1820,7 +1713,7 @@ function renderExample() {
 
   app.innerHTML = `
     <section class="q-screen">
-      <p class="q-instruction">${section.instruction}</p>
+      <p class="q-instruction">${isolateMath(section.instruction)}</p>
       ${manualToggleHtml()}
       <div class="q-body">${renderBody(section.id, question)}</div>
       <div id="feedback" class="feedback" hidden></div>
@@ -1978,7 +1871,7 @@ function renderTest() {
   app.innerHTML = `
     <section class="q-screen">
       ${dotsHtml()}
-      <p class="q-instruction">${section.instruction}</p>
+      <p class="q-instruction">${isolateMath(section.instruction)}</p>
       ${manualToggleHtml()}
       <div class="q-body">${renderBody(section.id, question, selected)}</div>
       <div class="q-footer">
@@ -2225,7 +2118,7 @@ function reviewSnippet(sectionId, question) {
   }
   if (sectionId === "matrix") return `<div class="review-figure">${renderMatrixGrid(question)}</div>`;
   if (sectionId === "grid") return `<div class="review-figure">${renderNumberGrid(question, true)}</div>`;
-  if (sectionId === "nabiya") return `<p>${question.prompt}</p>`;
+  if (sectionId === "nabiya") return `<p>${isolateMath(question.prompt)}</p>`;
   return `
     <div class="review-figure">${renderDiagram(question.diagram)}</div>
     <div class="question-flow">${renderPrompt(question.prompt)}</div>
@@ -2243,7 +2136,7 @@ function formatChoice(sectionId, question, selected) {
 
 function explainText(sectionId, question) {
   if (sectionId === "boxes") return boxesExplain(question);
-  return question.explain || "";
+  return isolateMath(question.explain || "");
 }
 
 /* ---------- question bodies ---------- */
@@ -2275,7 +2168,7 @@ function renderBody(sectionId, question, selected = null) {
   if (sectionId === "syntax") {
     return `
       <div class="chips">${question.list.map((word, index) => `<span class="chip"><small>${index + 1}</small>${word}</span>`).join("")}</div>
-      <p class="prompt">${question.prompt}</p>
+      <p class="prompt">${isolateMath(question.prompt)}</p>
       ${choiceList(question.choices, selected)}
     `;
   }
@@ -2338,7 +2231,7 @@ function renderBody(sectionId, question, selected = null) {
 
   if (sectionId === "nabiya") {
     return `
-      <p class="prompt">${question.prompt}</p>
+      <p class="prompt">${isolateMath(question.prompt)}</p>
       ${choiceList(question.choices, selected)}
     `;
   }
