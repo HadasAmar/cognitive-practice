@@ -107,8 +107,36 @@ function loadHistory() {
 function saveHistory(entries) {
   const store = readStore();
   if (!store.activeId) return;
+  const previous = store.history[store.activeId] || [];
   store.history[store.activeId] = entries.slice(-HISTORY_LIMIT);
   writeStore(store);
+  syncHistory(store.activeId, previous, entries);
+}
+
+// Signed-in accounts keep their history on the server too; this browser holds a copy.
+function syncHistory(profileId, previous, entries) {
+  if (!String(profileId).startsWith("acct-") || !window.Auth?.history) return;
+  if (!entries.length) {
+    window.Auth.history.clear().catch(() => {});
+    return;
+  }
+  const known = new Set(previous.map((row) => row.id));
+  const added = entries.filter((row) => !known.has(row.id));
+  if (added.length) window.Auth.history.save(added).catch(() => {});
+}
+
+// Merges the server's history with this browser's copy. Returns rows the server is missing.
+function mergeServerHistory(profileId, serverRows) {
+  const store = readStore();
+  const local = Array.isArray(store.history[profileId]) ? store.history[profileId] : [];
+  const byId = new Map(serverRows.map((row) => [row.id, row]));
+  const missing = local.filter((row) => !byId.has(row.id));
+  missing.forEach((row) => byId.set(row.id, row));
+  store.history[profileId] = [...byId.values()]
+    .sort((a, b) => new Date(a.at) - new Date(b.at))
+    .slice(-HISTORY_LIMIT);
+  writeStore(store);
+  return missing;
 }
 
 function loadHistoryFor(profileId) {

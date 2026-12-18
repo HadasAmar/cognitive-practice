@@ -1,0 +1,31 @@
+// MongoDB connection and indexes.
+const { MongoClient } = require("mongodb");
+
+async function connect() {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) {
+    throw new Error("חסרה מחרוזת החיבור ל־MongoDB: הוסיפי MONGODB_URI לקובץ .env");
+  }
+  const client = new MongoClient(uri);
+  await client.connect();
+  const db = client.db(process.env.MONGODB_DB || "cognitive-practice");
+
+  await Promise.all([
+    db.collection("users").createIndex({ email: 1 }, { unique: true }),
+    db.collection("users").createIndex(
+      { googleSub: 1 },
+      { unique: true, partialFilterExpression: { googleSub: { $type: "string" } } },
+    ),
+    // Expired sessions and links are removed by MongoDB itself.
+    db.collection("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    db.collection("sessions").createIndex({ userId: 1 }),
+    db.collection("tokens").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    db.collection("tokens").createIndex({ userId: 1, type: 1 }),
+    db.collection("attempts").createIndex({ userId: 1, id: 1 }, { unique: true }),
+    db.collection("attempts").createIndex({ userId: 1, at: -1 }),
+  ]);
+
+  return { client, db };
+}
+
+module.exports = { connect };

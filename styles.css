@@ -1929,6 +1929,8 @@ body.focus main { max-width: 760px; }
 }
 
 .google-btn:hover { border-color: var(--ink); }
+.google-slot { display: flex; flex-direction: column; align-items: stretch; min-height: 44px; }
+.google-slot > div { align-self: center; }
 .g-mark { width: 20px; height: 20px; flex-shrink: 0; }
 
 .or-line {
