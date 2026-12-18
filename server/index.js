@@ -1,16 +1,44 @@
-// The site's server: serves the pages and the /api for accounts and history (MongoDB).
-// Start with: npm start   (reads settings from .env)
+// The site's server: serves the pages and the /api for accounts, history and the contact form (MongoDB).
+//   npm start     → builds the public site (tools/build.js → dist/: one minified, obfuscated script) and serves it
+//   npm run dev   → DEV=1: serves the source files as they are, for development and tests
+// Settings come from .env. Never served: .env, server/, tools/, node_modules/ — and, outside DEV, the source scripts.
+const fs = require("fs");
 const path = require("path");
 const express = require("express");
 const { connect } = require("./db");
 const { authRouter, loadSession, requireVerifiedUser, AuthError, GOOGLE_CLIENT_ID } = require("./auth");
 const { historyRouter } = require("./history");
+const { contactRouter } = require("./contact");
 const { mailConfigured } = require("./mail");
+const { PAGES, renderPage, footerHtml } = require("./pages");
 
 const ROOT = path.join(__dirname, "..");
+const DIST = path.join(ROOT, "dist");
 const PORT = Number(process.env.PORT) || 8765;
-// Only these files are public. Everything else (server code, .env, node_modules) is never served.
-const PUBLIC_FILES = ["index.html", "styles.css", "app.js", "store.js", "questions.js", "extra-sections.js", "auth.js"];
+const DEV = process.env.DEV === "1";
+// In DEV only these source files are public; otherwise only the build in dist/ is.
+const DEV_FILES = ["styles.css", "footer.css", "pages.css", "contact.js", "app.js", "store.js", "questions.js", "extra-sections.js", "auth.js"];
+
+// What the browser may load, and from where. Google is here for the sign-in button and the fonts.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' https://accounts.google.com/gsi/client",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: https://*.googleusercontent.com",
+  "connect-src 'self' https://accounts.google.com/gsi/",
+  "frame-src https://accounts.google.com/gsi/",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+// The site's page, with the footer strip in place of its marker.
+function siteHtml() {
+  const file = DEV ? path.join(ROOT, "index.html") : path.join(DIST, "index.html");
+  return fs.readFileSync(file, "utf8").replace("<!--site-footer-->", footerHtml(null, true));
+}
 
 // Rejects API writes sent from other sites.
 function sameOrigin(req, res, next) {
@@ -35,12 +63,21 @@ async function main() {
   // Behind a hosting proxy (Render, Railway…), so req.secure and req.ip are right.
   app.set("trust proxy", 1);
 
+  if (!DEV && !fs.existsSync(path.join(DIST, "index.html"))) {
+    throw new Error("אין גרסה ציבורית בתיקייה dist/. מריצים npm run build (או npm run dev לקבצי המקור).");
+  }
+  const cachedHtml = DEV ? null : siteHtml();
+
   app.use((req, res, next) => {
     res.set({
+      "Content-Security-Policy": CSP,
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "same-origin",
       "X-Frame-Options": "DENY",
+      "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
     });
+    if (req.secure) res.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
     next();
   });
 
@@ -49,14 +86,24 @@ async function main() {
   api.get("/config", (_req, res) => res.json({ googleClientId: GOOGLE_CLIENT_ID || null }));
   api.use("/auth", authRouter(db));
   api.use("/history", requireVerifiedUser, historyRouter(db));
+  api.use("/contact", contactRouter(db));
   api.use((_req, res) => res.status(404).json({ error: "not_found" }));
   app.use("/api", api);
 
   app.use("/assets", express.static(path.join(ROOT, "assets"), { dotfiles: "deny", index: false }));
-  PUBLIC_FILES.forEach((file) => {
-    app.get(`/${file}`, (_req, res) => res.sendFile(path.join(ROOT, file)));
+  app.get("/index.html", (_req, res) => res.redirect(301, "/"));
+  app.get(["/", "/reset"], (_req, res) => res.type("html").set("Cache-Control", "no-cache").send(cachedHtml || siteHtml()));
+  // privacy, terms, accessibility, contact (server/pages.js)
+  PAGES.forEach((page) => {
+    app.get(`/${page}`, (_req, res) => res.type("html").set("Cache-Control", "no-cache").send(renderPage(page)));
   });
-  app.get(["/", "/reset"], (_req, res) => res.sendFile(path.join(ROOT, "index.html")));
+  if (DEV) {
+    DEV_FILES.forEach((file) => {
+      app.get(`/${file}`, (_req, res) => res.sendFile(path.join(ROOT, file)));
+    });
+  } else {
+    app.use(express.static(DIST, { dotfiles: "deny", index: false }));
+  }
   app.use((_req, res) => res.status(404).send("לא נמצא"));
 
   // eslint-disable-next-line no-unused-vars
@@ -68,7 +115,7 @@ async function main() {
   });
 
   app.listen(PORT, () => {
-    console.log(`האתר רץ: http://localhost:${PORT}`);
+    console.log(`האתר רץ: http://localhost:${PORT}${DEV ? "  (קבצי המקור, למפתחים)" : ""}`);
     if (!mailConfigured) console.log("אין הגדרות SMTP: מיילי אימות ואיפוס יודפסו כאן במקום להישלח.");
     if (!GOOGLE_CLIENT_ID) console.log("אין GOOGLE_CLIENT_ID: התחברות עם Google כבויה.");
   });

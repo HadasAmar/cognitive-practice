@@ -1,10 +1,11 @@
 {
-  "name": "cognitive-practice",
+  "name": "testtay",
   "private": true,
-  "description": "Cognitive practice site: static pages plus a small server for accounts and history (MongoDB)",
+  "description": "TestTay: static pages plus a small server for accounts and history (MongoDB)",
   "scripts": {
-    "start": "node --env-file-if-exists=.env server/index.js",
-    "dev": "node --watch --env-file-if-exists=.env server/index.js"
+    "build": "node tools/build.js",
+    "start": "node tools/build.js && node --env-file-if-exists=.env server/index.js",
+    "dev": "DEV=1 node --env-file-if-exists=.env --watch server/index.js"
   },
   "engines": {
     "node": ">=22"
@@ -12,7 +13,9 @@
   "dependencies": {
     "express": "^5.3.0",
     "google-auth-library": "^11.4.1",
+    "javascript-obfuscator": "^4.2.2",
     "mongodb": "^7.10.1",
-    "nodemailer": "^10.6.7"
+    "nodemailer": "^10.6.7",
+    "terser": "^5.51.4"
   }
 }

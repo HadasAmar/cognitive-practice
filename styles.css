@@ -313,6 +313,12 @@ main {
 
 body.focus main { max-width: 760px; }
 
+/* Keeps the footer strip at the bottom of short screens. */
+main { min-height: calc(100vh - var(--top-h) - 52px); }
+main:focus { outline: none; }
+.skip-link { position: absolute; top: -60px; right: 12px; z-index: 50; padding: 8px 16px; border-radius: 10px; background: var(--white); color: var(--ink); border: 1px solid var(--line); }
+.skip-link:focus { top: 12px; position: fixed; }
+
 .page-head {
   display: flex;
   justify-content: space-between;
@@ -1962,6 +1968,18 @@ body.focus main { max-width: 760px; }
 .field input[dir="ltr"] { text-align: left; }
 .field input:focus { outline: none; border-color: var(--ink); background: var(--white); }
 
+/* Password fields: the eye button sits inside the field, on the right (the text starts on the left). */
+.pw-wrap { position: relative; display: block; }
+.pw-wrap input { width: 100%; padding-right: 46px; }
+.pw-toggle {
+  position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+  display: grid; place-items: center; width: 34px; height: 34px;
+  border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer;
+}
+.pw-toggle:hover, .pw-toggle[aria-pressed="true"] { color: var(--ink); }
+.pw-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pw-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
 .auth-error, .auth-ok {
   margin: 0;
   padding: 10px 14px;
@@ -1991,7 +2009,10 @@ body.focus main { max-width: 760px; }
 
 .account-badge .id-main { cursor: default; }
 .account-badge .id-main:hover { transform: none; }
-.account-badge .id-info span { overflow-wrap: anywhere; }
+/* The account card is wide, so the email and the tag stay on one line; a very long email ends with "…". */
+.account-badges { grid-template-columns: minmax(0, 600px); }
+.account-badge .id-tag { white-space: nowrap; flex-shrink: 0; }
+.account-badge .id-email { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .account-facts {
   display: grid;

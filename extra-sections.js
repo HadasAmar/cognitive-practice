@@ -5,22 +5,22 @@ SECTIONS.push(
   {
     id: "cubes",
     title: "פריסות קובייה",
-    blurb: "מקפלים פריסה בראש. איזו קובייה אפשר לקבל?",
-    instruction: "מקפלים את הפריסה לקובייה (הציורים בחוץ). בכל אפשרות רואים שלוש פאות. רק אחת יכולה להתקבל — שימו לב לפאות נגדיות, לסדר הפאות סביב הפינה ולכיוון הסימנים.",
+    blurb: "מקפלים את הפריסה בראש ומגלים איזו קובייה אפשר לקבל.",
+    instruction: "דמייני שאת מקפלת את הפריסה לקובייה כשהציורים פונים החוצה. בכל אפשרות רואים שלוש פאות, אבל רק אחת באמת אפשרית — שימי לב לפאות נגדיות, לסדר סביב הפינה ולכיוון הסימנים.",
     seconds: 160,
   },
   {
     id: "matrix",
     title: "מטריצות",
-    blurb: "לוח 3×3 של צורות. איזו משבצת חסרה?",
-    instruction: "מצאו את החוק שמסדר את הלוח לאורך השורות והעמודות: תכונות של צורות (סוג, מספר, מילוי), חיצים שמסתובבים, נקודות שזזות במסגרת, קווים שמצטרפים או מתבטלים, או ספירה. בדקו כל רכיב בנפרד.",
+    blurb: "לוח 3×3 של צורות. מצליחה לזהות איזו משבצת חסרה?",
+    instruction: "חפשי את החוק שמסדר את הלוח לאורך השורות והעמודות: סוג הצורה, כמות, מילוי, חיצים שמסתובבים, נקודות שזזות או קווים שמתחברים ומתבטלים. הכי קל לבדוק כל רכיב בנפרד.",
     seconds: 160,
   },
   {
     id: "grid",
     title: "לוח מספרים",
-    blurb: "לוח מספרים מעורבב. איזה מספר לא מופיע?",
-    instruction: "בלוח מופיעים כל המספרים בטווח שמוצג מעליו, בסדר מעורבב — חוץ ממספר אחד. מצאו מהר איזה מספר חסר.",
+    blurb: "לוח של מספרים מעורבבים. איזה מספר נעלם?",
+    instruction: "כל המספרים בטווח שכתוב למעלה נמצאים בלוח בערבוביה — חוץ מאחד. נסי לתפוס אותו כמה שיותר מהר.",
     seconds: 140,
   },
 );
@@ -240,8 +240,8 @@ function buildCubeQuestion(rand, level) {
     if (cell < opp) pairs.push(`${faceName(cell)} ↔ ${faceName(opp)}`);
   });
   const notes = reasons.map((reason, i) => {
-    if (reason === "opposite") return `באפשרות ${i + 1} מופיעות יחד שתי פאות נגדיות.`;
-    if (reason === "order") return `באפשרות ${i + 1} סדר הפאות סביב הפינה או כיוון סימן לא מתאים לקיפול.`;
+    if (reason === "opposite") return `באפשרות ${i + 1} מופיעות יחד שתי פאות שבכלל אמורות להיות נגדיות.`;
+    if (reason === "order") return `באפשרות ${i + 1} סדר הפאות סביב הפינה או כיוון הסימן לא מסתדרים עם הקיפול.`;
     return null;
   }).filter(Boolean);
 
@@ -499,14 +499,14 @@ function buildCycleMatrix(rand, level, kind) {
     const down = m.b === 0 ? "ובין השורות לא משתנה" : `ובכל שורה למטה ${stepText(m.b, unit)}`;
     return `${who}: בכל משבצת ימינה ${stepText(m.a, unit)}, ${down}.`;
   });
-  const intro = kind === "dots" ? "הנקודות נעות לאורך 8 המשבצות שבמסגרת. " : "";
+  const intro = kind === "dots" ? "הנקודות מתקדמות לאורך 8 המשבצות שבשולי המסגרת. " : "";
   return finishMatrixQuestion(rand, level, grid, distractors, intro + lines.join(" "));
 }
 
 // --- kind 4: line overlays (third = combination of the first two)
 const OVERLAY_OPS = {
   or: { f: (a, b) => a | b, text: "כל הקווים של שתיהן יחד" },
-  xor: { f: (a, b) => a ^ b, text: "רק קווים שמופיעים באחת מהן בלבד (קו משותף נעלם)" },
+  xor: { f: (a, b) => a ^ b, text: "רק הקווים שמופיעים באחת מהן (קווים משותפים נעלמים)" },
   and: { f: (a, b) => a & b, text: "רק הקווים המשותפים לשתיהן" },
   minus: { f: (a, b) => a & ~b, text: "הקווים של הראשונה פחות הקווים של השנייה" },
 };
@@ -592,7 +592,7 @@ function buildSumMatrix(rand, level) {
     ? (byCols ? "מספר הצורות למטה = העליונה פחות האמצעית" : "מספר הצורות בשלישית = הראשונה פחות השנייה")
     : (byCols ? "מספר הצורות למטה = העליונה ועוד האמצעית" : "מספר הצורות בשלישית = הראשונה ועוד השנייה");
   const order = byCols ? "" : " (משמאל לימין)";
-  return finishMatrixQuestion(rand, level, grid, distractors, `${where}${order}: ${rule}. לכן החסר: ${answer} ${MATRIX_SHAPES[grid[2][2].shape]}.`);
+  return finishMatrixQuestion(rand, level, grid, distractors, `${where}${order}: ${rule}. ולכן החסר הוא ${answer} ${MATRIX_SHAPES[grid[2][2].shape]}.`);
 }
 
 const MATRIX_KINDS = ["attr", "arrows", "dots", "lines", "sum"];
@@ -724,7 +724,7 @@ function buildGridQuestion(rand, level) {
     choices,
     answer: String(missing),
     key: `grid:${lo}:${numbers.join(",")}`,
-    explain: `בלוח מופיעים כל המספרים מ־${lo} עד ${hi} חוץ מ־${missing}.`,
+    explain: `כל המספרים מ־${lo} עד ${hi} מופיעים בלוח — חוץ מ־${missing}.`,
   };
 }
 
@@ -903,7 +903,7 @@ function buildDiagramQuestions(rand, level) {
         choices: shuffle(extras.concat(answer)),
         answer,
         key: `diagram:${dkey}:f${qi}`,
-        explain: `מהתרשים: ${legend(seq)}. לכן ${trail(seq, word)}.`,
+        explain: `לפי התרשים: ${legend(seq)}. ולכן: ${trail(seq, word)}.`,
       });
       break;
     }
@@ -931,7 +931,7 @@ function buildDiagramQuestions(rand, level) {
       choices: shuffle(listed).concat(FLOW_NONE),
       answer: hide ? FLOW_NONE : input,
       key: `diagram:${dkey}:b`,
-      explain: `מהתרשים: ${legend(seq)}. ${trail(seq, input)}${hide ? ` — המחרוזת ${input} לא מופיעה באפשרויות` : ""}.`,
+      explain: `לפי התרשים: ${legend(seq)}. ${trail(seq, input)}${hide ? ` — אבל המחרוזת ${input} בכלל לא מופיעה באפשרויות` : ""}.`,
     });
     break;
   }
@@ -958,7 +958,7 @@ function buildDiagramQuestions(rand, level) {
       choices: shuffle(listed).concat(FLOW_NONE),
       answer: hide ? FLOW_NONE : flowSeqChoice(seq),
       key: `diagram:${dkey}:s`,
-      explain: `מהתרשים: ${legend(seq)}. ${trail(seq, word)} — כלומר ${names}${hide ? ", שלא מופיע באפשרויות" : ""}.`,
+      explain: `לפי התרשים: ${legend(seq)}. ${trail(seq, word)} — כלומר ${names}${hide ? ", שלא מופיע באפשרויות" : ""}.`,
     });
     break;
   }

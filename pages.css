@@ -1,0 +1,66 @@
+/* The information pages (/privacy, /terms, /accessibility, /contact): the site's lab-notebook look, kept simple. */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: #f7f3ec;
+  background-image: linear-gradient(#ece5d9 1px, transparent 1px), linear-gradient(90deg, #ece5d9 1px, transparent 1px);
+  background-size: 32px 32px;
+  color: #1c1b19;
+  font: 400 16px/1.75 "Heebo", "Segoe UI", sans-serif;
+}
+a { color: #e0573a; }
+:focus-visible { outline: 2px solid #e0573a; outline-offset: 2px; }
+[hidden] { display: none !important; }
+.skip-link { position: absolute; top: -60px; right: 12px; z-index: 5; padding: 8px 16px; border-radius: 10px; background: #fff; color: #1c1b19; }
+.skip-link:focus { top: 12px; position: fixed; }
+
+.top {
+  position: sticky; top: 0; z-index: 4;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 64px; padding: 0 max(20px, calc((100vw - 860px) / 2));
+  background: #f7f3ec; border-bottom: 1px solid #e3dccf;
+}
+.brand { display: flex; align-items: center; gap: 10px; color: #1c1b19; font: 400 18px "Secular One", "Heebo", sans-serif; text-decoration: none; }
+.brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: #1c1b19; color: #f7f3ec; font-size: 17px; }
+.btn {
+  display: inline-block; border: 0; border-radius: 12px; padding: 11px 28px;
+  background: #1c1b19; color: #fff; font: 600 16px "Heebo", sans-serif; text-decoration: none; cursor: pointer;
+}
+.btn:hover { background: #33312d; }
+.btn:disabled { opacity: .6; cursor: wait; }
+.btn.small { padding: 7px 18px; font-size: 15px; }
+
+main { flex: 1; width: 100%; max-width: 860px; margin: 0 auto; padding: 36px 20px 64px; }
+main:focus { outline: none; }
+h1 { margin: 0; font: 400 40px/1.2 "Secular One", "Heebo", sans-serif; }
+h2 { margin: 26px 0 6px; font: 400 20px/1.4 "Secular One", "Heebo", sans-serif; }
+p { margin: 0 0 8px; }
+ul { margin: 0; padding-inline-start: 22px; }
+li { margin-bottom: 5px; }
+.updated { margin: 6px 0 22px; color: #7a7368; }
+.intro { font-size: 17px; }
+.card { background: #fff; border: 1.5px solid #e3dccf; border-radius: 18px; padding: 28px 34px; }
+
+form label { display: block; margin: 16px 0 5px; font-weight: 600; }
+form label:first-child { margin-top: 0; }
+.opt { font-weight: 400; color: #7a7368; }
+input, textarea { width: 100%; padding: 11px 14px; border: 1.5px solid #e3dccf; border-radius: 12px; background: #f7f3ec; color: inherit; font: inherit; }
+input:focus, textarea:focus { border-color: #1c1b19; background: #fff; outline: none; }
+input[dir=ltr] { text-align: right; }
+textarea { resize: vertical; }
+.hint { margin: 8px 0 14px; font-size: 14px; color: #7a7368; }
+.error { color: #c2412a; font-weight: 600; }
+.error:empty { display: none; }
+.trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.done { text-align: center; }
+.done img { height: 150px; }
+.done h2 { margin-top: 8px; }
+.done .btn { margin-top: 10px; }
+
+@media (max-width: 600px) {
+  h1 { font-size: 32px; }
+  .card { padding: 20px; }
+}

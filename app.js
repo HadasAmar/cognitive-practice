@@ -21,12 +21,12 @@ const NAV_FOR_MODE = {
 };
 
 const TIPS = [
-  "בסדרות: קודם הפרשים, אחר כך כפל, ורק בסוף שתי סדרות שזורות.",
-  "בצמדים: עוברים על המחרוזת בקבוצות של 3–4 תווים, לא בבת אחת.",
-  "נתקעת? מדלגים. אפשר לחזור לכל שאלה מהנקודות שלמעלה.",
-  "בתיבות: סופרים רק פאות משותפות. פינה או מקצוע לא נחשבים.",
-  "בתחביר: קודם מסמנים את כיוון הספירה, ורק אז סופרים.",
-  "דקה של נשימה לפני מבחן מלא שווה יותר מעוד סבב חטוף.",
+  "בסדרות מספרים: תבדקי קודם הפרשים, אחר כך מכפלות, ורק בסוף חפשי שתי סדרות שזורות.",
+  "בזיהוי צמדים: אל תסרקי את הכול בבת אחת — חלקי את המחרוזת למקטעים של 3–4 תווים.",
+  "נתקעת על שאלה? תדלגי. תוכלי לחזור אליה בקלות דרך הנקודות למעלה.",
+  "בתיבות: סופרים רק פאות שנוגעות במלואן. פינה או צלע משותפת לא נחשבות.",
+  "בתחביר: לפני שמתחילים לספור, שימי לב מאיזה צד סופרים — מימין או משמאל.",
+  "דקה של נשימה עמוקה לפני מבחן מלא תוסיף לך יותר מעוד סבב בלחץ.",
 ];
 
 const state = {
@@ -254,12 +254,12 @@ function confirmLeave() {
   if (state.exam && state.mode !== "exam-results") {
     const question = state.exam.demo
       ? "לצאת מהמבחן לדוגמה? התוצאה לא תישמר."
-      : "לצאת מהמבחן המלא? יישמרו רק החלקים שכבר הסתיימו.";
+      : "לצאת מהמבחן המלא? רק החלקים שכבר סיימת יישמרו.";
     if (!window.confirm(question)) return false;
     state.exam = null;
   } else if (state.mode === "test") {
     const answered = state.answers.filter((answer) => answer !== null).length;
-    if (answered && !window.confirm("לצאת באמצע? התשובות בסבב הזה לא יישמרו.")) return false;
+    if (answered && !window.confirm("לצאת עכשיו? התשובות מהסבב הזה לא יישמרו.")) return false;
   }
   clearTimers();
   setTimeTrack(false);
@@ -283,41 +283,41 @@ function tai(pose, text, { size = "l", extra = "" } = {}) {
 function homeSuggestion(history) {
   const practice = history.filter(isPracticeRow);
   if (!practice.length) {
-    return { text: "היי, אני טיי. נתחיל בקטגוריה אחת: עשר שאלות, בלי לחץ.", sectionId: SECTIONS[1]?.id || SECTIONS[0].id };
+    return { text: "היי, אני טיי. רוצה להתחיל בקטגוריה אחת? עשר שאלות, לגמרי בלי לחץ.", sectionId: SECTIONS[1]?.id || SECTIONS[0].id };
   }
   const today = new Date().toDateString();
   const todayCount = practice.filter((row) => new Date(row.at).toDateString() === today).length;
   const untried = SECTIONS.find((section) => !practice.some((row) => row.sectionId === section.id));
   if (todayCount >= 4) {
-    return { text: `כבר ${todayCount} סבבים היום. עוד אחד, ואז הפסקה קטנה?`, sectionId: null };
+    return { text: `כבר הספקת ${todayCount} סבבים היום! עוד אחד קטן, או שאולי הגיע הזמן להפסקה?`, sectionId: null };
   }
   if (untried) {
-    return { text: `עוד לא ניסית את „${untried.title}”. אולי היום?`, sectionId: untried.id };
+    return { text: `את „${untried.title}” עוד לא פתחת. מה אומרת, ננסה היום?`, sectionId: untried.id };
   }
   const weakest = SECTIONS
     .map((section) => ({ section, best: sectionBest(section.id, practice) }))
     .sort((a, b) => a.best.percent - b.best.percent)[0];
   return {
-    text: `השיא שלך ב„${weakest.section.title}” הוא ${weakest.best.percent}%. נשפר אותו?`,
+    text: `השיא שלך ב„${weakest.section.title}” עומד על ${weakest.best.percent}%. בא לך לנסות לשבור אותו?`,
     sectionId: weakest.section.id,
   };
 }
 
 function resultMessage({ percent, prevBest, skipped, total }) {
   if (prevBest !== null && percent > prevBest) {
-    return { pose: "cheer", text: `שיא חדש! ${prevBest}% ← ${percent}%. ככה נראית התקדמות.` };
+    return { pose: "cheer", text: `שיא חדש! קפצת מ־${prevBest}% ל־${percent}%. תענוג לראות את זה.` };
   }
   if (percent >= 85) {
     return {
       pose: "cheer",
-      text: state.level === "easy" ? "מדויק מאוד. אולי הגיע הזמן לרמה 2?" : "מדויק מאוד. ככה מגיעים למבחן.",
+      text: state.level === "easy" ? "חדות מרשימה! אולי הגיע הזמן לעלות לרמה 2?" : "חדות מרשימה. בדיוק ככה מגיעים מוכנות למבחן.",
     };
   }
-  if (percent >= PASS_PERCENT) return { pose: "cheer", text: "יפה. עוד סבב אחד ואפשר לנוח." };
+  if (percent >= PASS_PERCENT) return { pose: "cheer", text: "אחלה סבב! עוד אחד כזה, ואפשר לקחת הפסקה בראש שקט." };
   if (skipped > total / 3) {
-    return { pose: "think", text: "הרבה שאלות נשארו פתוחות. כדאי לא להיתקע על אחת: מדלגים וחוזרים." };
+    return { pose: "think", text: "לא מעט שאלות נשארו ריקות. טיפ קטן להבא: לא מתעכבים על שאלה עקשנית — מדלגים וחוזרים בסוף." };
   }
-  return { pose: "think", text: "לא נורא. ההסברים מחכים בשאלות האדומות למטה." };
+  return { pose: "think", text: "הכול בסדר, ככה לומדים. ההסברים מחכים לך מתחת לשאלות האדומות." };
 }
 
 /* ---------- global listeners ---------- */
@@ -392,28 +392,28 @@ const account = {
   view: "signin",
   resetToken: window.location.pathname === "/reset" ? URL_PARAMS.get("token") : null,
   notice: URL_PARAMS.get("verify") === "invalid"
-    ? "קישור האימות לא תקין או שפג תוקפו. אפשר להתחבר ולבקש קישור חדש."
+    ? "קישור האימות כבר לא בתוקף. התחברי, ונשלח לך קישור חדש."
     : "",
 };
 if (window.location.pathname !== "/" || window.location.search) window.history.replaceState(null, "", "/");
 
 const AUTH_ERRORS = {
-  email_taken: "כבר יש חשבון עם המייל הזה. אפשר להתחבר, או לאפס את הסיסמה.",
-  invalid_email: "כתובת המייל לא תקינה.",
-  weak_password: "הסיסמה צריכה לפחות 8 תווים.",
-  name_required: "נא לכתוב שם מלא: שם פרטי ושם משפחה.",
-  bad_credentials: "המייל או הסיסמה לא נכונים.",
-  too_many_requests: "יותר מדי ניסיונות. כדאי לחכות כמה דקות ולנסות שוב.",
-  network: "אין חיבור לאינטרנט. בדקי את החיבור ונסי שוב.",
-  invalid_token: "הקישור לא תקין או שפג תוקפו. אפשר לבקש קישור חדש.",
-  google_not_configured: "התחברות עם Google עוד לא זמינה. אפשר להירשם עם מייל.",
-  google_failed: "ההתחברות עם Google לא הצליחה. נסי שוב.",
-  not_signed_in: "צריך להתחבר מחדש.",
+  email_taken: "כבר יש לך חשבון עם המייל הזה. אפשר להיכנס ישר, או לאפס סיסמה אם שכחת.",
+  invalid_email: "נראה שכתובת המייל לא תקינה — שווה לבדוק שאין שגיאת הקלדה.",
+  weak_password: "הסיסמה קצרה מדי — צריך לפחות 8 תווים.",
+  name_required: "כתבי כאן שם מלא — שם פרטי ושם משפחה.",
+  bad_credentials: "המייל או הסיסמה לא מסתדרים. נסי שוב.",
+  too_many_requests: "נרשמו יותר מדי ניסיונות ברצף. קחי כמה דקות ונסי שוב.",
+  network: "נראה שאין חיבור לאינטרנט. בדקי את הרשת ונסי שוב.",
+  invalid_token: "הקישור הזה כבר לא בתוקף. אפשר לבקש קישור חדש — זה לוקח רגע.",
+  google_not_configured: "הכניסה עם Google עוד לא זמינה. בינתיים אפשר להירשם עם מייל.",
+  google_failed: "הכניסה עם Google לא הצליחה הפעם. נסי שוב בעוד רגע.",
+  not_signed_in: "יצאת מהחשבון. התחברי שוב, ונמשיך מאיפה שעצרנו.",
 };
 
 function authErrorText(error) {
   if (!error) return "";
-  return AUTH_ERRORS[error.code] || "משהו השתבש. נסי שוב.";
+  return AUTH_ERRORS[error.code] || "משהו השתבש בדרך. נסי שוב בעוד רגע.";
 }
 
 window.onAuthChange = async (user) => {
@@ -479,7 +479,7 @@ function showLoading() {
   setScreen("welcome");
   setTimeTrack(false);
   setTopSide("");
-  app.innerHTML = `<section class="loading-screen" aria-busy="true">${tai("sleep", "רגע, בודקת מי כאן…", { size: "s" })}</section>`;
+  app.innerHTML = `<section class="loading-screen" aria-busy="true">${tai("sleep", "רק רגע, בודקת מי כאן…", { size: "s" })}</section>`;
 }
 
 function googleMark() {
@@ -497,10 +497,10 @@ function showWelcome(view = account.view) {
   app.innerHTML = `
     <section class="page-head welcome-head">
       <div class="greet">
-        <h1>מתאמנים בשקט.</h1>
-        <p class="greet-sub">תרגול קוגניטיבי לפי נושאים, עם שעון ו<em>מעקב</em> התקדמות.</p>
+        <h1>מתאמנים בראש שקט.</h1>
+        <p class="greet-sub">תרגול קוגניטיבי לפי נושאים, עם טיימר ו<em>מעקב</em> התקדמות.</p>
       </div>
-      ${tai("pencil", "היי, אני טיי. נכנסים לחשבון, או מנסים קודם מבחן לדוגמה בלי הרשמה.", { size: "s" })}
+      ${tai("pencil", "היי, אני טיי. אפשר להתחבר לחשבון, או להתחיל ממבחן קצר לדוגמה בלי להירשם.", { size: "s" })}
     </section>
 
     <div class="welcome-grid">
@@ -514,7 +514,7 @@ function showWelcome(view = account.view) {
 
 function authCardHtml(view) {
   const failed = account.failed || !window.Auth
-    ? `<p class="auth-note setup-note" role="note">אין כרגע חיבור לשרת של האתר, אז ההתחברות לא זמינה. אפשר לרענן בעוד רגע, או להמשיך בינתיים עם פרופיל מקומי.</p>`
+    ? `<p class="auth-note setup-note" role="note">כרגע אין חיבור לשרת של האתר, אז ההתחברות לא זמינה. אפשר לרענן בעוד רגע, או לעבוד בינתיים עם פרופיל מקומי.</p>`
     : account.notice
       ? `<p class="auth-error" role="alert">${account.notice}</p>`
       : "";
@@ -522,15 +522,15 @@ function authCardHtml(view) {
   if (view === "reset") {
     return `
       <h2>איפוס סיסמה</h2>
-      <p class="muted">נשלח קישור לאיפוס לכתובת המייל של החשבון.</p>
+      <p class="muted">נשלח אלייך קישור לאיפוס הסיסמה לכתובת המייל של החשבון.</p>
       ${failed}
       <form class="auth-form" id="auth-form" data-view="reset" novalidate>
         <label class="field"><span>מייל</span><input type="email" name="email" autocomplete="email" dir="ltr" required /></label>
         <p class="auth-error" id="auth-error" role="alert" hidden></p>
         <p class="auth-ok" id="auth-ok" role="status" hidden></p>
-        <button type="submit" class="primary wide">שליחת קישור</button>
+        <button type="submit" class="primary wide">שלחו לי קישור</button>
       </form>
-      <button type="button" class="link-btn" data-auth-view="signin">חזרה להתחברות</button>
+      <button type="button" class="link-btn" data-auth-view="signin">חזרה לכניסה</button>
     `;
   }
 
@@ -544,17 +544,17 @@ function authCardHtml(view) {
     <div class="google-slot" id="google-slot">
       <button type="button" class="google-btn" id="google-btn">${googleMark()}<span>${signup ? "הרשמה עם Google" : "התחברות עם Google"}</span></button>
     </div>
-    <div class="or-line"><span>או עם מייל</span></div>
+    <div class="or-line"><span>או עם כתובת מייל</span></div>
     <form class="auth-form" id="auth-form" data-view="${view}" novalidate>
       ${signup ? `<label class="field"><span>שם מלא</span><input name="name" autocomplete="name" maxlength="40" placeholder="שם פרטי ושם משפחה" required /></label>` : ""}
       <label class="field"><span>מייל</span><input type="email" name="email" autocomplete="email" dir="ltr" required /></label>
-      <label class="field"><span>סיסמה</span><input type="password" name="password" autocomplete="${signup ? "new-password" : "current-password"}" dir="ltr" minlength="${signup ? 8 : 1}" required />${signup ? `<small>לפחות 8 תווים</small>` : ""}</label>
+      <label class="field"><span>סיסמה</span>${passwordInput(`name="password" autocomplete="${signup ? "new-password" : "current-password"}" dir="ltr" minlength="${signup ? 8 : 1}" required`)}${signup ? `<small>לפחות 8 תווים</small>` : ""}</label>
       <p class="auth-error" id="auth-error" role="alert" hidden></p>
       <button type="submit" class="primary wide">${signup ? "יצירת חשבון" : "כניסה"}</button>
     </form>
     ${signup
-      ? `<p class="auth-note">אחרי ההרשמה נשלח קישור אימות למייל. מתחילים לתרגל אחרי שהכתובת מאומתת.</p>`
-      : `<button type="button" class="link-btn" data-auth-view="reset">שכחתי סיסמה</button>`}
+      ? `<p class="auth-note">מיד אחרי ההרשמה יחכה לך מייל אימות. ברגע שתלחצי על הקישור, אפשר להתחיל לתרגל.</p>`
+      : `<button type="button" class="link-btn" data-auth-view="reset">שכחתי את הסיסמה</button>`}
     ${account.failed ? `<button type="button" class="ghost" id="local-btn">המשך עם פרופיל מקומי</button>` : ""}
   `;
 }
@@ -588,30 +588,51 @@ function bindAuthCard() {
     const submit = form.querySelector("[type=submit]");
 
     if (view === "reset") {
-      if (!email) return showAuthError("צריך כתובת מייל.");
+      if (!email) return showAuthError("חסרה כתובת מייל.");
       runAuth(submit, async () => {
         await window.Auth.resetPassword(email);
         // Same answer whether or not the address has an account.
         const ok = document.getElementById("auth-ok");
         ok.hidden = false;
-        ok.textContent = "אם יש חשבון עם המייל הזה, שלחנו אליו קישור לאיפוס.";
+        ok.textContent = "אם קיים חשבון עם המייל הזה, הקישור לאיפוס כבר בדרך אלייך.";
       });
       return;
     }
 
     if (view === "signup") {
       const name = String(data.name || "").trim().replace(/\s+/g, " ");
-      if (name.split(" ").length < 2 || name.length < 4) return showAuthError("נא לכתוב שם מלא: שם פרטי ושם משפחה.");
-      if (!email) return showAuthError("צריך כתובת מייל.");
-      if (String(data.password || "").length < 8) return showAuthError("הסיסמה צריכה לפחות 8 תווים.");
+      if (name.split(" ").length < 2 || name.length < 4) return showAuthError("כתבי כאן שם מלא — שם פרטי ושם משפחה.");
+      if (!email) return showAuthError("חסרה כתובת מייל.");
+      if (String(data.password || "").length < 8) return showAuthError("הסיסמה צריכה להכיל לפחות 8 תווים.");
       runAuth(submit, () => window.Auth.signUp(name, email, data.password));
       return;
     }
 
-    if (!email || !data.password) return showAuthError("צריך מייל וסיסמה.");
+    if (!email || !data.password) return showAuthError("צריך למלא גם מייל וגם סיסמה.");
     runAuth(submit, () => window.Auth.signIn(email, data.password));
   });
 }
+
+// A password field with an eye button that shows or hides what was typed.
+const EYE_OPEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_SHUT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 20 20 4"/></svg>';
+
+function passwordInput(attrs) {
+  return `<span class="pw-wrap"><input type="password" ${attrs} /><button type="button" class="pw-toggle" aria-label="הצגת הסיסמה" aria-pressed="false">${EYE_OPEN}</button></span>`;
+}
+
+document.addEventListener("click", (event) => {
+  const button = event.target.closest(".pw-toggle");
+  if (!button) return;
+  event.preventDefault();
+  const input = button.parentElement.querySelector("input");
+  const show = input.type === "password";
+  input.type = show ? "text" : "password";
+  button.setAttribute("aria-pressed", String(show));
+  button.setAttribute("aria-label", show ? "הסתרת הסיסמה" : "הצגת הסיסמה");
+  button.innerHTML = show ? EYE_SHUT : EYE_OPEN;
+  input.focus({ preventScroll: true });
+});
 
 let googleScript = null;
 
@@ -664,15 +685,15 @@ function showNewPassword() {
   setTopSide("");
   app.innerHTML = `
     <section class="sheet verify-card">
-      ${tai("pencil", "בוחרים סיסמה חדשה, ונכנסים.", { size: "s" })}
+      ${tai("pencil", "בחרי סיסמה חדשה, ואת כבר בפנים.", { size: "s" })}
       <h1>סיסמה חדשה</h1>
       <form class="auth-form" id="new-password-form" novalidate>
-        <label class="field"><span>סיסמה חדשה</span><input type="password" name="password" autocomplete="new-password" dir="ltr" required /><small>לפחות 8 תווים</small></label>
-        <label class="field"><span>שוב, לאימות</span><input type="password" name="again" autocomplete="new-password" dir="ltr" required /></label>
+        <label class="field"><span>סיסמה חדשה</span>${passwordInput(`name="password" autocomplete="new-password" dir="ltr" required`)}<small>לפחות 8 תווים</small></label>
+        <label class="field"><span>הקלידי אותה שוב</span>${passwordInput(`name="again" autocomplete="new-password" dir="ltr" required`)}</label>
         <p class="auth-error" id="auth-error" role="alert" hidden></p>
-        <button type="submit" class="primary wide">שמירה וכניסה</button>
+        <button type="submit" class="primary wide">שמרי והיכנסי</button>
       </form>
-      <button type="button" class="link-btn" id="back-signin">חזרה להתחברות</button>
+      <button type="button" class="link-btn" id="back-signin">חזרה לכניסה</button>
     </section>
   `;
   const form = document.getElementById("new-password-form");
@@ -680,7 +701,7 @@ function showNewPassword() {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(form));
     if (String(data.password || "").length < 8) return showAuthError(AUTH_ERRORS.weak_password);
-    if (data.password !== data.again) return showAuthError("שתי הסיסמאות לא זהות.");
+    if (data.password !== data.again) return showAuthError("הסיסמאות לא תואמות — שווה להקליד שוב.");
     const token = account.resetToken;
     // Cleared first, so the sign-in that follows lands on the home page.
     account.resetToken = null;
@@ -708,7 +729,7 @@ function showAuthError(text) {
 
 async function runAuth(button, action) {
   if (!window.Auth) {
-    showAuthError("אין כרגע חיבור לשרת של האתר. רענני את הדף ונסי שוב.");
+    showAuthError("כרגע אין חיבור לשרת של האתר. רענני את העמוד ונסי שוב.");
     return;
   }
   showAuthError("");
@@ -734,15 +755,15 @@ function showVerify() {
   const email = account.user?.email || "";
   app.innerHTML = `
     <section class="sheet verify-card">
-      ${tai("think", "עוד צעד קטן: אימות המייל. ככה רק את נכנסת לחשבון שלך.", { size: "s" })}
-      <h1>בדקי את המייל</h1>
-      <p>שלחנו קישור אימות אל <bdi class="mono">${escapeXml(email)}</bdi>. לוחצים על הקישור במייל, וחוזרים לכאן.</p>
-      <p class="muted">לא הגיע? כדאי להציץ גם בתיקיית הספאם.</p>
+      ${tai("think", "נשאר רק לאמת את המייל, כדי לוודא שרק את נכנסת לחשבון שלך.", { size: "s" })}
+      <h1>קפצי רגע למייל</h1>
+      <p>שלחנו קישור אימות לכתובת <bdi class="mono">${escapeXml(email)}</bdi>. לחצי עליו במייל, ואז חזרי לכאן.</p>
+      <p class="muted">לא רואה את המייל? שווה להציץ גם בספאם או בקידומי מכירות.</p>
       <p class="auth-error" id="auth-error" role="alert" hidden></p>
       <p class="auth-ok" id="auth-ok" role="status" hidden></p>
       <div class="actions">
-        <button type="button" class="primary" id="verified-btn">אימתתי, להמשיך</button>
-        <button type="button" class="ghost" id="resend-btn">שליחה חוזרת</button>
+        <button type="button" class="primary" id="verified-btn">אימתתי, אפשר להמשיך</button>
+        <button type="button" class="ghost" id="resend-btn">שלחו שוב</button>
         <button type="button" class="link-btn" id="signout-btn">יציאה</button>
       </div>
     </section>
@@ -751,7 +772,7 @@ function showVerify() {
   document.getElementById("verified-btn").addEventListener("click", (event) => {
     runAuth(event.currentTarget, async () => {
       const user = await window.Auth.refresh();
-      if (!user?.verified) showAuthError("המייל עוד לא אומת. לוחצים על הקישור שבמייל ומנסים שוב.");
+      if (!user?.verified) showAuthError("עוד לא קיבלנו את האימות. לחצי על הקישור שבמייל ונסי שוב.");
     });
   });
   document.getElementById("resend-btn").addEventListener("click", (event) => {
@@ -760,7 +781,7 @@ function showVerify() {
       await window.Auth.resendVerification();
       const ok = document.getElementById("auth-ok");
       ok.hidden = false;
-      ok.textContent = "שלחנו שוב. הקישור הקודם כבר לא בתוקף.";
+      ok.textContent = "שלחנו קישור חדש. הקישור הקודם כבר לא פעיל.";
     }).then(() => {
       // A short pause between resends.
       button.disabled = true;
@@ -788,12 +809,12 @@ function showAccount() {
     <section class="page-head profiles-head">
       <div>
         <h1>החשבון שלי</h1>
-        <p class="muted">ההיסטוריה והגרפים שמורים בחשבון, ואפשר להמשיך מכל מכשיר.</p>
+        <p class="muted">כל ההיסטוריה והגרפים שמורים בחשבון שלך, כך שאפשר להמשיך מכל מכשיר.</p>
       </div>
-      ${tai("cheer", rounds.length ? `${rounds.length} סבבים עד עכשיו. כל סבב נחשב.` : "חשבון חדש, דף חדש. נתחיל?", { size: "s" })}
+      ${tai("cheer", rounds.length ? `כבר ${rounds.length} סבבים מאחורייך — קצב מעולה.` : "הכול מוכן, רק מחכה לסבב הראשון. נתחיל?", { size: "s" })}
     </section>
 
-    <div class="badges">
+    <div class="badges account-badges">
       <div class="id-badge active account-badge">
         <div class="id-main">
           <span class="id-band">
@@ -805,7 +826,7 @@ function showAccount() {
             <span class="id-avatar">${escapeXml(profile.name.trim().charAt(0) || "?")}</span>
             <span class="id-info">
               <strong>${escapeXml(profile.name)}</strong>
-              <span><bdi>${escapeXml(profile.email)}</bdi></span>
+              <span class="id-email" title="${escapeXml(profile.email)}"><bdi>${escapeXml(profile.email)}</bdi></span>
             </span>
             <span class="id-tag">${account.user.provider === "google" ? "Google" : "מייל מאומת"}</span>
           </span>
@@ -824,7 +845,7 @@ function showAccount() {
     </div>
   `;
   document.getElementById("signout-btn").addEventListener("click", () => {
-    if (window.confirm("להתנתק מהחשבון?")) window.Auth?.signOut();
+    if (window.confirm("בטוחה שאת רוצה להתנתק מהחשבון?")) window.Auth?.signOut();
   });
 }
 
@@ -859,7 +880,7 @@ function demoCardHtml() {
       <p class="kicker">בלי הרשמה</p>
       <h2>מבחן לדוגמה</h2>
       <p class="muted">${SECTIONS.length} נושאים · ${DEMO_PER_SECTION} שאלות קבועות בכל נושא · כ־${Math.round(total / 60)} דקות.</p>
-      <p class="muted">טעימה מכל החלקים, עם שעון כמו במבחן. התוצאה לא נשמרת.</p>
+      <p class="muted">טעימה קצרה מכל החלקים, עם טיימר כמו במבחן האמיתי. התוצאה לא נשמרת.</p>
       <button type="button" class="primary" id="demo-btn">למבחן לדוגמה</button>
     </section>
   `;
@@ -877,7 +898,7 @@ function showDemoIntro() {
     <section class="sheet exam-intro">
       <p class="kicker">בלי הרשמה</p>
       <h1>מבחן לדוגמה</h1>
-      <p class="muted">כל הנושאים ברצף, ${DEMO_PER_SECTION} שאלות בכל אחד, ברמה 1. השאלות קבועות, כך שאפשר לחזור ולהשוות. כל חלק עם שעון משלו.</p>
+      <p class="muted">כל הנושאים ברצף, ${DEMO_PER_SECTION} שאלות בכל נושא, ברמה 1. השאלות קבועות, כדי שתוכלי לחזור ולהשוות תוצאות, ולכל חלק יש שעון משלו.</p>
       <ol class="exam-steps">
         ${SECTIONS.map((section, index) => `
           <li>
@@ -930,20 +951,20 @@ function finishDemoExam() {
   const weakest = exam.results.slice().sort((a, b) => a.percent - b.percent)[0];
   const weakTitle = SECTIONS.find((section) => section.id === weakest?.sectionId)?.title;
   const text = percent >= PASS_PERCENT
-    ? "פתיחה יפה. עם חשבון אפשר לתרגל כל נושא לעומק ולראות גרף התקדמות."
-    : `טעימה ראשונה. ${weakTitle ? `הכי כדאי להתחיל מ„${weakTitle}”.` : ""} עם חשבון שומרים כל סבב.`;
+    ? "אחלה פתיחה! עם חשבון תוכלי לתרגל כל נושא לעומק ולראות איך את מתקדמת בגרפים."
+    : `טעימה ראשונה מוצלחת. ${weakTitle ? `הייתי מתחילה דווקא מ„${weakTitle}”.` : ""} עם חשבון כל סבב נשמר אוטומטית.`;
 
   app.innerHTML = `
     <section class="results-top">
       <div class="results-hero">
-        <h1 class="done-title">סיימת.</h1>
+        <h1 class="done-title">סיימת!</h1>
         <p class="done-sub">מבחן לדוגמה · <span class="mono">${totalCorrect}/${totalQuestions}</span> נכונות</p>
         ${tai(percent >= PASS_PERCENT ? "cheer" : "think", text, { size: "s" })}
         <div class="actions">
           ${signedIn
             ? `<button type="button" class="primary" id="demo-home">לתרגול לפי נושאים</button>`
-            : `<button type="button" class="primary" id="demo-signup">${AUTH_ENABLED ? "להירשם ולשמור התקדמות" : "ליצור פרופיל ולהתאמן"}</button>`}
-          <button type="button" class="ghost" id="demo-again">לעשות שוב</button>
+            : `<button type="button" class="primary" id="demo-signup">${AUTH_ENABLED ? "הרשמה ושמירת התקדמות" : "יצירת פרופיל והתחלת תרגול"}</button>`}
+          <button type="button" class="ghost" id="demo-again">לנסות שוב</button>
         </div>
       </div>
       ${receiptHtml({
@@ -953,7 +974,7 @@ function finishDemoExam() {
           `${row.correct}/${row.total}`,
         ]).concat([["זמן כולל", formatClock(totalSeconds)]]),
         total: `${percent}%`,
-        stamp: percent >= PASS_PERCENT ? "עבר!" : null,
+        stamp: percent >= PASS_PERCENT ? "עברת!" : null,
       })}
     </section>
   `;
@@ -979,10 +1000,10 @@ function showProfiles() {
   app.innerHTML = `
     <section class="page-head profiles-head">
       <div>
-        <h1>מי מתרגלת היום?</h1>
-        <p class="muted">כל פרופיל שומר היסטוריה וגרפים משלו, רק במכשיר הזה.</p>
+        <h1>מי יושבת לתרגל היום?</h1>
+        <p class="muted">לכל פרופיל יש היסטוריה וגרפים משלו, שנשמרים רק במכשיר הזה.</p>
       </div>
-      ${tai("pencil", profiles.length ? "בוחרים כרטיס, ואני זוכרת איפה עצרנו." : "היי, אני טיי. איך לקרוא לך?", { size: "s" })}
+      ${tai("pencil", profiles.length ? "בחרי כרטיס, ונמשיך בדיוק מאיפה שעצרנו." : "היי, אני טיי. איך לקרוא לך?", { size: "s" })}
     </section>
 
     ${profiles.length ? `<div class="badges">${profiles.map((profile) => idBadge(profile, active)).join("")}</div>` : ""}
@@ -990,7 +1011,7 @@ function showProfiles() {
     <form class="new-profile" id="profile-form" autocomplete="off">
       <label for="profile-name">${profiles.length ? "פרופיל חדש" : "השם שלך"}</label>
       <div class="new-profile-row">
-        <input id="profile-name" name="name" maxlength="24" placeholder="לדוגמה: נועה" required />
+        <input id="profile-name" name="name" maxlength="24" placeholder="למשל: נועה" required />
         <button type="submit" class="primary">יצירה</button>
       </div>
     </form>
@@ -1017,7 +1038,7 @@ function showProfiles() {
     button.addEventListener("click", () => {
       const profile = profiles.find((item) => item.id === button.dataset.deleteProfile);
       if (!profile) return;
-      if (!window.confirm(`למחוק את הפרופיל „${profile.name}” וכל ההיסטוריה שלו?`)) return;
+      if (!window.confirm(`למחוק את הפרופיל „${profile.name}” ואת כל ההיסטוריה שלו? אי אפשר לשחזר את זה אחר כך.`)) return;
       deleteProfile(profile.id);
       showProfiles();
     });
@@ -1048,9 +1069,9 @@ function idBadge(profile, active) {
           <span class="id-avatar">${escapeXml(profile.name.trim().charAt(0) || "?")}</span>
           <span class="id-info">
             <strong>${escapeXml(profile.name)}</strong>
-            <span>${rounds.length ? `${rounds.length} סבבים · אחרון ${formatShortDate(last.at)}` : "עוד בלי סבבים"}</span>
+            <span>${rounds.length ? `${rounds.length} סבבים · אחרון ${formatShortDate(last.at)}` : "עוד לא התחלנו"}</span>
           </span>
-          ${isActive ? `<span class="id-tag">פעילה</span>` : ""}
+          ${isActive ? `<span class="id-tag">מחוברת</span>` : ""}
         </span>
       </button>
       <button type="button" class="id-delete" data-delete-profile="${profile.id}">מחיקה</button>
@@ -1085,7 +1106,7 @@ function showHome() {
     <section class="page-head home-head">
       <div class="greet">
         <h1>שלום, ${escapeXml(profile.name)}.</h1>
-        <p class="greet-sub">על מה מתאמנים <em>היום</em>?</p>
+        <p class="greet-sub">על מה בא לך להתאמן <em>היום</em>?</p>
       </div>
       ${tai("pencil", suggestion.text)}
     </section>
@@ -1096,7 +1117,7 @@ function showHome() {
         <h2>מבחן מלא</h2>
         <p class="muted">${SECTIONS.length} חלקים ברצף · כ־${Math.round(examSeconds / 60)} דקות${lastExam ? ` · אחרון <span class="mono">${lastExam.percent}%</span>` : ""}</p>
       </div>
-      <button type="button" class="primary" id="exam-btn">להתחיל מבחן</button>
+      <button type="button" class="primary" id="exam-btn">יאללה למבחן</button>
     </section>
 
     <div class="row-head">
@@ -1124,7 +1145,7 @@ function categoryCard(section, index, history, suggestedId) {
   const pills = LEVELS.map((level) => {
     const best = sectionBest(section.id, history, level.id);
     return `
-      <span class="lvl-pill ${best ? "done" : ""}" title="${level.title}${best ? ` · שיא ${best.percent}%` : " · עוד לא תורגל"}">
+      <span class="lvl-pill ${best ? "done" : ""}" title="${level.title}${best ? ` · שיא ${best.percent}%` : " · עדיין לא תורגל"}">
         ${levelBarsHtml(level.bars)}
         <span>${level.title}</span>
         ${best ? `<span class="mono">${best.percent}%</span>` : ""}
@@ -1138,7 +1159,7 @@ function categoryCard(section, index, history, suggestedId) {
         <img class="cat-icon" src="assets/icons/${section.id}.svg" alt="" />
       </span>
       <span class="cat-body">
-        ${section.id === suggestedId ? `<span class="cat-flag">הצעה להיום</span>` : ""}
+        ${section.id === suggestedId ? `<span class="cat-flag">כיוון להיום</span>` : ""}
         <strong class="cat-title">${section.title}</strong>
         <span class="cat-blurb">${isolateMath(section.blurb)}</span>
         <span class="cat-levels">${pills}</span>
@@ -1184,8 +1205,8 @@ function showSectionLevels(sectionId) {
             <span class="level-meta"><span class="mono">${draw.test}</span> שאלות · <span class="mono">${formatClock(sectionSeconds(section, level.id))}</span> דקות</span>
             <span class="level-stats">${best
               ? `שיא <b class="mono">${best.percent}%</b> · אחרון <b class="mono">${latest.percent}%</b> · ${attempts} סבבים`
-              : "עוד לא תרגלת ברמה הזו"}</span>
-            <span class="level-go">להתחיל ←</span>
+              : "עוד לא ניסית את הרמה הזו"}</span>
+            <span class="level-go">מתחילים ←</span>
           </button>
         `;
       }).join("")}
@@ -1194,10 +1215,10 @@ function showSectionLevels(sectionId) {
     ${practicedBefore ? `
       <label class="check">
         <input type="checkbox" id="skip-examples" />
-        <span>לדלג על הדוגמאות ולעבור ישר לשאלות</span>
+        <span>לדלג על הדוגמאות ולקפוץ ישר לשאלות</span>
       </label>
     ` : ""}
-    ${section.hasManual ? `<p class="note">בקטגוריה הזו קוראים קודם מסמך חוקים. הוא נשאר פתוח לעיון גם בזמן השאלות.</p>` : ""}
+    ${section.hasManual ? `<p class="note">לפני השאלות קוראים כאן מסמך חוקים קצר — והוא יישאר פתוח לידך לאורך כל הדרך.</p>` : ""}
   `;
 
   app.querySelectorAll("[data-level]").forEach((button) => {
@@ -1224,7 +1245,7 @@ function showExamIntro() {
     <section class="sheet exam-intro">
       <p class="kicker">סימולציה</p>
       <h1>מבחן מלא</h1>
-      <p class="muted">כל הקטגוריות ברצף, בלי דוגמאות. כל חלק עם שעון משלו, ובסוף סיכום. בחרי רמה כדי להתחיל.</p>
+      <p class="muted">כל הקטגוריות ברצף, בלי דוגמאות בדרך. לכל חלק יש שעון משלו, ובסוף מחכה לך סיכום מלא. בחרי רמה ונתחיל.</p>
       <ol class="exam-steps">
         ${SECTIONS.map((section, index) => `
           <li>
@@ -1251,8 +1272,8 @@ function showExamIntro() {
               <span class="level-card-top">${levelBarsHtml(level.bars, level.title)}<strong>מבחן מלא · ${level.title}</strong></span>
               <span class="level-stats">${best
                 ? `שיא <b class="mono">${best.percent}%</b> · אחרון <b class="mono">${latest.percent}%</b> · ${rows.length} מבחנים`
-                : "עוד לא עשית מבחן ברמה הזו"}</span>
-              <span class="level-go">להתחיל ←</span>
+                : "עוד לא עשית מבחן מלא ברמה הזו"}</span>
+              <span class="level-go">מתחילים ←</span>
             </button>
           `;
         }).join("")}
@@ -1327,11 +1348,11 @@ function renderExamManual() {
   app.innerHTML = `
     <section class="q-screen">
       ${examStrip()}
-      <p class="q-instruction">במבחן המלא קוראים את המסמך ועוברים ישר לשעון, בלי דוגמאות. המסמך יישאר זמין בזמן השאלות.</p>
+      <p class="q-instruction">במבחן המלא קוראים את המסמך ומיד מתחילים את השעון, בלי דוגמאות. המסמך יישאר פתוח לעיון לאורך השאלות.</p>
       ${renderNabiyaManual()}
       <div class="q-footer">
         <span></span>
-        <button type="button" class="primary" id="exam-manual-next">המשך לחלק המתוזמן</button>
+        <button type="button" class="primary" id="exam-manual-next">קדימה לחלק המתוזמן</button>
       </div>
     </section>
   `;
@@ -1356,7 +1377,7 @@ function renderExamGate() {
         <div><dt>זמן</dt><dd class="mono">${formatClock(sectionSeconds(section))}</dd></div>
         <div><dt>רמה</dt><dd>${levelBadge()}</dd></div>
       </dl>
-      <button type="button" class="primary wide" id="start-test">להתחיל · השעון רץ</button>
+      <button type="button" class="primary wide" id="start-test">יאללה · מפעילים שעון</button>
     </section>
   `;
   document.getElementById("start-test").addEventListener("click", startTest);
@@ -1396,15 +1417,15 @@ function finishExam() {
   setProfileTop();
 
   const message = prevBest !== null && percent > prevBest
-    ? { pose: "cheer", text: `שיא חדש במבחן המלא: ${percent}%. מגיע לך הפסקה.` }
+    ? { pose: "cheer", text: `שיא חדש במבחן המלא: ${percent}%! לגמרי מגיעה לך הפסקה עכשיו.` }
     : percent >= PASS_PERCENT
-      ? { pose: "cheer", text: "מבחן שלם, ברצף. זה בדיוק האימון שצריך." }
-      : { pose: "think", text: "מבחן מלא זה מרתון. בקבלה רואים איפה כדאי להתאמן השבוע." };
+      ? { pose: "cheer", text: "מבחן שלם מתחילתו ועד סופו. זו בדיוק הסיבולת שצריך." }
+      : { pose: "think", text: "מבחן מלא הוא סוג של מרתון. בסיכום תוכלי לראות בדיוק על מה שווה להתמקד השבוע." };
 
   app.innerHTML = `
     <section class="results-top">
       <div class="results-hero">
-        <h1 class="done-title">סיימת.</h1>
+        <h1 class="done-title">זהו, סיימת!</h1>
         <p class="done-sub">מבחן מלא · ${levelTitle(exam.level)} · <span class="mono">${totalCorrect}/${totalQuestions}</span> נכונות</p>
         ${tai(message.pose, message.text, { size: "s" })}
         <div class="actions">
@@ -1419,7 +1440,7 @@ function finishExam() {
           `${row.percent}%`,
         ]).concat([["זמן כולל", formatClock(totalSeconds)]]),
         total: `${percent}%`,
-        stamp: percent >= PASS_PERCENT ? "עבר!" : null,
+        stamp: percent >= PASS_PERCENT ? "עברת!" : null,
         note: prevBest !== null && percent > prevBest ? "שיא חדש" : null,
       })}
     </section>
@@ -1447,7 +1468,7 @@ function receiptHtml({ title, rows, total, stamp = null, note = null }) {
         <div class="r-sep"></div>
         <div class="r-line r-total"><span>ציון</span><span>${total}</span></div>
         <div class="barcode" aria-hidden="true"></div>
-        <p class="r-foot">תודה שתרגלת · נתראה בסבב הבא</p>
+        <p class="r-foot">כיף שתרגלת · נתראה בסבב הבא</p>
         ${stamp ? `<span class="stamp">${stamp}</span>` : ""}
         ${note ? `<span class="hand-note">${note}</span>` : ""}
       </article>
@@ -1471,9 +1492,9 @@ function showProgress() {
     app.innerHTML = `
       <section class="empty">
         <img class="empty-tai" src="assets/tai/sleep.svg" alt="" />
-        <h1>עוד לא תרגלת…</h1>
-        <p class="muted">אחרי הסבב הראשון יופיעו כאן גרפים. טיי בינתיים נחה.</p>
-        <button type="button" class="primary" id="go-start">להתחיל</button>
+        <h1>מחכה לסבב הראשון…</h1>
+        <p class="muted">ברגע שתסיימי סבב ראשון, הגרפים יופיעו כאן. עד אז טיי לוקחת רגע לנוח.</p>
+        <button type="button" class="primary" id="go-start">בואי נתחיל</button>
       </section>
     `;
     document.getElementById("go-start").addEventListener("click", showHome);
@@ -1517,7 +1538,7 @@ function showProgress() {
         <h2 class="h-sec">מגמה</h2>
         <span class="muted">${practice.length ? `${Math.min(practice.length, 14)} הסבבים האחרונים` : ""}</span>
       </div>
-      ${practice.length ? renderLineChart(practice.slice(-14)) : `<p class="chart-empty">אין עדיין סבבים ב${levelTitle(level)}. כל סבב יופיע כאן כנקודה.</p>`}
+      ${practice.length ? renderLineChart(practice.slice(-14)) : `<p class="chart-empty">עדיין אין סבבים ב${levelTitle(level)}. כל סבב חדש יצטרף לכאן כנקודה.</p>`}
     </section>
 
     <section class="block">
@@ -1538,7 +1559,7 @@ function showProgress() {
             </div>
           `).join("")}
         </div>
-      ` : `<p class="chart-empty">עוד אין מבחן מלא ב${levelTitle(level)} בפרופיל הזה.</p>`}
+      ` : `<p class="chart-empty">עדיין אין מבחן מלא ב${levelTitle(level)} בפרופיל הזה.</p>`}
     </section>
 
     <div class="actions end">
@@ -1556,7 +1577,7 @@ function showProgress() {
     button.addEventListener("click", () => showSectionLevels(button.dataset.section));
   });
   document.getElementById("clear-history").addEventListener("click", () => {
-    if (window.confirm("למחוק את כל היסטוריית התרגול של הפרופיל הפעיל?")) {
+    if (window.confirm("למחוק את כל היסטוריית התרגול מהפרופיל הפעיל? אי אפשר לבטל את זה.")) {
       saveHistory([]);
       showProgress();
     }
@@ -1694,7 +1715,7 @@ function renderManualIntro() {
   focusBar({ count: "קריאת מסמך" });
   app.innerHTML = `
     <section class="q-screen">
-      <p class="q-instruction">קוראים את המפרט עד הסוף. כדאי לסכם בדף נתונים: חלקים, גדלים, סדר בדיקות ומצבי לוח.</p>
+      <p class="q-instruction">קראי את המפרט עד הסוף. כדאי לשרבט לעצמך על דף: את חלקי המערכת, הגדלים, סדר הבדיקות וארבעת מצבי הלוח.</p>
       ${renderNabiyaManual()}
       <div class="q-footer">
         <button type="button" class="link-btn" id="back-home">חזרה לקטגוריות</button>
@@ -1714,7 +1735,7 @@ function renderNabiyaManual() {
     <article class="manual">
       <header class="manual-head">
         <h2>מפרט תפעול — מערכת השקייה</h2>
-        <p>תחנת מינון והשקיה אוטומטית לשתילים בחממה. אין צורך בידע מוקדם; כל הכללים מופיעים כאן.</p>
+        <p>תחנת מינון והשקיה אוטומטית לשתילים בחממה. לא צריך שום ידע מוקדם — כל הכללים מופיעים כאן.</p>
       </header>
 
       <figure class="manual-figure">
@@ -1728,7 +1749,7 @@ function renderNabiyaManual() {
           <li><strong>צינורות הזנה:</strong> שלושה — מים, דשן, מגן. אפשר לפתוח או לסגור כל אחד.</li>
           <li><strong>מעבד מינון:</strong> מקבל מתכון של חמישה ערכים ומערבב לפיהם.</li>
           <li><strong>משטח שתילה:</strong> רשת של 4 שורות × 6 עמודות = <strong>24 תאים</strong>.</li>
-          <li><strong>לוח חיווי:</strong> מציג את מצב הריצה אחרי הבדיקות.</li>
+          <li><strong>לוח חיווי:</strong> מראה מה קרה בריצה אחרי שכל הבדיקות הסתיימו.</li>
         </ul>
       </section>
 
@@ -1738,29 +1759,29 @@ function renderNabiyaManual() {
         <ul>
           <li>כל ערך חייב להיות מספר שלם ≥ 0.</li>
           <li>סכום חמשת הערכים חייב להיות ≤ 100.</li>
-          <li>מה שנשאר עד 100 נחשב <strong>אוויר</strong> (לא רכיב פעיל).</li>
+          <li>מה שנשאר עד 100 נחשב <strong>אוויר</strong> (לא נחשב רכיב פעיל).</li>
           <li>חנקן, זרחן ואשלגן מגיעים מ<strong>צינור הדשן</strong> המשותף; המעבד מפריד לפי המתכון.</li>
           <li>מים מגיעים מצינור המים; מגן מצינור המגן.</li>
         </ul>
       </section>
 
       <section class="manual-block">
-        <h3>3. סדר הבדיקות (חשוב)</h3>
+        <h3>3. סדר הבדיקות (חשוב!)</h3>
         <ol>
-          <li><strong>תקינות מתכון:</strong> אם ערך שלילי / לא שלם / סכום &gt; 100 → <em>שגיאה</em> ונעצרים.</li>
-          <li><strong>צינורות:</strong> אם רכיב נדרש &gt; 0 והצינור שמזין אותו סגור → <em>תקיעה</em>.</li>
-          <li><strong>מקום במשטח:</strong> אם מספר תאי השתיל גדול ממספר התאים הפנויים → <em>תקיעה</em>.</li>
+          <li><strong>תקינות מתכון:</strong> אם ערך שלילי, לא שלם, או שהסכום גדול מ־100 → <em>שגיאה</em> ועוצרים כאן.</li>
+          <li><strong>צינורות:</strong> אם רכיב נדרש גדול מ־0 והצינור שמזין אותו סגור → <em>תקיעה</em>.</li>
+          <li><strong>מקום במשטח:</strong> אם השתיל דורש יותר תאים ממה שפנוי במשטח → <em>תקיעה</em>.</li>
         </ol>
-        <p>אם המתכון לא תקין — לא בודקים צינורות ומקום; התוצאה היא שגיאה.</p>
+        <p>אם המתכון לא תקין, בכלל לא בודקים צינורות או מקום — מקבלים ישר שגיאה.</p>
       </section>
 
       <section class="manual-block">
         <h3>4. מצבי לוח החיווי</h3>
         <div class="manual-table">
           <div><strong>תקין</strong><span>מתכון תקין, צינורות תקינים, יש מקום, וסכום ≥ 40</span></div>
-          <div><strong>אזהרה</strong><span>הכול תקין לריצה, אבל סכום המתכון &lt; 40 (חסר מזון). המערכת עדיין רצה</span></div>
+          <div><strong>אזהרה</strong><span>הכול מוכן לריצה, אבל סכום המתכון קטן מ־40 (חסר מזון). המערכת רצה בכל זאת</span></div>
           <div><strong>שגיאה</strong><span>מתכון לא חוקי</span></div>
-          <div><strong>תקיעה</strong><span>צינור סגור לרכיב נדרש, או אין מספיק מקום במשטח</span></div>
+          <div><strong>תקיעה</strong><span>צינור סגור לרכיב שהמתכון דורש, או שאין מספיק מקום במשטח</span></div>
         </div>
       </section>
 
@@ -1769,14 +1790,14 @@ function renderNabiyaManual() {
         <ul>
           <li>גודל שתיל = מספר התאים שהוא תופס (למשל <span dir="ltr">2×4 = 8</span> תאים).</li>
           <li>שינוי יחס הבלוקים (למשל מ־<span dir="ltr">2×4</span> ל־<span dir="ltr">4×2</span>) משנה רק את <strong>סידור</strong> התאים במשטח.</li>
-          <li>אם מכפלת השורות×עמודות נשארת זהה — <strong>מספר התאים לא משתנה</strong>.</li>
-          <li>יחס הבלוקים <strong>לא משפיע</strong> על ערכי המתכון במעבד. המתכון נקבע בנפרד.</li>
+          <li>כל עוד מכפלת השורות והעמודות לא משתנה — <strong>מספר התאים לא משתנה</strong>.</li>
+          <li>יחס הבלוקים <strong>לא משפיע</strong> על ערכי המתכון שבמעבד — המתכון נקבע בנפרד.</li>
         </ul>
       </section>
 
       <section class="manual-block tip">
-        <h3>טיפ לדף נתונים</h3>
-        <p>רשמו: 4 חלקים · 5 ערכים · סכום ≤ 100 · סדר בדיקה · 4 מצבי לוח · משטח 24 · בלוקים ≠ מתכון.</p>
+        <h3>מה שווה לרשום על דף</h3>
+        <p>4 חלקים · 5 ערכים · סכום עד 100 · סדר הבדיקות · 4 מצבי לוח · משטח של 24 תאים · סידור הבלוקים לא משנה את המתכון.</p>
       </section>
     </article>
   `;
@@ -1841,7 +1862,7 @@ function renderExample() {
       <div id="feedback" class="feedback" hidden></div>
       <div class="q-footer">
         <button type="button" class="link-btn" id="skip-examples">דילוג לשאלות</button>
-        <button type="button" class="primary" id="example-next" hidden>${last ? "לחלק האמיתי ←" : "לדוגמה הבאה ←"}</button>
+        <button type="button" class="primary" id="example-next" hidden>${last ? "קדימה לשאלות ←" : "לדוגמה הבאה ←"}</button>
       </div>
     </section>
   `;
@@ -1885,8 +1906,8 @@ function bindExampleChoices(question) {
       feedback.hidden = false;
       feedback.className = `feedback ${correct ? "ok" : "bad"}`;
       feedback.innerHTML = correct
-        ? `<strong>נכון.</strong> ${explain}`
-        : `<strong>לא בדיוק.</strong> התשובה היא ${displayAnswer(question)}. ${explain}`;
+        ? `<strong>בול!</strong> ${explain}`
+        : `<strong>כמעט.</strong> התשובה הנכונה היא ${displayAnswer(question)}. ${explain}`;
 
       const next = document.getElementById("example-next");
       next.hidden = false;
@@ -1914,11 +1935,11 @@ function renderGate() {
         <div><dt>רמה</dt><dd>${levelBadge()}</dd></div>
       </dl>
       <ul class="gate-tips">
-        <li>אפשר לחזור לכל שאלה דרך הנקודות שלמעלה.</li>
-        <li class="desk-only">מקשים <kbd>1</kbd>–<kbd>4</kbd> בוחרים תשובה, החיצים עוברים בין שאלות.</li>
-        ${section.hasManual ? "<li>המסמך זמין בזמן השאלות דרך „פתיחת המסמך”.</li>" : ""}
+        <li>תוכלי לקפוץ בחזרה לכל שאלה דרך הנקודות שלמעלה.</li>
+        <li class="desk-only">מקשים <kbd>1</kbd>–<kbd>4</kbd> בחרי תשובה, והחיצים יעבירו אותך בין השאלות.</li>
+        ${section.hasManual ? "<li>המסמך יישאר זמין לך בכל רגע דרך הכפתור „פתיחת המסמך”.</li>" : ""}
       </ul>
-      <button type="button" class="primary wide" id="start-test">להתחיל · השעון רץ</button>
+      <button type="button" class="primary wide" id="start-test">יאללה · מפעילים שעון</button>
     </section>
   `;
   document.getElementById("start-test").addEventListener("click", startTest);
@@ -2017,7 +2038,7 @@ function renderTest() {
   document.getElementById("submit-btn")?.addEventListener("click", finishTest);
   document.getElementById("finish-btn")?.addEventListener("click", () => {
     const left = state.answers.filter((answer) => answer === null).length;
-    if (left && !window.confirm(`נשארו ${left} שאלות בלי תשובה. לסיים בכל זאת?`)) return;
+    if (left && !window.confirm(`נשארו לך ${left} שאלות בלי תשובה. לסיים בכל זאת?`)) return;
     finishTest();
   });
 }
@@ -2079,14 +2100,14 @@ function finishTest() {
       <section class="sheet gate-card">
         ${examStrip(true)}
         <p class="kicker">${currentSection().title}</p>
-        <h1>${last ? "החלק האחרון הסתיים." : "החלק הסתיים."}</h1>
+        <h1>${last ? "זהו, החלק האחרון מאחורייך!" : "סיימת את החלק הזה."}</h1>
         <dl class="gate-meta">
           <div><dt>נכונות</dt><dd class="mono">${score.correct}/${score.total}</dd></div>
           <div><dt>ציון</dt><dd class="mono">${score.percent}%</dd></div>
           <div><dt>זמן</dt><dd class="mono">${formatClock(score.seconds)}</dd></div>
         </dl>
-        <p class="muted">${last ? "הסיכום המלא מחכה." : "נושמים רגע, וממשיכים לחלק הבא."}</p>
-        <button type="button" class="primary wide" id="exam-next">${last ? "לסיכום המבחן" : "לחלק הבא ←"}</button>
+        <p class="muted">${last ? "הסיכום המלא מחכה לך." : "קחי נשימה רגע, וממשיכים לחלק הבא."}</p>
+        <button type="button" class="primary wide" id="exam-next">${last ? "לסיכום המלא" : "לחלק הבא ←"}</button>
       </section>
     `;
     document.getElementById("exam-next").addEventListener("click", () => {
@@ -2131,17 +2152,17 @@ function renderResults(selectedIndex) {
   `).join("");
 
   const detail = selectedIndex === null
-    ? `<div class="qdetail muted-detail">הכול נכון. אין מה לתקן הפעם.</div>`
+    ? `<div class="qdetail muted-detail">הכול בול! אין אפילו טעות אחת לתקן הפעם.</div>`
     : questionDetail(section, questions[selectedIndex], state.answers[selectedIndex], statuses[selectedIndex], selectedIndex);
 
   app.innerHTML = `
     <section class="results-top">
       <div class="results-hero">
-        <h1 class="done-title">סיימת.</h1>
+        <h1 class="done-title">עשית את זה!</h1>
         <p class="done-sub"><span class="mono">${correct}</span> מתוך <span class="mono">${questions.length}</span> נכונות · ${section.title} · ${levelTitle()}</p>
         ${tai(message.pose, message.text, { size: "s" })}
         <div class="actions">
-          <button type="button" class="primary" id="retry-btn">עוד סבב</button>
+          <button type="button" class="primary" id="retry-btn">עוד סיבוב</button>
           <button type="button" class="ghost" id="progress-btn">גרפי התקדמות</button>
           <button type="button" class="link-btn" id="back-home">לכל הקטגוריות</button>
         </div>
@@ -2156,7 +2177,7 @@ function renderResults(selectedIndex) {
           ["שיא קודם", result.prevBest === null ? "—" : `${result.prevBest}%`],
         ],
         total: `${percent}%`,
-        stamp: percent >= PASS_PERCENT ? "עבר!" : null,
+        stamp: percent >= PASS_PERCENT ? "עברת!" : null,
         note: isRecord ? "שיא חדש" : null,
       })}
     </section>
@@ -2322,7 +2343,7 @@ function renderBody(sectionId, question, selected = null) {
   if (sectionId === "boxes") {
     return `
       <div class="boxes-figure" id="boxes-figure">${renderCubes(question)}</div>
-      <p class="prompt">בכמה תיבות התיבה האדומה נוגעת בפאה שלמה? <span class="prompt-note">צלע או פינה לא נספרות</span></p>
+      <p class="prompt">בכמה תיבות התיבה האדומה נוגעת בפאה שלמה? <span class="prompt-note">צלע או פינה לא נחשבות</span></p>
       ${choiceList(["0", "1", "2", "3", "4", "5"], selected, "omr-grid")}
     `;
   }
@@ -2330,7 +2351,7 @@ function renderBody(sectionId, question, selected = null) {
   if (sectionId === "cubes") {
     return `
       <div class="figure-card">${renderCubeNet(question)}</div>
-      <p class="prompt">איזו קובייה אפשר לקבל מקיפול הפריסה?</p>
+      <p class="prompt">איזו קובייה מתקבלת אם מקפלים את הפריסה הזו?</p>
       ${pictureChoices(question.choices.map((view) => renderCubeView(question, view)), selected, "omr-cubes")}
     `;
   }
@@ -2338,7 +2359,7 @@ function renderBody(sectionId, question, selected = null) {
   if (sectionId === "matrix") {
     return `
       <div class="figure-card">${renderMatrixGrid(question)}</div>
-      <p class="prompt">איזו משבצת משלימה את הלוח?</p>
+      <p class="prompt">איזו משבצת חסרה כדי להשלים את הלוח?</p>
       ${pictureChoices(question.choices.map((cell) => renderMatrixCell(cell)), selected, "omr-matrix")}
     `;
   }
@@ -2346,7 +2367,7 @@ function renderBody(sectionId, question, selected = null) {
   if (sectionId === "grid") {
     return `
       <div class="figure-card">${renderNumberGrid(question)}</div>
-      <p class="prompt">איזה מספר לא מופיע בלוח?</p>
+      <p class="prompt">איזה מספר מסתתר ולא מופיע בלוח?</p>
       ${choiceList(question.choices, selected, "omr-grid")}
     `;
   }
@@ -2426,9 +2447,9 @@ function faceTouches(cubes, target) {
 
 function boxesExplain(question) {
   const hits = touchingNeighbors(question.cubes, question.target);
-  if (!hits.length) return "אין תיבה עם פאה שלמה משותפת (צלע או פינה לא נספרות).";
-  if (hits.length === 1) return `פאה שלמה אחת בלבד (${hits[0].label}). צלע או פינה לא נספרות.`;
-  return `${hits.length} פאות שלמות: ${hits.map((hit) => hit.label).join(", ")}. צלע או פינה לא נספרות.`;
+  if (!hits.length) return "אף תיבה לא נוגעת כאן בפאה שלמה (צלע או פינה לא נספרות).";
+  if (hits.length === 1) return `רק פאה שלמה אחת נוגעת (${hits[0].label}). צלע או פינה לא נספרות.`;
+  return `${hits.length} תיבות נוגעות בפאה שלמה: ${hits.map((hit) => hit.label).join(", ")}. צלע או פינה לא נספרות.`;
 }
 
 // After answering: the figure with the touching boxes marked, and a toggle back to the plain one.
