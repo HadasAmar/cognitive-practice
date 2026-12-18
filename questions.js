@@ -40,8 +40,8 @@ const SECTIONS = [
   {
     id: "boxes",
     title: "תיבות",
-    blurb: "מבנה תלת־ממדי. בכמה תיבות התיבה המסומנת ב־X נוגעת.",
-    instruction: "ספרו תיבות שנוגעות בפאה של התיבה עם ה־X: מעל, מתחת, מלפנים, מאחור ומהצדדים. נגיעה במקצוע או בפינה בלבד לא נספרת. תיבה שמוסתרת עדיין נספרת אם היא נוגעת בפאה.",
+    blurb: "מבנה תלת־ממדי. בכמה תיבות התיבה המסומנת בצבע אחר נוגעת.",
+    instruction: "ספרו רק תיבות שחופפות פאה שלמה עם התיבה האדומה — מעל, מתחת, מימין, משמאל ומאחור. נגיעה בצלע או בפינה לא נספרת. תיבה מאחור נספרת כשהגג שלה צמוד לגג האדום באותו גובה. אין תיבות מוסתרות שמשפיעות על התשובה — רק מה שרואים.",
   },
 ];
 
@@ -165,36 +165,7 @@ const QUESTIONS = {
     },
   ],
 
-  pairs: [
-    { left: "K7M2Q9AB4T8H3P", right: "K7M2Q9AB4T8H3P", answer: "זהה" },
-    { left: "R4N8W1LC6Y2KD9", right: "R4N8W1LC6Y2KD9", answer: "זהה" },
-    { left: "B8H3M6QZ1T5W9A", right: "B8H3M6QZ1T5W9A", answer: "זהה" },
-    { left: "P2L9C4V7N1X6R8", right: "P2L9C4V7N1X6R8", answer: "זהה" },
-    { left: "משהדקלנוףאבגד", right: "משהדקלנוףאבגד", answer: "זהה" },
-    { left: "T6W3K9P1M8Q4B7", right: "T6W3K9P1M8Q4B7", answer: "זהה" },
-    { left: "H5J2R8D4F7N1C6", right: "H5J2R8D4F7N1C9", answer: "שונה" },
-    { left: "Q9A3L6V2M8T5K1", right: "Q9A3L6W2M8T5K1", answer: "שונה" },
-    { left: "Z4C7B1N9P3H6R2", right: "Z4C7B1M9P3H6R2", answer: "שונה" },
-    { left: "שלוםעולםאבגדהו", right: "שלוםעולמאבגדהו", answer: "שונה" },
-    { left: "8F3K9D2W6T1M4Q", right: "8F3K9D2W6T1M4O", answer: "שונה" },
-    { left: "N1P7X4C8V2B6M9", right: "N1P7X4C8V2B5M9", answer: "שונה" },
-    { left: "L5R2H8Q3W7K1D6", right: "L5R2H8Q3M7K1D6", answer: "שונה" },
-    { left: "4T9B2N7C5V1X8K", right: "4T9B2N7C5V1X8K", answer: "זהה" },
-    { left: "G8D1V5N9K3P6W2", right: "G8D1V5N9K3P6W2", answer: "זהה" },
-    { left: "Y3M7Q2L8C4B1R6", right: "Y3M7Q2L8C4B1R5", answer: "שונה" },
-    { left: "ספרותאותיותמספר", right: "ספרותאותיותמספר", answer: "זהה" },
-    { left: "ספרותאותיותמספר", right: "ספרותאותייותמספר", answer: "שונה" },
-    { left: "9W2H7K4P1N8C3", right: "9W2H7K4P1N8C3", answer: "זהה" },
-    { left: "9W2H7K4P1M8C3", right: "9W2H7K4P1N8C3", answer: "שונה" },
-    { left: "A1B2C3D4E5F6G7", right: "A1B2C3D4E5F6G7", answer: "זהה" },
-    { left: "A1B2C3D4E5F6G8", right: "A1B2C3D4E5F6G7", answer: "שונה" },
-    { left: "TR7KM2QX9PL4HN", right: "TR7KM2QX9PL4HN", answer: "זהה" },
-    { left: "TR7KM2QX9PL4HM", right: "TR7KM2QX9PL4HN", answer: "שונה" },
-    { left: "5Q8L2N9W3C7B1", right: "5Q8L2N9W3C7B1", answer: "זהה" },
-    { left: "5Q8L2N9W3C7D1", right: "5Q8L2N9W3C7B1", answer: "שונה" },
-    { left: "מבניםומחשבותאר", right: "מבניםומחשבותאר", answer: "זהה" },
-    { left: "מבניםומחשבותאר", right: "מבניםומחשכוותאר", answer: "שונה" },
-  ],
+  pairs: [],
 
   numbers: [
     { seq: [3, 5, 9, 17, 33], choices: ["49", "57", "65", "66"], answer: "65", explain: "כל מספר הוא הקודם כפול 2, פחות 1." },
@@ -454,65 +425,97 @@ const QUESTIONS = {
   ],
 
   boxes: [
+    // Red only at z=1. Contacts: +x/+y/-z. No behind, no diagonals, no tall stacks (z>=2)
+    // that put a blue under a side-neighbor and look like a hidden shared face.
     {
-      cubes: [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]],
-      target: [0, 0, 1],
-      explain: "התיבה העליונה נוגעת בשתי התיבות שלידה ובתיבה שמתחתיה.",
-    },
-    {
-      cubes: [[1, 1, 0], [0, 1, 0], [2, 1, 0], [1, 0, 0], [1, 2, 0], [1, 1, 1]],
+      cubes: [
+        [0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0], [0, 1, 0], [1, 1, 0], [2, 1, 0], [3, 1, 0], [0, 2, 0], [1, 2, 0], [2, 2, 0], [3, 2, 0],
+        [1, 1, 1], [2, 1, 1], [1, 2, 1],
+      ],
       target: [1, 1, 1],
-      explain: "התיבה העליונה נוגעת רק בתיבה שמתחתיה.",
+      level: "hard",
+      explain: "נוגעת מימין, משמאל ומלמטה — 3.",
     },
     {
-      cubes: [[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 0, 1], [1, 1, 0], [2, 0, 1]],
-      target: [1, 0, 0],
-      explain: "התיבה המסומנת נוגעת בתיבה משמאל, בתיבה מימין ובתיבה שמאחוריה.",
-    },
-    {
-      cubes: [[0, 1, 0], [1, 0, 0], [1, 1, 0], [1, 2, 0], [2, 1, 0], [0, 1, 1], [1, 0, 1], [1, 1, 1], [1, 2, 1], [2, 1, 1]],
+      cubes: [
+        [0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0], [1, 1, 0], [2, 1, 0], [0, 2, 0], [1, 2, 0], [2, 2, 0],
+        [1, 1, 1], [2, 1, 1], [1, 2, 1],
+      ],
       target: [1, 1, 1],
-      explain: "התיבה המסומנת נוגעת בארבע התיבות שסביבה באותו גובה.",
+      level: "hard",
+      explain: "נוגעת מימין, משמאל ומלמטה — 3.",
     },
     {
-      cubes: [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [0, 1, 1], [1, 1, 1]],
-      target: [0, 1, 1],
-      explain: "התיבה המסומנת נוגעת בתיבה שמתחתיה, בתיבה שלפניה ובתיבה מימין.",
+      cubes: [
+        [0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0], [0, 1, 0], [1, 1, 0], [2, 1, 0], [3, 1, 0], [0, 2, 0], [1, 2, 0], [2, 2, 0], [3, 2, 0],
+        [2, 1, 1], [3, 1, 1], [2, 2, 1],
+      ],
+      target: [2, 1, 1],
+      level: "hard",
+      explain: "נוגעת מימין, משמאל ומלמטה — 3.",
     },
     {
-      cubes: [[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0], [1, 1, 0], [2, 1, 0], [1, 0, 1], [1, 1, 1], [2, 1, 1]],
-      target: [1, 1, 0],
-      explain: "התיבה המסומנת נוגעת בתיבה משמאל, בתיבה מימין, בתיבה שלפניה ובתיבה שמעליה.",
-    },
-    {
-      cubes: [[0, 0, 0], [1, 0, 0], [2, 0, 0], [2, 1, 0], [0, 0, 1], [1, 0, 1], [2, 0, 1]],
-      target: [1, 0, 1],
-      explain: "התיבה נוגעת משמאל, מימין ומלמטה. מאחור אין תיבה בגובה שלה.",
-    },
-    {
-      cubes: [[1, 0, 0], [0, 1, 0], [1, 1, 0], [2, 1, 0], [1, 2, 0], [1, 1, 1], [1, 1, 2]],
+      cubes: [
+        [0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0], [1, 1, 0], [2, 1, 0], [0, 2, 0], [1, 2, 0], [2, 2, 0],
+        [1, 1, 1], [2, 1, 1],
+      ],
       target: [1, 1, 1],
-      explain: "התיבה המסומנת נוגעת רק בתיבה שמתחתיה ובתיבה שמעליה.",
+      level: "easy",
+      explain: "נוגעת מימין ומלמטה — 2.",
     },
     {
-      cubes: [[0, 0, 0], [1, 0, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1], [0, 0, 2]],
-      target: [0, 0, 1],
-      explain: "התיבה נוגעת למטה, למעלה, מימין ומאחור.",
-    },
-    {
-      cubes: [[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1]],
-      target: [1, 0, 1],
-      explain: "התיבה נוגעת למטה ולמשמאל בלבד. מאחור אין תיבה בגובה שלה.",
-    },
-    {
-      cubes: [[0, 0, 0], [1, 0, 0], [2, 0, 0], [2, 1, 0], [2, 2, 0], [1, 2, 0], [0, 2, 0], [0, 1, 0], [1, 1, 0], [1, 1, 1]],
+      cubes: [
+        [0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0], [0, 1, 0], [1, 1, 0], [2, 1, 0], [3, 1, 0], [0, 2, 0], [1, 2, 0], [2, 2, 0],
+        [1, 1, 1], [1, 2, 1],
+      ],
       target: [1, 1, 1],
-      explain: "התיבה העליונה נוגעת רק בתיבה שמתחתיה.",
+      level: "easy",
+      explain: "נוגעת משמאל ומלמטה — 2.",
     },
     {
-      cubes: [[0, 0, 0], [1, 0, 0], [1, 1, 0], [2, 1, 0], [1, 0, 1], [1, 1, 1], [2, 1, 1]],
+      cubes: [
+        [0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0], [0, 1, 0], [1, 1, 0], [2, 1, 0], [3, 1, 0], [0, 2, 0], [1, 2, 0], [2, 2, 0], [3, 2, 0],
+        [2, 1, 1], [3, 1, 1], [2, 2, 1],
+      ],
+      target: [2, 1, 1],
+      level: "hard",
+      explain: "נוגעת מימין, משמאל ומלמטה — 3.",
+    },
+    {
+      cubes: [
+        [0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0], [1, 1, 0], [2, 1, 0], [0, 2, 0], [1, 2, 0], [2, 2, 0],
+        [2, 1, 1], [2, 2, 1],
+      ],
+      target: [2, 1, 1],
+      level: "easy",
+      explain: "נוגעת משמאל ומלמטה — 2.",
+    },
+    {
+      cubes: [
+        [0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0], [1, 1, 0], [2, 1, 0], [0, 2, 0], [1, 2, 0], [2, 2, 0],
+        [1, 1, 1], [2, 1, 1], [1, 2, 1],
+      ],
       target: [1, 1, 1],
-      explain: "התיבה נוגעת למטה, מלפנים, מימין.",
+      level: "hard",
+      explain: "נוגעת מימין, משמאל ומלמטה — 3.",
+    },
+    {
+      cubes: [
+        [0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0], [0, 1, 0], [1, 1, 0], [2, 1, 0], [3, 1, 0], [0, 2, 0], [1, 2, 0], [2, 2, 0],
+        [1, 1, 1], [2, 1, 1],
+      ],
+      target: [1, 1, 1],
+      level: "easy",
+      explain: "נוגעת מימין ומלמטה — 2.",
+    },
+    {
+      cubes: [
+        [0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0], [1, 1, 0], [2, 1, 0], [0, 2, 0], [1, 2, 0], [2, 2, 0],
+        [1, 1, 1], [1, 2, 1],
+      ],
+      target: [1, 1, 1],
+      level: "easy",
+      explain: "נוגעת משמאל ומלמטה — 2.",
     },
   ],
 
@@ -541,8 +544,8 @@ const QUESTIONS = {
     {
       diagram: "simple",
       prompt: [{ text: "KLMN" }, { text: "?" }, { text: "NML" }],
-      choices: ["עיגול ואז ריבוע", "ריבוע ואז עיגול", "ריבוע", "אף תשובה לא נכונה"],
-      answer: "עיגול ואז ריבוע",
+      choices: ["עיגול → ריבוע", "ריבוע → עיגול", "ריבוע", "אף תשובה לא נכונה"],
+      answer: "עיגול → ריבוע",
       explain: "עיגול → LMN, ריבוע → NML.",
     },
     {
@@ -569,7 +572,7 @@ const QUESTIONS = {
     {
       diagram: "branch",
       prompt: [{ text: "PQRS" }, { text: "?" }, { text: "QRSQ" }],
-      choices: ["ריבוע ואז מעוין", "עיגול", "משולש", "אף תשובה לא נכונה"],
+      choices: ["ריבוע → מעוין", "עיגול", "משולש", "אף תשובה לא נכונה"],
       answer: "אף תשובה לא נכונה",
       explain: "אף מסלול מהאפשרויות לא נותן QRSQ.",
     },
@@ -597,7 +600,7 @@ const QUESTIONS = {
     {
       diagram: "up",
       prompt: [{ text: "KLMN" }, { text: "?" }, { text: "NLKM" }],
-      choices: ["עיגול", "משולש", "משולש ואז עיגול", "אף תשובה לא נכונה"],
+      choices: ["עיגול", "משולש", "משולש → עיגול", "אף תשובה לא נכונה"],
       answer: "אף תשובה לא נכונה",
       explain: "אף אפשרות לא נותנת NLKM.",
     },
@@ -836,7 +839,7 @@ function expandQuestionBanks() {
     let x = seed;
     for (let i = 0; i < len; i += 1) {
       x = (x * 1664525 + 1013904223) >>> 0;
-      out += pool[x % pool.length];
+      out += pool[(x >>> 16) % pool.length];
     }
     return out;
   }
@@ -856,63 +859,52 @@ function expandQuestionBanks() {
     for (let i = 0; i < len; i += 1) {
       x = (x * 1664525 + 1013904223) >>> 0;
       const useDigit = startDigit ? i % 2 === 0 : i % 2 === 1;
-      out += useDigit ? digits[x % digits.length] : letters[x % letters.length];
+      out += useDigit ? digits[(x >>> 16) % digits.length] : letters[(x >>> 16) % letters.length];
     }
     return out;
   }
 
-  // pairs: letters only, digits heavy, and letter+number mixed
-  for (let i = 0; i < 20; i += 1) {
-    const left = randFrom(letters, 12 + (i % 5), 2000 + i * 19);
-    const identical = i % 2 === 0;
-    QUESTIONS.pairs.push({
-      left,
-      right: identical ? left : mutateOne(left, letters, 3 + i * 5),
-      answer: identical ? "זהה" : "שונה",
-      explain: identical ? "כל התווים זהים." : "יש הבדל בתו אחד לפחות.",
-    });
-  }
-
-  for (let i = 0; i < 24; i += 1) {
-    const left = alternatingMixed(14 + (i % 4), 4000 + i * 23, i % 2 === 0);
-    const identical = i % 2 === 0;
-    QUESTIONS.pairs.push({
-      left,
-      right: identical ? left : mutateOne(left, mixed, 7 + i * 11),
-      answer: identical ? "זהה" : "שונה",
-      explain: identical
-        ? "אותיות ומספרים זהים לכל האורך."
-        : "יש הבדל בתו אחד (אות או ספרה).",
-    });
-  }
-
-  for (let i = 0; i < 16; i += 1) {
-    const left = randFrom(mixed, 15 + (i % 3), 8000 + i * 29);
-    const identical = i % 3 !== 0;
-    QUESTIONS.pairs.push({
-      left,
-      right: identical ? left : mutateOne(left, mixed, 13 + i * 9),
-      answer: identical ? "זהה" : "שונה",
-      explain: identical ? "המחרוזות זהות." : "יש הבדל בתו אחד לפחות.",
-    });
-  }
-
-  for (let i = 0; i < 10; i += 1) {
-    let left = "";
-    let x = 12000 + i * 41;
-    for (let j = 0; j < 12; j += 1) {
+  // pairs: level 1 = exactly 8 chars, level 2 = 10–12 chars.
+  function hebrewMixed(len, seed) {
+    let out = "";
+    let x = seed;
+    for (let j = 0; j < len; j += 1) {
       x = (x * 1664525 + 1013904223) >>> 0;
-      if (j % 3 === 2) left += digits[x % digits.length];
-      else left += hebrew[x % hebrew.length];
+      out += j % 3 === 2 ? digits[(x >>> 16) % digits.length] : hebrew[(x >>> 16) % hebrew.length];
     }
-    const identical = i % 2 === 0;
-    QUESTIONS.pairs.push({
-      left,
-      right: identical ? left : mutateOne(left, hebrew + digits, 17 + i * 7),
-      answer: identical ? "זהה" : "שונה",
-      explain: identical ? "עברית ומספרים זהים." : "יש הבדל בתו אחד.",
-    });
+    return out;
   }
+  const pairKinds = [
+    { make: (len, seed) => randFrom(letters, len, seed), pool: letters, same: "כל התווים זהים.", diff: "יש הבדל בתו אחד." },
+    { make: (len, seed) => alternatingMixed(len, seed, seed % 2 === 0), pool: mixed, same: "אותיות ומספרים זהים לכל האורך.", diff: "יש הבדל בתו אחד (אות או ספרה)." },
+    { make: (len, seed) => randFrom(mixed, len, seed), pool: mixed, same: "המחרוזות זהות.", diff: "יש הבדל בתו אחד." },
+    { make: (len, seed) => hebrewMixed(len, seed), pool: hebrew + digits, same: "עברית ומספרים זהים.", diff: "יש הבדל בתו אחד." },
+    { make: (len, seed) => randFrom("0123456789", len, seed), pool: "0123456789", same: "כל הספרות זהות.", diff: "יש הבדל בספרה אחת." },
+    { make: (len, seed) => randFrom("0123456789", len, seed + 7), pool: "0123456789", same: "כל הספרות זהות.", diff: "יש הבדל בספרה אחת." },
+  ];
+  ["easy", "hard"].forEach((level, levelIndex) => {
+    for (let i = 0; i < 72; i += 1) {
+      const kind = pairKinds[i % pairKinds.length];
+      const len = level === "easy" ? 8 : 10 + ((i + Math.floor(i / pairKinds.length)) % 3);
+      const seed = 2000 + levelIndex * 50000 + i * 37;
+      const left = kind.make(len, seed);
+      const identical = Math.floor(i / pairKinds.length) % 2 === 0;
+      let right = left;
+      if (!identical) {
+        // Spread the changed position across the whole string.
+        const spot = (Math.imul(i + 1, 2654435761) >>> 0) >>> 8;
+        right = mutateOne(left, kind.pool, spot + levelIndex * 5);
+        if (right === left) continue;
+      }
+      QUESTIONS.pairs.push({
+        left,
+        right,
+        level,
+        answer: identical ? "זהה" : "שונה",
+        explain: identical ? kind.same : kind.diff,
+      });
+    }
+  });
 
   const extraNumbers = [
     { seq: [2, 4, 8, 16, 32], choices: ["48", "64", "60", "96"], answer: "64", explain: "כופלים ב־2." },
@@ -931,14 +923,42 @@ function expandQuestionBanks() {
   QUESTIONS.numbers.push(...extraNumbers);
 
   const extraBoxes = [
-    { cubes: [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]], target: [0, 0, 0], explain: "נוגעת מימין, מאחור ומלמעלה." },
-    { cubes: [[0, 0, 0], [1, 0, 0], [2, 0, 0], [2, 0, 1], [1, 0, 1]], target: [1, 0, 1], explain: "נוגעת משמאל, מימין ומלמטה." },
-    { cubes: [[0, 0, 0], [0, 1, 0], [0, 2, 0], [0, 1, 1], [1, 1, 0]], target: [0, 1, 0], explain: "נוגעת מלפנים, מאחור, מימין ומלמעלה." },
-    { cubes: [[0, 0, 0], [1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 1, 2]], target: [1, 1, 1], explain: "נוגעת למטה, למעלה ולפניה (ב־y)." },
-    { cubes: [[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0], [2, 1, 0], [0, 0, 1], [2, 0, 1]], target: [0, 0, 0], explain: "נוגעת מימין, מאחור ומלמעלה." },
-    { cubes: [[1, 1, 0], [0, 1, 0], [2, 1, 0], [1, 0, 0], [1, 2, 0], [1, 1, 1], [0, 1, 1], [2, 1, 1]], target: [1, 1, 1], explain: "נוגעת למטה ולצדדים באותו גובה." },
-    { cubes: [[0, 0, 0], [0, 0, 1], [0, 0, 2], [1, 0, 1]], target: [0, 0, 1], explain: "נוגעת למטה, למעלה ומימין." },
-    { cubes: [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1]], target: [1, 1, 0], explain: "נוגעת משמאל, מלפנים ומלמעלה אין — רק שכנים בפאה." },
+    {
+      cubes: [
+        [0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0], [1, 1, 0], [2, 1, 0], [0, 2, 0], [1, 2, 0], [2, 2, 0],
+        [1, 1, 1], [2, 1, 1], [1, 2, 1],
+      ],
+      target: [1, 1, 1],
+      level: "hard",
+      explain: "נוגעת מימין, משמאל ומלמטה — 3.",
+    },
+    {
+      cubes: [
+        [0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0], [0, 1, 0], [1, 1, 0], [2, 1, 0], [3, 1, 0], [1, 2, 0], [2, 2, 0], [3, 2, 0],
+        [1, 1, 1], [2, 1, 1],
+      ],
+      target: [1, 1, 1],
+      level: "easy",
+      explain: "נוגעת מימין ומלמטה — 2.",
+    },
+    {
+      cubes: [
+        [0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0], [1, 1, 0], [2, 1, 0], [0, 2, 0], [1, 2, 0], [2, 2, 0],
+        [1, 1, 1], [1, 2, 1],
+      ],
+      target: [1, 1, 1],
+      level: "easy",
+      explain: "נוגעת משמאל ומלמטה — 2.",
+    },
+    {
+      cubes: [
+        [0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0], [0, 1, 0], [1, 1, 0], [2, 1, 0], [3, 1, 0], [0, 2, 0], [1, 2, 0], [2, 2, 0], [3, 2, 0],
+        [2, 1, 1], [3, 1, 1], [2, 2, 1],
+      ],
+      target: [2, 1, 1],
+      level: "hard",
+      explain: "נוגעת מימין, משמאל ומלמטה — 3.",
+    },
   ];
   QUESTIONS.boxes.push(...extraBoxes);
 
@@ -1152,22 +1172,201 @@ function expandQuestionBanks() {
     });
   }
 
-  // boxes expansions
-  for (let i = 0; i < 20; i += 1) {
-    const base = [[0, 0, 0], [1, 0, 0], [0, 1, 0]];
-    if (i % 2 === 0) base.push([0, 0, 1]);
-    if (i % 3 === 0) base.push([1, 1, 0]);
-    if (i % 4 === 0) base.push([1, 0, 1]);
-    if (i % 5 === 0) base.push([0, 1, 1]);
-    if (i > 8) base.push([2, 0, 0]);
-    if (i > 12) base.push([2, 1, 0]);
-    if (i > 15) base.push([1, 1, 1]);
-    const target = base[i % base.length];
-    QUESTIONS.boxes.push({
-      cubes: base,
-      target,
-      explain: "ספרו רק נגיעות בפאה של התיבה עם X.",
+  // boxes expansions — solid stacks only (every upper cube sits on one below)
+  function uniqCubes(list) {
+    const seen = new Set();
+    const out = [];
+    list.forEach((cube) => {
+      const key = cube.join(",");
+      if (!seen.has(key)) {
+        seen.add(key);
+        out.push(cube);
+      }
     });
+    return out;
+  }
+
+  function withSupport(cubes) {
+    const set = new Set(cubes.map((cube) => cube.join(",")));
+    let changed = true;
+    while (changed) {
+      changed = false;
+      [...set].forEach((key) => {
+        const [x, y, z] = key.split(",").map(Number);
+        if (z > 0 && !set.has(`${x},${y},${z - 1}`)) {
+          set.add(`${x},${y},${z - 1}`);
+          changed = true;
+        }
+      });
+    }
+    return [...set].map((key) => key.split(",").map(Number));
+  }
+
+  // Fair, varied stacks. The mark can sit in the bottom row, one row up, or on a tall
+  // tower; touches come from any visible side, from above and from below.
+  const seenBoxes = new Set();
+  const boxKinds = new Map();
+  // Per configuration, by touch count: keep “1” rare, most items 2–3.
+  const BOX_KIND_CAP = { 1: 4, 2: 10, 3: 10, 4: 12, 5: 30 };
+  function boxKindKey(cubes, target) {
+    const set = new Set(cubes.map((cube) => cube.join(",")));
+    const [x, y, z] = target;
+    const dirs = [[1, 0, 0, "R"], [0, 1, 0, "L"], [-1, 0, 0, "b"], [0, -1, 0, "c"], [0, 0, 1, "U"], [0, 0, -1, "D"]]
+      .filter(([dx, dy, dz]) => set.has(`${x + dx},${y + dy},${z + dz}`))
+      .map((d) => d[3])
+      .join("");
+    const inside = [[1, 1], [1, -1], [-1, 1], [-1, -1]]
+      .some(([dx, dy]) => set.has(`${x + dx},${y + dy},${z}`));
+    return `${Math.min(z, 2)}:${dirs}${inside ? ":in" : ""}`;
+  }
+  function tryAddBox(cubes, target) {
+    const unique = withSupport(uniqCubes(cubes));
+    const item = { cubes: unique, target };
+    if (!isFairBoxesQuestion(item)) return false;
+    const n = boxesTouchCount(item);
+    if (n < 1) return false;
+    const kind = boxKindKey(unique, target);
+    if ((boxKinds.get(kind) || 0) >= (BOX_KIND_CAP[n] || 0)) return false;
+    const finger = `${unique.map((cube) => cube.join(",")).sort().join("|")}@${target.join(",")}`;
+    if (seenBoxes.has(finger)) return false;
+    const set = new Set(unique.map((cube) => cube.join(",")));
+    const topHidden = set.has(`${target[0]},${target[1]},${target[2] + 1}`);
+    item.level = n >= 3 || topHidden ? "hard" : "easy";
+    seenBoxes.add(finger);
+    boxKinds.set(kind, (boxKinds.get(kind) || 0) + 1);
+    QUESTIONS.boxes.push(item);
+    return true;
+  }
+  QUESTIONS.boxes.forEach((question) => {
+    const kind = boxKindKey(question.cubes, question.target);
+    boxKinds.set(kind, (boxKinds.get(kind) || 0) + 1);
+    seenBoxes.add(`${question.cubes.map((cube) => cube.join(",")).sort().join("|")}@${question.target.join(",")}`);
+  });
+
+  // Deterministic so the bank is identical on every load.
+  let boxSeed = 20261218;
+  function boxRand() {
+    boxSeed = (boxSeed + 0x6d2b79f5) | 0;
+    let t = boxSeed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function boxPick(list) {
+    return list[Math.floor(boxRand() * list.length)];
+  }
+  function boxCheb(ax, ay, bx, by) {
+    return Math.max(Math.abs(ax - bx), Math.abs(ay - by));
+  }
+
+  const BOX_TARGET = 320;
+  for (let attempt = 0; attempt < 40000 && QUESTIONS.boxes.length < BOX_TARGET; attempt += 1) {
+    const w = boxPick([3, 4, 4, 5, 5, 6, 2]);
+    const d = boxPick([3, 4, 4, 5, 6, 2]);
+    // Prefer the middle of the base so the mark sits inside the pile, not on its rim.
+    const interior = w >= 3 && d >= 3 && boxRand() < 0.75;
+    const mx = interior ? 1 + Math.floor(boxRand() * (w - 2)) : Math.floor(boxRand() * w);
+    const my = interior ? 1 + Math.floor(boxRand() * (d - 2)) : Math.floor(boxRand() * d);
+    const markZ = boxPick([0, 0, 1, 1, 1, 1, 2]);
+    // "Plateau" mode: the mark is one box inside a flat raised area, with boxes all around
+    // it (diagonals touch only at a corner on the shared roof).
+    const plateau = markZ < 2 && boxRand() < 0.4;
+    // "Cross" mode packs the mark with neighbors on every side to reach 4–5.
+    const cross = markZ < 2 && (plateau || boxRand() < 0.3);
+    const sideP = plateau ? 0.8 : cross ? 0.95 : 0.6;
+    const backP = plateau ? 0.8 : cross ? 0.9 : 0.55;
+    // Tall towers stand alone; side neighbors would need supports beside the mark.
+    const sideX = markZ < 2 && mx + 1 < w && boxRand() < sideP;
+    const sideY = markZ < 2 && my + 1 < d && boxRand() < sideP;
+    const above = !cross && boxRand() < 0.3;
+    const aboveTwo = above && boxRand() < 0.3;
+    // Behind neighbors only with a visible red roof (checked again by the fairness rules).
+    const backX = !above && markZ < 2 && mx - 1 >= 0 && boxRand() < backP;
+    const backY = !above && markZ < 2 && my - 1 >= 0 && boxRand() < backP;
+
+    const cubes = [];
+    const reserved = new Set([`${mx},${my}`]);
+    if (sideX) reserved.add(`${mx + 1},${my}`);
+    if (sideY) reserved.add(`${mx},${my + 1}`);
+    if (backX) reserved.add(`${mx - 1},${my}`);
+    if (backY) reserved.add(`${mx},${my - 1}`);
+    const flat = [];
+    if (plateau) {
+      for (let dx = -2; dx <= 2; dx += 1) {
+        for (let dy = -2; dy <= 2; dy += 1) {
+          const fx = mx + dx;
+          const fy = my + dy;
+          if (fx < 0 || fy < 0 || fx >= w || fy >= d) continue;
+          if (Math.abs(dx) + Math.abs(dy) <= 1) continue;
+          if (boxRand() < (Math.max(Math.abs(dx), Math.abs(dy)) === 1 ? 0.7 : 0.55)) {
+            flat.push([fx, fy]);
+            reserved.add(`${fx},${fy}`);
+          }
+        }
+      }
+    }
+
+    for (let x = 0; x < w; x += 1) {
+      for (let y = 0; y < d; y += 1) {
+        // Bottom-row mark: clear a moat so only the chosen neighbors touch it.
+        if (markZ === 0 && boxCheb(x, y, mx, my) <= 1 && !reserved.has(`${x},${y}`)) continue;
+        cubes.push([x, y, 0]);
+      }
+    }
+    for (let z = 1; z <= markZ; z += 1) cubes.push([mx, my, z]);
+    if (sideX) cubes.push([mx + 1, my, markZ]);
+    if (sideY) cubes.push([mx, my + 1, markZ]);
+    if (backX) cubes.push([mx - 1, my, markZ]);
+    if (backY) cubes.push([mx, my - 1, markZ]);
+    if (above) cubes.push([mx, my, markZ + 1]);
+    if (aboveTwo) cubes.push([mx, my, markZ + 2]);
+    flat.forEach(([fx, fy]) => {
+      for (let z = 1; z <= markZ; z += 1) cubes.push([fx, fy, z]);
+    });
+
+    // Scenery away from the mark. In front of it, never taller than the mark.
+    function addColumn(sx, sy, top) {
+      if (sx < 0 || sy < 0 || sx >= w || sy >= d) return;
+      if (boxCheb(sx, sy, mx, my) < 2 || reserved.has(`${sx},${sy}`)) return;
+      const behind = sx + sy < mx + my;
+      const capped = Math.min(top, behind ? markZ + 2 : markZ);
+      for (let z = 1; z <= capped; z += 1) cubes.push([sx, sy, z]);
+      reserved.add(`${sx},${sy}`);
+    }
+    const scenery = boxPick(["dots", "dots", "stairs", "wall", "none"]);
+    if (scenery === "dots") {
+      const count = 1 + Math.floor(boxRand() * 5);
+      for (let s = 0; s < count; s += 1) {
+        addColumn(Math.floor(boxRand() * w), Math.floor(boxRand() * d), 1 + Math.floor(boxRand() * 2));
+      }
+    } else if (scenery === "stairs") {
+      // A staircase along x or y, rising toward the back.
+      const alongX = boxRand() < 0.5;
+      const line = alongX ? Math.floor(boxRand() * d) : Math.floor(boxRand() * w);
+      const len = alongX ? w : d;
+      for (let i = 0; i < len; i += 1) {
+        const top = Math.max(0, 3 - i);
+        if (!top) continue;
+        if (alongX) addColumn(i, line, top);
+        else addColumn(line, i, top);
+      }
+    } else if (scenery === "wall") {
+      // An L-shaped wall at the back edges.
+      const top = 1 + Math.floor(boxRand() * 2);
+      for (let x = 0; x < w; x += 1) addColumn(x, 0, top);
+      if (boxRand() < 0.6) for (let y = 1; y < d; y += 1) addColumn(0, y, top);
+    }
+
+    const holes = Math.floor(boxRand() * 3);
+    let filtered = cubes;
+    for (let h = 0; h < holes; h += 1) {
+      const hx = Math.floor(boxRand() * w);
+      const hy = Math.floor(boxRand() * d);
+      if (reserved.has(`${hx},${hy}`)) continue;
+      filtered = filtered.filter(([x, y, z]) => !(x === hx && y === hy && z === 0));
+    }
+
+    tryAddBox(filtered, [mx, my, markZ]);
   }
 
   // diagram expansions — answers follow the legend of each diagram type
@@ -1194,7 +1393,7 @@ function expandQuestionBanks() {
         prompt: [{ text: word }, { token: "circle" }, { text: "?" }],
         choices: uniqChoices(drop, [word.slice(0, -1), rev, word]),
         answer: drop,
-        explain: "לפי מקרא simple: עיגול מוריד את האות הראשונה.",
+        explain: "לפי התרשים: עיגול מוריד את האות הראשונה.",
       });
     } else if (i % 4 === 1) {
       QUESTIONS.diagram.push({
@@ -1202,7 +1401,7 @@ function expandQuestionBanks() {
         prompt: [{ text: word }, { token: "square" }, { text: "?" }],
         choices: uniqChoices(rev, [drop, swap, word]),
         answer: rev,
-        explain: "לפי מקרא simple: ריבוע הופך את סדר האותיות.",
+        explain: "לפי התרשים: ריבוע הופך את סדר האותיות.",
       });
     } else if (i % 4 === 2) {
       const after = swap.split("").reverse().join("");
@@ -1211,7 +1410,7 @@ function expandQuestionBanks() {
         prompt: [{ text: word }, { token: "circle" }, { token: "triangle" }, { text: "?" }],
         choices: uniqChoices(after, [rev, drop, swap]),
         answer: after,
-        explain: "לפי מקרא up: עיגול מחליף קצוות, אחר כך משולש הופך סדר.",
+        explain: "לפי התרשים: עיגול מחליף קצוות, אחר כך משולש הופך סדר.",
       });
     } else {
       QUESTIONS.diagram.push({
@@ -1219,7 +1418,7 @@ function expandQuestionBanks() {
         prompt: [{ text: word }, { token: "diamond" }, { text: "?" }],
         choices: uniqChoices(dupLast, [word[0] + word, rev, word]),
         answer: dupLast,
-        explain: "לפי מקרא branch: מעוין משכפל את האות האחרונה.",
+        explain: "לפי התרשים: מעוין משכפל את האות האחרונה.",
       });
     }
 
@@ -1229,7 +1428,7 @@ function expandQuestionBanks() {
         prompt: [{ text: word }, { token: "square" }, { text: "?" }],
         choices: uniqChoices(rotate, [rev, drop, word]),
         answer: rotate,
-        explain: "לפי מקרא branch: ריבוע מעביר את האות הראשונה לסוף.",
+        explain: "לפי התרשים: ריבוע מעביר את האות הראשונה לסוף.",
       });
     }
   });
@@ -1295,6 +1494,100 @@ function shuffleList(list) {
   return copy;
 }
 
+function questionFingerprint(sectionId, question) {
+  if (question.key) return question.key;
+  if (sectionId === "boxes") {
+    const cubes = question.cubes.map((cube) => cube.join(",")).sort().join("|");
+    return `boxes:${cubes}@${question.target.join(",")}`;
+  }
+  const body = question.sequence
+    ? { sequence: question.sequence, choices: question.choices }
+    : (question.prompt || question.seq || question.list || question.left || question.answer);
+  return `${sectionId}:${JSON.stringify(body)}:${question.explain || ""}`;
+}
+
+function cubeHasVisibleFace(cube, occupied) {
+  const [x, y, z] = cube;
+  // Camera sees +x / +y / +z faces only.
+  return !occupied.has(`${x + 1},${y},${z}`)
+    || !occupied.has(`${x},${y + 1},${z}`)
+    || !occupied.has(`${x},${y},${z + 1}`);
+}
+
+function isFairBoxesQuestion(question) {
+  if (!question?.cubes?.length || !question.target) return false;
+  const occupied = new Set(question.cubes.map((cube) => cube.join(",")));
+  const key = question.target.join(",");
+  if (!occupied.has(key)) return false;
+  const [x, y, z] = question.target;
+  const has = (dx, dy, dz) => occupied.has(`${x + dx},${y + dy},${z + dz}`);
+
+  // At least one red face must be visible, otherwise the mark cannot be found.
+  if (has(1, 0, 0) && has(0, 1, 0) && has(0, 0, 1)) return false;
+
+  // Neighbors behind the view (-x / -y) count only when their roof is visible and flush with
+  // the red roof — then it is clear they are on the same row. With a box above the red
+  // that roof-to-roof contact disappears, so behind neighbors are not allowed.
+  const behind = has(-1, 0, 0) || has(0, -1, 0);
+  if (behind && has(0, 0, 1)) return false;
+  if (has(-1, 0, 0) && has(-1, 0, 1)) return false;
+  if (has(0, -1, 0) && has(0, -1, 1)) return false;
+
+  // Same-level diagonals are allowed only on a shared flat roof: with the red roof and the
+  // diagonal roof both visible, the corner-only contact is clear. Otherwise they look like
+  // a shared face.
+  const ring = [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]];
+  for (let i = 0; i < 4; i += 1) {
+    const [dx, dy] = ring[i];
+    if (has(dx, dy, 0) && has(0, 0, 1)) return false;
+  }
+
+  // One level above / below the mark, anything beside the direct column only touches an
+  // edge and reads as a hidden shared face. The base layer under a z=1 mark is the floor
+  // and is allowed.
+  for (let i = 0; i < ring.length; i += 1) {
+    const [dx, dy] = ring[i];
+    if (has(dx, dy, 1)) return false;
+    if (z - 1 > 0 && has(dx, dy, -1)) return false;
+  }
+
+  // Nothing taller than the mark directly in front of it may cover it.
+  for (const cube of question.cubes) {
+    const [cx, cy, cz] = cube;
+    const cheb = Math.max(Math.abs(cx - x), Math.abs(cy - y));
+    if (cheb === 0 || cheb > 2) continue;
+    if (cx + cy > x + y && cz > z) return false;
+  }
+
+  // Remaining neighbors (+x / +y / +z / -z) must themselves be visible in the drawing.
+  // -z (under the mark) is always known because the red sits on it.
+  const check = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  for (let i = 0; i < check.length; i += 1) {
+    const [dx, dy, dz] = check[i];
+    const neighbor = [x + dx, y + dy, z + dz];
+    if (!occupied.has(neighbor.join(","))) continue;
+    if (!cubeHasVisibleFace(neighbor, occupied)) return false;
+  }
+  return true;
+}
+
+function boxesTouchCount(question) {
+  const set = new Set(question.cubes.map((cube) => cube.join(",")));
+  const [x, y, z] = question.target;
+  return [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
+    .filter(([dx, dy, dz]) => set.has(`${x + dx},${y + dy},${z + dz}`)).length;
+}
+
+function filterFairBoxesQuestions() {
+  QUESTIONS.boxes = QUESTIONS.boxes.filter((question) => {
+    if (!isFairBoxesQuestion(question)) return false;
+    const n = boxesTouchCount(question);
+    if (n < 1) return false;
+    if (!question.level) question.level = n >= 3 ? "hard" : "easy";
+    return true;
+  });
+}
+
 function questionsForLevel(sectionId, level) {
   const all = QUESTIONS[sectionId] || [];
   const wanted = level === "hard" ? "hard" : "easy";
@@ -1304,19 +1597,47 @@ function questionsForLevel(sectionId, level) {
   return exact.concat(other);
 }
 
+// Diagram questions come in groups that share one diagram; keep each group together.
+function drawDiagramSession(level, draw) {
+  const groups = new Map();
+  questionsForLevel("diagram", level).forEach((question) => {
+    const id = JSON.stringify(question.diagram);
+    if (!groups.has(id)) groups.set(id, []);
+    groups.get(id).push(question);
+  });
+  const pool = shuffleList([...groups.values()]);
+  const examples = draw.examples ? pool.shift().slice(0, draw.examples) : [];
+  const test = [];
+  pool.forEach((group) => {
+    if (test.length < draw.test) test.push(...group.slice(0, draw.test - test.length));
+  });
+  return { examples, test };
+}
+
 function drawSessionQuestions(sectionId, level, mode = "practice") {
   const draw = mode === "exam" ? DRAW.exam : (DRAW[level] || DRAW.hard);
-  const pool = shuffleList(questionsForLevel(sectionId, mode === "exam" ? "hard" : level));
-  const need = draw.examples + draw.test;
-  const picked = pool.slice(0, Math.min(need, pool.length));
-  while (picked.length < need && pool.length) {
-    picked.push(...shuffleList(pool).slice(0, need - picked.length));
+  if (sectionId === "diagram" && QUESTIONS.diagram.some((question) => question.diagram?.main)) {
+    return drawDiagramSession(level, draw);
   }
+  const pool = shuffleList(questionsForLevel(sectionId, level));
+  const need = draw.examples + draw.test;
+  const picked = [];
+  const seen = new Set();
+  pool.forEach((question) => {
+    if (picked.length >= need) return;
+    const finger = questionFingerprint(sectionId, question);
+    if (seen.has(finger)) return;
+    seen.add(finger);
+    picked.push(question);
+  });
+  // Never pad with repeats — better a slightly shorter stage than duplicates.
+  const exampleCount = Math.min(draw.examples, picked.length);
   return {
-    examples: picked.slice(0, draw.examples),
-    test: picked.slice(draw.examples, draw.examples + draw.test),
+    examples: picked.slice(0, exampleCount),
+    test: picked.slice(exampleCount, exampleCount + draw.test),
   };
 }
 
 expandQuestionBanks();
+filterFairBoxesQuestions();
 assignQuestionLevels();

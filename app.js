@@ -117,6 +117,46 @@ function formatShortDate(iso) {
   return date.toLocaleDateString("he-IL", { day: "numeric", month: "short" });
 }
 
+const SECTION_TONES = ["#0f7b5f", "#1f5f99", "#c2571a", "#6d4bc2", "#c03d74", "#1d7f99", "#b7791f", "#2c7a7b", "#4c51bf", "#9b2c2c"];
+const LEVEL_TAGLINES = { easy: "בסיסית · זמן נדיב יותר", hard: "מאתגרת · מסיחים קרובים" };
+
+function profilePill(profile) {
+  return `<span class="profile-pill"><i>${profile.name.trim().charAt(0)}</i>${profile.name}</span>`;
+}
+
+function homeStats(history) {
+  const practice = history.filter(isPracticeRow);
+  const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+  const week = practice.filter((row) => new Date(row.at).getTime() >= weekAgo).length;
+  const average = practice.length
+    ? Math.round(practice.reduce((sum, row) => sum + row.percent, 0) / practice.length)
+    : null;
+  const days = new Set(history.map((row) => new Date(row.at).toDateString()));
+  let streak = 0;
+  const day = new Date();
+  if (!days.has(day.toDateString())) day.setDate(day.getDate() - 1);
+  while (days.has(day.toDateString())) {
+    streak += 1;
+    day.setDate(day.getDate() - 1);
+  }
+  const exams = history.filter((row) => row.kind === "exam");
+  return { week, average, streak, lastExam: exams.length ? exams[exams.length - 1].percent : null };
+}
+
+function stepperHtml(active) {
+  const steps = ["דוגמה 1", "דוגמה 2", `חלק אמיתי · ${formatClock(sectionSeconds())}`];
+  return `
+    <ol class="stepper">
+      ${steps.map((label, i) => `
+        <li class="${i === active ? "active" : i < active ? "done" : ""}"><b>${i + 1}</b>${label}</li>
+      `).join("")}
+    </ol>`;
+}
+
+function formatClock(seconds) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
 function showProfiles() {
   clearTimers();
   state.mode = "profiles";
@@ -172,45 +212,61 @@ function showHome() {
   state.savedAttempt = false;
   state.exam = null;
   setTimeTrack(false);
-  setTopSide(`<span>${profile.name}</span>`);
+  setTopSide(profilePill(profile));
   const history = loadHistory();
+  const stats = homeStats(history);
+  const examMinutes = Math.round(SECTIONS.reduce((sum, section) => sum + (EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS), 0) / 60);
 
   app.innerHTML = `
-    <section class="hero-home">
-      <div class="hero-home-copy">
+    <section class="home-head">
+      <div>
         <h1>שלום, ${profile.name}</h1>
-        <p class="lead">בחרו קטגוריה להתחלה.</p>
+        <p class="lead">בחרו קטגוריה להתחלה. בכל קטגוריה: שתי דוגמאות עם הסבר, ואז חלק אמיתי עם שעון.</p>
       </div>
       <div class="home-actions">
-        <button type="button" class="ghost" id="progress-btn">גרפים</button>
+        <button type="button" class="ghost" id="progress-btn">גרפי התקדמות</button>
         <button type="button" class="ghost" id="profiles-btn">החלפת פרופיל</button>
       </div>
     </section>
+
+    <div class="stat-row">
+      <div class="stat-card"><strong>${stats.week}</strong><span>תרגולים השבוע</span></div>
+      <div class="stat-card"><strong>${stats.average === null ? "—" : `${stats.average}%`}</strong><span>ממוצע הצלחה</span></div>
+      <div class="stat-card"><strong>${stats.streak === 1 ? "יום 1" : `${stats.streak} ימים`}</strong><span>רצף תרגול</span></div>
+      <div class="stat-card"><strong>${stats.lastExam === null ? "—" : `${stats.lastExam}%`}</strong><span>מבחן מלא אחרון</span></div>
+    </div>
+
+    <div class="section-head">
+      <h2>הקטגוריות</h2>
+      <span>פס ירוק = רמה שתורגלה</span>
+    </div>
 
     <div class="grid section-grid">
       ${SECTIONS.map((section, index) => {
         const levelMarks = LEVELS.map((level) => {
           const best = sectionBest(section.id, history, level.id);
-          return `<span class="card-level ${best ? "done" : ""}" title="${level.title}${best ? ` · שיא ${best.percent}%` : ""}">${levelBarsHtml(level.bars)}</span>`;
+          return `<span class="level-pill ${best ? "done" : ""}" title="${best ? `שיא ${best.percent}%` : "עדיין בלי תרגול"}">${level.title} ${levelBarsHtml(level.bars)}</span>`;
         }).join("");
         return `
-          <button type="button" class="card section-card" data-section="${section.id}">
-            <span class="card-index">${String(index + 1).padStart(2, "0")}</span>
+          <button type="button" class="card section-card" data-section="${section.id}" style="--tone:${SECTION_TONES[index % SECTION_TONES.length]}">
+            <div class="section-card-top">
+              <span class="card-index">${String(index + 1).padStart(2, "0")}</span>
+              <div class="card-levels">${levelMarks}</div>
+            </div>
             <strong>${section.title}</strong>
             <span>${section.blurb}</span>
-            <div class="card-levels">${levelMarks}</div>
           </button>
         `;
       }).join("")}
+      <button type="button" class="exam-banner" id="exam-btn">
+        <div>
+          <span class="exam-kicker">סימולציה</span>
+          <strong>מבחן מלא</strong>
+          <span>${SECTIONS.length} חלקים ברצף · כ־${examMinutes} דקות · רמה 1 או 2</span>
+        </div>
+        <span class="exam-banner-cta">התחלת מבחן</span>
+      </button>
     </div>
-
-    <button type="button" class="exam-banner" id="exam-btn">
-      <div>
-        <strong>מבחן מלא</strong>
-        <span>כל הקטגוריות ברצף</span>
-      </div>
-      <span class="exam-banner-cta">התחלה</span>
-    </button>
   `;
 
   app.querySelectorAll("[data-section]").forEach((button) => {
@@ -231,13 +287,16 @@ function showSectionLevels(sectionId) {
   const history = loadHistory();
   setTopSide(`<span class="badge">${section.title}</span>`);
 
+  const practiced = LEVELS.some((level) => sectionBest(section.id, history, level.id));
   app.innerHTML = `
-    <section class="panel">
+    <section class="panel narrow">
       <div class="meta-row">
         <p class="kicker">${section.title}</p>
         <span class="badge">בחירת רמה</span>
       </div>
-      <h2>בחרו רמה</h2>
+      <h2 class="page-title">בחרו רמה</h2>
+      <p class="lead">${section.blurb}</p>
+      <div class="info-box"><i>i</i><span>${section.instruction}</span></div>
       <div class="level-pick-grid">
         ${LEVELS.map((level) => {
           const best = sectionBest(section.id, history, level.id);
@@ -245,10 +304,21 @@ function showSectionLevels(sectionId) {
           const stats = best
             ? `שיא ${best.percent}%${latest ? ` · אחרון ${latest.percent}%` : ""}`
             : "עדיין בלי תרגול";
+          const draw = DRAW[level.id] || DRAW.hard;
+          const prevLevel = state.level;
+          state.level = level.id;
+          const seconds = sectionSeconds(section);
+          state.level = prevLevel;
           return `
-            <button type="button" class="level-pick" data-level="${level.id}">
-              ${levelBarsHtml(level.bars, level.title)}
+            <button type="button" class="level-pick level-${level.id} ${level.id === "easy" && !practiced ? "recommended" : ""}" data-level="${level.id}">
+              <div class="level-pick-top">
+                ${levelBarsHtml(level.bars, level.title)}
+                ${level.id === "easy" && !practiced ? '<span class="badge">מומלץ להתחלה</span>' : ""}
+              </div>
               <strong>${level.title}</strong>
+              <span class="level-tagline">${LEVEL_TAGLINES[level.id] || ""}</span>
+              <span class="level-meta">${section.hasManual ? "" : `${draw.examples} דוגמאות · `}${draw.test} שאלות · ${formatClock(seconds)} דקות</span>
+              <span class="meter"><i style="width:${best ? best.percent : 0}%"></i></span>
               <span class="mini-progress-label ${best ? "" : "muted-label"}">${stats}</span>
             </button>
           `;
@@ -266,33 +336,57 @@ function showSectionLevels(sectionId) {
   document.getElementById("back-home").addEventListener("click", showHome);
 }
 
+function examRowLevel(row) {
+  return row.level === "easy" ? "easy" : "hard";
+}
+
 function showExamIntro() {
   setTimeTrack(false);
   setTopSide(`<span class="badge">מבחן מלא</span>`);
+  const exams = loadHistory().filter((row) => row.kind === "exam");
   app.innerHTML = `
     <section class="panel gate">
       <p class="kicker">סימולציה</p>
       <h2>מבחן מלא ברצף</h2>
-      <p class="lead">כל הקטגוריות ברצף. בסוף יופיע סיכום.</p>
+      <p class="lead">כל הקטגוריות ברצף. בסוף יופיע סיכום. בחרו רמה כדי להתחיל.</p>
       <ul class="exam-list">
         ${SECTIONS.map((section, index) => `
           <li><strong>${index + 1}. ${section.title}</strong> · ${formatMinutesLabel(EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS)} · ${DRAW.exam.test} שאלות</li>
         `).join("")}
       </ul>
+      <div class="level-pick-grid">
+        ${LEVELS.map((level) => {
+          const rows = exams.filter((row) => examRowLevel(row) === level.id);
+          const best = rows.reduce((top, row) => (!top || row.percent > top.percent ? row : top), null);
+          const latest = rows[rows.length - 1];
+          const stats = best
+            ? `שיא ${best.percent}% · אחרון ${latest.percent}%`
+            : "עדיין בלי מבחן";
+          return `
+            <button type="button" class="level-pick" data-exam-level="${level.id}">
+              ${levelBarsHtml(level.bars, level.title)}
+              <strong>מבחן מלא · ${level.title}</strong>
+              <span class="mini-progress-label ${best ? "" : "muted-label"}">${stats}</span>
+            </button>
+          `;
+        }).join("")}
+      </div>
       <div class="actions" style="justify-content:center">
-        <button type="button" class="primary" id="start-exam">התחלת מבחן מלא</button>
         <button type="button" class="ghost" id="back-home">חזרה</button>
       </div>
     </section>
   `;
-  document.getElementById("start-exam").addEventListener("click", startExam);
+  app.querySelectorAll("[data-exam-level]").forEach((button) => {
+    button.addEventListener("click", () => startExam(button.dataset.examLevel));
+  });
   document.getElementById("back-home").addEventListener("click", showHome);
 }
 
-function startExam() {
-  state.level = "hard";
+function startExam(level = "hard") {
+  const examLevel = level === "easy" ? "easy" : "hard";
+  state.level = examLevel;
   state.exam = {
-    level: "hard",
+    level: examLevel,
     index: 0,
     sectionIds: SECTIONS.map((section) => section.id),
     results: [],
@@ -386,7 +480,7 @@ function finishExam() {
   setTopSide('<span class="badge">סיכום מבחן</span>');
   app.innerHTML = `
     <section class="panel">
-      <p class="kicker">מבחן מלא</p>
+      <p class="kicker">מבחן מלא · ${levelBarsHtml(exam.level)} ${LEVELS.find((item) => item.id === exam.level)?.title || ""}</p>
       <h2>המבחן הסתיים</h2>
       <div class="stats">
         <div class="stat"><strong>${percent}%</strong><span>ציון כולל</span></div>
@@ -425,7 +519,7 @@ function showProgress() {
   const history = loadHistory();
   const level = state.progressLevel === "hard" ? "hard" : "easy";
   const practice = history.filter((row) => isPracticeRow(row) && row.level === level);
-  const exams = history.filter((row) => row.kind === "exam");
+  const exams = history.filter((row) => row.kind === "exam" && examRowLevel(row) === level);
 
   const sectionCharts = SECTIONS.map((section) => {
     const rows = practice.filter((row) => row.sectionId === section.id).slice(-8);
@@ -472,12 +566,12 @@ function showProgress() {
       ${sectionCharts}
 
       <div class="chart-block">
-        <h3>מבחנים מלאים</h3>
+        <h3>מבחנים מלאים · ${LEVELS.find((item) => item.id === level)?.title || ""}</h3>
         ${exams.length ? renderBarChart(exams.slice(-8).map((row) => ({
           label: formatShortDate(row.at),
           value: row.percent,
           empty: false,
-        })), "ציוני מבחן מלא") : `<div class="chart-empty">עדיין אין מבחן מלא בפרופיל הזה.</div>`}
+        })), "ציוני מבחן מלא") : `<div class="chart-empty">עדיין אין מבחן מלא ברמה הזו בפרופיל הזה.</div>`}
       </div>
 
       <div class="actions">
@@ -667,6 +761,118 @@ function renderManualIntro() {
   document.getElementById("back-home").addEventListener("click", showHome);
 }
 
+function irrigationSceneSvg() {
+  const cells = [];
+  for (let row = 0; row < 4; row += 1) {
+    for (let col = 0; col < 6; col += 1) {
+      const x = 318 + col * 22;
+      const y = 78 + row * 22;
+      const occupied = (row + col) % 3 !== 2;
+      cells.push(`
+        <rect x="${x}" y="${y}" width="18" height="18" rx="3" fill="${occupied ? "#d8ebe0" : "#f4f7fa"}" stroke="#1f4e79" stroke-width="1"/>
+        ${occupied ? `
+          <path d="M${x + 9} ${y + 14} V${y + 8}" stroke="#2f6b4f" stroke-width="1.6" stroke-linecap="round"/>
+          <ellipse cx="${x + 9}" cy="${y + 6}" rx="4.5" ry="3.2" fill="#3f8f63"/>
+          <ellipse cx="${x + 6}" cy="${y + 7.5}" rx="3.2" ry="2.2" fill="#4ea572"/>
+          <ellipse cx="${x + 12}" cy="${y + 7.5}" rx="3.2" ry="2.2" fill="#4ea572"/>
+        ` : ""}
+      `);
+    }
+  }
+
+  return `
+    <svg class="irrigation-scene" viewBox="0 0 560 260" role="img" aria-label="הדמיית מערכת השקייה בחממה">
+      <defs>
+        <linearGradient id="gh-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#e8f3fb"/>
+          <stop offset="100%" stop-color="#f7fafc"/>
+        </linearGradient>
+        <linearGradient id="tank-water" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#7ec8e8"/>
+          <stop offset="100%" stop-color="#3a8bb8"/>
+        </linearGradient>
+        <linearGradient id="tank-fert" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#c9e87e"/>
+          <stop offset="100%" stop-color="#7aa32e"/>
+        </linearGradient>
+        <linearGradient id="tank-guard" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f0c27a"/>
+          <stop offset="100%" stop-color="#c45c26"/>
+        </linearGradient>
+        <linearGradient id="machine" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f8fbfe"/>
+          <stop offset="100%" stop-color="#d7e4ef"/>
+        </linearGradient>
+      </defs>
+
+      <rect x="0" y="0" width="560" height="260" rx="18" fill="url(#gh-sky)"/>
+      <path d="M20 40 Q280 8 540 40 V70 Q280 42 20 70 Z" fill="#d9eaf6" opacity="0.85"/>
+      <rect x="18" y="198" width="524" height="44" rx="8" fill="#cbb89a"/>
+      <rect x="18" y="198" width="524" height="10" fill="#b79f7d"/>
+
+      <!-- tanks -->
+      <g class="irr-tank">
+        <rect x="28" y="88" width="44" height="88" rx="8" fill="url(#tank-water)" stroke="#1f4e79" stroke-width="2"/>
+        <rect x="34" y="96" width="32" height="28" rx="4" fill="#dff3fb" opacity="0.55"/>
+        <circle cx="50" cy="78" r="10" fill="#5aaad4" stroke="#1f4e79" stroke-width="2"/>
+        <text x="50" y="192" text-anchor="middle" font-size="11" font-weight="700" fill="#1f4e79">מים</text>
+      </g>
+      <g class="irr-tank">
+        <rect x="84" y="88" width="44" height="88" rx="8" fill="url(#tank-fert)" stroke="#1f4e79" stroke-width="2"/>
+        <rect x="90" y="96" width="32" height="28" rx="4" fill="#eef8d4" opacity="0.55"/>
+        <circle cx="106" cy="78" r="10" fill="#8fbf3a" stroke="#1f4e79" stroke-width="2"/>
+        <text x="106" y="192" text-anchor="middle" font-size="11" font-weight="700" fill="#1f4e79">דשן</text>
+      </g>
+      <g class="irr-tank">
+        <rect x="140" y="88" width="44" height="88" rx="8" fill="url(#tank-guard)" stroke="#1f4e79" stroke-width="2"/>
+        <rect x="146" y="96" width="32" height="28" rx="4" fill="#f8e4c8" opacity="0.55"/>
+        <circle cx="162" cy="78" r="10" fill="#d98445" stroke="#1f4e79" stroke-width="2"/>
+        <text x="162" y="192" text-anchor="middle" font-size="11" font-weight="700" fill="#1f4e79">מגן</text>
+      </g>
+
+      <!-- pipes into processor -->
+      <path class="irr-flow" d="M72 130 H198" stroke="#3a8bb8" stroke-width="5" stroke-linecap="round"/>
+      <path class="irr-flow" d="M128 130 H198" stroke="#7aa32e" stroke-width="5" stroke-linecap="round"/>
+      <path class="irr-flow" d="M184 130 H198" stroke="#c45c26" stroke-width="5" stroke-linecap="round"/>
+
+      <!-- dosing processor -->
+      <g>
+        <rect x="198" y="78" width="92" height="100" rx="14" fill="url(#machine)" stroke="#1f4e79" stroke-width="2.2"/>
+        <rect x="210" y="92" width="68" height="36" rx="8" fill="#1c2430"/>
+        <text x="244" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#9fe7c4">מינון</text>
+        <circle cx="220" cy="150" r="6" fill="#3f8f63"/>
+        <circle cx="244" cy="150" r="6" fill="#f0b089"/>
+        <circle cx="268" cy="150" r="6" fill="#6fa8d6"/>
+        <text x="244" y="172" text-anchor="middle" font-size="11" font-weight="700" fill="#1f4e79">מעבד</text>
+      </g>
+
+      <!-- hose to tray -->
+      <path class="irr-flow" d="M290 128 C310 128 310 108 330 108" stroke="#1f4e79" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <circle cx="330" cy="108" r="5" fill="#3a8bb8"/>
+
+      <!-- planting tray 4x6 -->
+      <g>
+        <rect x="308" y="62" width="148" height="116" rx="12" fill="#8b6a45" stroke="#1f4e79" stroke-width="2"/>
+        <rect x="314" y="68" width="136" height="104" rx="8" fill="#6e5134"/>
+        ${cells.join("")}
+        <text x="382" y="192" text-anchor="middle" font-size="11" font-weight="700" fill="#1f4e79">משטח שתילה 4×6</text>
+      </g>
+
+      <!-- status panel -->
+      <g>
+        <rect x="478" y="78" width="64" height="100" rx="12" fill="#1c2430" stroke="#1f4e79" stroke-width="2"/>
+        <rect x="486" y="90" width="48" height="28" rx="6" fill="#123526"/>
+        <text x="510" y="108" text-anchor="middle" font-size="11" font-weight="700" fill="#6ee7a8">תקין</text>
+        <rect x="490" y="130" width="12" height="12" rx="3" fill="#3f8f63"/>
+        <rect x="508" y="130" width="12" height="12" rx="3" fill="#f0b089"/>
+        <rect x="526" y="130" width="12" height="12" rx="3" fill="#e36b6b"/>
+        <text x="510" y="164" text-anchor="middle" font-size="10" font-weight="700" fill="#d7e4ef">לוח חיווי</text>
+      </g>
+      <path d="M456 128 H478" stroke="#1f4e79" stroke-width="3"/>
+    </svg>
+  `;
+}
+
 function renderNabiyaManual() {
   return `
     <article class="manual">
@@ -676,35 +882,8 @@ function renderNabiyaManual() {
       </header>
 
       <figure class="manual-figure">
-        <svg viewBox="0 0 520 210" role="img" aria-label="תרשים מערכת השקייה">
-          <rect x="16" y="30" width="90" height="150" rx="12" fill="#eaf1f7" stroke="#1f4e79" stroke-width="2"/>
-          <text x="61" y="70" text-anchor="middle" font-size="13" font-weight="700" fill="#1f4e79">צינורות</text>
-          <text x="61" y="98" text-anchor="middle" font-size="12" fill="#172033">מים</text>
-          <text x="61" y="122" text-anchor="middle" font-size="12" fill="#172033">דשן</text>
-          <text x="61" y="146" text-anchor="middle" font-size="12" fill="#172033">מגן</text>
-
-          <path d="M106 70 H150" stroke="#1f4e79" stroke-width="3"/>
-          <path d="M106 105 H150" stroke="#1f4e79" stroke-width="3"/>
-          <path d="M106 140 H150" stroke="#1f4e79" stroke-width="3"/>
-
-          <rect x="150" y="55" width="120" height="100" rx="12" fill="#fff" stroke="#1f4e79" stroke-width="2"/>
-          <text x="210" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#1c2430">מעבד</text>
-          <text x="210" y="122" text-anchor="middle" font-size="12" fill="#667085">מינון</text>
-
-          <path d="M270 105 H318" stroke="#1f4e79" stroke-width="3"/>
-
-          <rect x="318" y="40" width="110" height="130" rx="12" fill="#f5f8fb" stroke="#1f4e79" stroke-width="2"/>
-          <text x="373" y="70" text-anchor="middle" font-size="13" font-weight="700" fill="#1f4e79">משטח</text>
-          <text x="373" y="94" text-anchor="middle" font-size="12" fill="#1c2430">שתילה</text>
-          <text x="373" y="118" text-anchor="middle" font-size="12" fill="#667085">4×6</text>
-          <text x="373" y="140" text-anchor="middle" font-size="12" fill="#667085">= 24</text>
-
-          <rect x="450" y="70" width="54" height="70" rx="10" fill="#eaf1f7" stroke="#1f4e79" stroke-width="2"/>
-          <text x="477" y="100" text-anchor="middle" font-size="11" font-weight="700" fill="#1f4e79">לוח</text>
-          <text x="477" y="118" text-anchor="middle" font-size="11" fill="#1c2430">חיווי</text>
-          <path d="M428 105 H450" stroke="#1f4e79" stroke-width="2"/>
-        </svg>
-        <figcaption>תרשים זרימה: צינורות → מעבד מינון → משטח שתילה + לוח חיווי</figcaption>
+        ${irrigationSceneSvg()}
+        <figcaption>הדמיית התחנה: מיכלים וצינורות → מעבד מינון → מגש שתילים 4×6 ולוח חיווי</figcaption>
       </figure>
 
       <section class="manual-block">
@@ -827,10 +1006,11 @@ function renderExample() {
   const last = state.exampleIndex === examples.length - 1;
 
   app.innerHTML = `
+    ${stepperHtml(Math.min(state.exampleIndex, 1))}
     <section class="panel">
       <div class="meta-row">
         <p class="kicker">${section.title}</p>
-        <span class="badge badge-level">${levelBadge()} · דוגמה ${state.exampleIndex + 1}/${examples.length}</span>
+        <span class="badge badge-level">${levelTitle()} · דוגמה ${state.exampleIndex + 1}/${examples.length}</span>
       </div>
       <p class="progress">${section.instruction}</p>
       ${manualToggleHtml()}
@@ -856,6 +1036,42 @@ function renderExample() {
   });
 }
 
+function boxesSolutionHtml(question, { id = "boxes" } = {}) {
+  return `
+    <div class="boxes-solution" data-boxes-solution="${id}">
+      <div class="boxes-figure" data-boxes-view="marked">
+        ${renderCubes(question, { highlightTouches: true })}
+      </div>
+      <div class="boxes-figure" data-boxes-view="plain" hidden>
+        ${renderCubes(question)}
+      </div>
+      <p class="touch-legend">אדום = התיבה המסומנת · זהב = תיבות שנוגעות בפאה שלמה · ${boxesExplain(question)}</p>
+      <div class="boxes-view-toggle" role="group" aria-label="תצוגת פתרון">
+        <button type="button" class="ghost boxes-view-btn active" data-boxes-mode="marked">עם סימון</button>
+        <button type="button" class="ghost boxes-view-btn" data-boxes-mode="plain">בלי סימון</button>
+      </div>
+    </div>
+  `;
+}
+
+function bindBoxesSolutionToggle(root = app) {
+  root.querySelectorAll("[data-boxes-solution]").forEach((wrap) => {
+    const marked = wrap.querySelector('[data-boxes-view="marked"]');
+    const plain = wrap.querySelector('[data-boxes-view="plain"]');
+    wrap.querySelectorAll("[data-boxes-mode]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const mode = button.dataset.boxesMode;
+        const showMarked = mode === "marked";
+        if (marked) marked.hidden = !showMarked;
+        if (plain) plain.hidden = showMarked;
+        wrap.querySelectorAll("[data-boxes-mode]").forEach((item) => {
+          item.classList.toggle("active", item === button);
+        });
+      });
+    });
+  });
+}
+
 function bindExampleChoices(question) {
   app.querySelectorAll("[data-choice]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -869,13 +1085,23 @@ function bindExampleChoices(question) {
         if (item.dataset.choice === selected && !correct) item.classList.add("wrong");
       });
 
+      if (state.sectionId === "boxes") {
+        const figure = document.getElementById("boxes-figure");
+        if (figure) {
+          figure.outerHTML = boxesSolutionHtml(question, { id: "example" });
+          bindBoxesSolutionToggle();
+        }
+      }
+
       const feedback = document.getElementById("feedback");
       feedback.className = `feedback ${correct ? "ok" : "bad"}`;
+      const explain = state.sectionId === "boxes" ? boxesExplain(question) : (question.explain || "");
       feedback.textContent = correct
-        ? `נכון. ${question.explain || ""}`
-        : `לא מדויק. התשובה היא ${displayAnswer(question)}. ${question.explain || ""}`;
+        ? `נכון. ${explain}`
+        : `לא מדויק. התשובה היא ${displayAnswer(question)}. ${explain}`;
 
-      document.getElementById("example-next").hidden = false;
+      const next = document.getElementById("example-next");
+      if (next) next.hidden = false;
     });
   });
 }
@@ -941,8 +1167,8 @@ function updateTimerDisplay() {
     ? ` · מבחן ${state.exam.index + 1}/${state.exam.sectionIds.length}`
     : ` · ${levelTitle()}`;
   setTopSide(`
-    <span>${currentSection().title}${examLabel}</span>
     <span class="timer ${cls}" id="timer-chip">${minutes}:${seconds}</span>
+    <span>${currentSection().title}${examLabel}</span>
   `);
   const fill = document.getElementById("time-fill");
   if (fill) {
@@ -963,16 +1189,21 @@ function renderTest() {
         <p class="kicker">${section.title}</p>
         <span class="badge">שאלה ${state.testIndex + 1} מתוך ${questions.length}</span>
       </div>
+      <div class="q-dots" aria-hidden="true">
+        ${questions.map((_, i) => `<i class="${i === state.testIndex ? "current" : state.answers[i] !== null ? "answered" : ""}"></i>`).join("")}
+      </div>
       <p class="progress">${section.instruction}</p>
       ${manualToggleHtml()}
       ${renderBody(section.id, question, selected)}
-      <div class="nav-row">
-        <button type="button" class="ghost" id="prev-btn" ${state.testIndex === 0 ? "disabled" : ""}>הקודמת</button>
-        <button type="button" class="ghost" id="next-btn" ${state.testIndex === questions.length - 1 ? "disabled" : ""}>הבאה</button>
-      </div>
-      <div class="actions">
-        <button type="button" class="primary" id="finish-btn">סיום מוקדם</button>
-        <button type="button" class="ghost" id="back-home">יציאה לחלקים</button>
+      <div class="test-footer">
+        <div class="nav-row">
+          <button type="button" class="ghost" id="prev-btn" ${state.testIndex === 0 ? "disabled" : ""}>הקודמת</button>
+          <button type="button" class="ghost" id="next-btn" ${state.testIndex === questions.length - 1 ? "disabled" : ""}>הבאה</button>
+        </div>
+        <div class="nav-row">
+          <button type="button" class="primary" id="finish-btn">סיום מוקדם</button>
+          <button type="button" class="ghost" id="back-home">יציאה לחלקים</button>
+        </div>
       </div>
     </section>
   `;
@@ -1090,7 +1321,7 @@ function renderResults(selectedIndex = null) {
           ${reviewSnippet(section.id, question)}
           <div>התשובה שלך: ${hasAnswer ? formatChoice(section.id, question, selected) : "—"}</div>
           <div>תשובה נכונה: ${displayAnswer(question)}</div>
-          <div>${question.explain || ""}</div>
+          <div>${section.id === "boxes" ? boxesExplain(question) : (question.explain || "")}</div>
         </div>
       </div>
     `;
@@ -1126,6 +1357,7 @@ function renderResults(selectedIndex = null) {
   app.querySelectorAll("[data-result]").forEach((button) => {
     button.addEventListener("click", () => renderResults(Number(button.dataset.result)));
   });
+  bindBoxesSolutionToggle();
   document.getElementById("retry-btn").addEventListener("click", () => {
     state.savedAttempt = false;
     state.session = drawSessionQuestions(section.id, state.level, "practice");
@@ -1142,15 +1374,64 @@ function renderResults(selectedIndex = null) {
 function reviewSnippet(sectionId, question) {
   if (sectionId === "syntax") return `<div>${question.prompt}</div>`;
   if (sectionId === "pairs") return `<div dir="ltr">${question.left} · ${question.right}</div>`;
-  if (sectionId === "numbers") return `<div dir="ltr">${question.seq.join(", ")} → ?</div>`;
-  if (sectionId === "shapes") return `<div>סדרת צורות</div>`;
-  if (sectionId === "boxes") return `<div>מבנה תיבות עם X</div>`;
+  if (sectionId === "numbers") {
+    return `<div class="series series-compact" dir="ltr">${[...question.seq, "?"].map((item) => `<span class="series-term">${item}</span>`).join('<span class="series-arrow">→</span>')}</div>`;
+  }
+  if (sectionId === "shapes") {
+    return `
+      <div class="series series-shapes series-compact" dir="ltr">
+        ${question.sequence.map((shape) => `<div class="shape-frame">${shapeSvg(shape)}</div>`).join('<span class="series-arrow">→</span>')}
+        <span class="series-arrow">→</span>
+        <span class="series-term series-ask">?</span>
+      </div>
+    `;
+  }
+  if (sectionId === "boxes") {
+    return boxesSolutionHtml(question, { id: "review" });
+  }
+  if (sectionId === "cubes") {
+    return `
+      <div class="cube-review">
+        ${renderCubeNet(question)}
+        <div class="options-shapes">
+          ${question.choices.map((view, index) => `
+            <div class="shape-option ${index === question.answer ? "correct" : ""}">
+              ${renderCubeView(question, view)}
+              <span class="cube-option-label">${index + 1}</span>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `;
+  }
+  if (sectionId === "matrix") {
+    return `
+      <div class="matrix-review">
+        ${renderMatrixGrid(question)}
+        <div class="options-shapes">
+          ${question.choices.map((cell, index) => `
+            <div class="shape-option ${index === question.answer ? "correct" : ""}">
+              ${renderMatrixCell(cell)}
+              <span class="cube-option-label">${index + 1}</span>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `;
+  }
+  if (sectionId === "grid") return renderNumberGrid(question, true);
   if (sectionId === "nabiya") return `<div>${question.prompt}</div>`;
-  return `<div>הסקה מתרשים</div>`;
+  return `
+    <div class="diagram-wrap review-diagram">
+      ${renderDiagram(question.diagram)}
+      <div class="question-flow">${renderPrompt(question.prompt)}</div>
+    </div>
+  `;
 }
 
 function formatChoice(sectionId, question, selected) {
-  if (sectionId === "shapes") return `אפשרות ${Number(selected) + 1}`;
+  if (sectionId === "shapes" || sectionId === "cubes" || sectionId === "matrix") return `אפשרות ${Number(selected) + 1}`;
+  if (sectionId === "diagram") return diagramChoiceText(selected);
   return selected;
 }
 
@@ -1174,20 +1455,26 @@ function renderBody(sectionId, question, selected = null) {
   }
 
   if (sectionId === "numbers") {
+    const parts = [
+      ...question.seq.map((num) => `<span class="series-term">${num}</span>`),
+      `<span class="series-term series-ask">?</span>`,
+    ];
     return `
-      <div class="sequence">
-        ${question.seq.map((num) => `<span class="seq-item">${num}</span>`).join("")}
-        <span class="seq-item">?</span>
+      <div class="series" dir="ltr">
+        ${parts.join('<span class="series-arrow" aria-hidden="true">→</span>')}
       </div>
       ${choiceList(question.choices, selected)}
     `;
   }
 
   if (sectionId === "shapes") {
+    const parts = [
+      ...question.sequence.map((shape) => `<div class="shape-frame">${shapeSvg(shape)}</div>`),
+      `<span class="series-term series-ask">?</span>`,
+    ];
     return `
-      <div class="shapes sequence">
-        ${question.sequence.map((shape) => `<div class="shape-frame">${shapeSvg(shape)}</div>`).join("")}
-        <span class="seq-item">?</span>
+      <div class="series series-shapes" dir="ltr">
+        ${parts.join('<span class="series-arrow" aria-hidden="true">→</span>')}
       </div>
       <div class="options-shapes">
         ${question.choices.map((shape, index) => `
@@ -1201,8 +1488,10 @@ function renderBody(sectionId, question, selected = null) {
 
   if (sectionId === "boxes") {
     return `
-      ${renderCubes(question)}
-      <p class="prompt">בכמה תיבות התיבה המסומנת ב־X נוגעת?</p>
+      <div class="boxes-figure" id="boxes-figure">
+        ${renderCubes(question)}
+      </div>
+      <p class="prompt">בכמה תיבות האדומה נוגעת בפאה שלמה? <span class="prompt-note">צלע או פינה לא נספרות</span></p>
       ${choiceList(["0", "1", "2", "3", "4", "5"], selected)}
     `;
   }
@@ -1210,6 +1499,44 @@ function renderBody(sectionId, question, selected = null) {
   if (sectionId === "nabiya") {
     return `
       <p class="prompt">${question.prompt}</p>
+      ${choiceList(question.choices, selected)}
+    `;
+  }
+
+  if (sectionId === "cubes") {
+    return `
+      <div class="cube-net-wrap">${renderCubeNet(question)}</div>
+      <p class="prompt">איזו קובייה אפשר לקבל מקיפול הפריסה?</p>
+      <div class="options-shapes">
+        ${question.choices.map((view, index) => `
+          <button type="button" class="shape-option ${String(selected) === String(index) ? "selected" : ""}" data-choice="${index}">
+            ${renderCubeView(question, view)}
+            <span class="cube-option-label">${index + 1}</span>
+          </button>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  if (sectionId === "matrix") {
+    return `
+      ${renderMatrixGrid(question)}
+      <p class="prompt">איזו משבצת משלימה את הלוח?</p>
+      <div class="options-shapes">
+        ${question.choices.map((cell, index) => `
+          <button type="button" class="shape-option ${String(selected) === String(index) ? "selected" : ""}" data-choice="${index}">
+            ${renderMatrixCell(cell)}
+            <span class="cube-option-label">${index + 1}</span>
+          </button>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  if (sectionId === "grid") {
+    return `
+      ${renderNumberGrid(question)}
+      <p class="prompt">איזה מספר לא מופיע בלוח?</p>
       ${choiceList(question.choices, selected)}
     `;
   }
@@ -1223,7 +1550,11 @@ function renderBody(sectionId, question, selected = null) {
       <p class="flow-label">שאלה</p>
       <div class="question-flow">${renderPrompt(question.prompt)}</div>
     </div>
-    ${choiceList(question.choices, selected)}
+    <div class="choices">
+      ${question.choices.map((choice) => `
+        <button type="button" class="choice ${String(selected) === String(choice) ? "selected" : ""}" data-choice="${choice}">${diagramChoiceHtml(choice)}</button>
+      `).join("")}
+    </div>
   `;
 }
 
@@ -1244,71 +1575,126 @@ function expectedAnswer(sectionId, question) {
 }
 
 function displayAnswer(question) {
-  if (state.sectionId === "shapes") return `אפשרות ${question.answer + 1}`;
+  if (["shapes", "cubes", "matrix"].includes(state.sectionId)) return `אפשרות ${question.answer + 1}`;
   if (state.sectionId === "boxes") return String(faceTouches(question.cubes, question.target));
+  if (state.sectionId === "diagram") return diagramChoiceText(question.answer);
   return question.answer;
 }
 
-function faceTouches(cubes, target) {
+const TOUCH_DIRS = [
+  { d: [1, 0, 0], label: "מימין" },
+  { d: [-1, 0, 0], label: "מאחור משמאל" },
+  { d: [0, 1, 0], label: "משמאל" },
+  { d: [0, -1, 0], label: "מאחור מימין" },
+  { d: [0, 0, 1], label: "מעל" },
+  { d: [0, 0, -1], label: "מתחת" },
+];
+
+function touchingNeighbors(cubes, target) {
   const set = new Set(cubes.map((cube) => cube.join(",")));
   const [x, y, z] = target;
-  return [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
-    .filter(([dx, dy, dz]) => set.has(`${x + dx},${y + dy},${z + dz}`)).length;
+  return TOUCH_DIRS
+    .map(({ d, label }) => {
+      const pos = [x + d[0], y + d[1], z + d[2]];
+      return set.has(pos.join(",")) ? { pos, label, dir: d } : null;
+    })
+    .filter(Boolean);
 }
 
-function projectPoint(x, y, z, size) {
-  return [(x - y) * size, (x + y) * size * 0.5 - z * size];
+function faceTouches(cubes, target) {
+  return touchingNeighbors(cubes, target).length;
 }
 
-function renderCubes(question) {
-  const size = 22;
+function boxesExplain(question) {
+  const hits = touchingNeighbors(question.cubes, question.target);
+  if (!hits.length) return "אין תיבה עם פאה שלמה משותפת (צלע/פינה לא נספרות).";
+  if (hits.length === 1) {
+    return `פאה שלמה אחת בלבד (${hits[0].label}) — 1. צלע או פינה לא נספרות.`;
+  }
+  return `${hits.length} פאות שלמות: ${hits.map((hit) => hit.label).join(", ")}. צלע או פינה לא נספרות.`;
+}
+
+// Standard isometric voxels (painter’s algorithm):
+// screen = ((x-y)*tw/2, (x+y)*th/2 - z*vh), sort by x+y+z far→near, only 3 faces, cull blocked neighbors.
+// vh must NOT equal th: when equal, the back edge of a raised cube lands on the same screen
+// line as the floor behind it, so you cannot tell if that blue is the back row or a second layer.
+const ISO = { tw: 52, th: 26, vh: 34 };
+
+function toScreen(x, y, z) {
+  return [(x - y) * (ISO.tw / 2), (x + y) * (ISO.th / 2) - z * ISO.vh];
+}
+
+function polyFromScreen(corners, fill) {
+  const points = corners.map((point) => point.join(",")).join(" ");
+  return `<polygon points="${points}" fill="${fill}" stroke="#1a3f5c" stroke-width="0.85" stroke-linejoin="round"/>`;
+}
+
+function paintVoxel(cube, colors, occupied, polys, bounds) {
+  const [x, y, z] = cube;
+  const showLeft = !occupied.has(`${x},${y + 1},${z}`);
+  const showRight = !occupied.has(`${x + 1},${y},${z}`);
+  const showTop = !occupied.has(`${x},${y},${z + 1}`);
+  if (!showLeft && !showRight && !showTop) return;
+
+  // Face corners match the usual isometric voxel layout (top / +x right / +y left).
+  const top = toScreen(x, y, z + 1);
+  const right = toScreen(x + 1, y, z + 1);
+  const front = toScreen(x + 1, y + 1, z + 1);
+  const left = toScreen(x, y + 1, z + 1);
+  const br = toScreen(x + 1, y + 1, z);
+  const bl = toScreen(x, y + 1, z);
+  const rr = toScreen(x + 1, y, z);
+
+  const faces = [];
+  if (showLeft) faces.push([[front, left, bl, br], colors.left]);
+  if (showRight) faces.push([[right, front, br, rr], colors.right]);
+  if (showTop) faces.push([[top, right, front, left], colors.top]);
+
+  faces.forEach(([corners, fill]) => {
+    corners.forEach(([sx, sy]) => {
+      bounds.xs.push(sx);
+      bounds.ys.push(sy);
+    });
+    polys.push(polyFromScreen(corners, fill));
+  });
+}
+
+function renderCubes(question, options = {}) {
+  const highlightTouches = Boolean(options.highlightTouches);
   const targetKey = question.target.join(",");
-  const cubes = question.cubes.slice().sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]));
-  const points = [];
   const occupied = new Set(question.cubes.map((cube) => cube.join(",")));
+  const touchKeys = new Set(
+    highlightTouches
+      ? touchingNeighbors(question.cubes, question.target).map((hit) => hit.pos.join(","))
+      : [],
+  );
+  const blue = { top: "#6aa3d4", left: "#3a7aad", right: "#2a5f88" };
+  const gold = { top: "#f0c24a", left: "#d9a31c", right: "#b8860b" };
+  const red = { top: "#ff5a3c", left: "#d01810", right: "#9a100c" };
 
-  const faces = cubes.map((cube) => {
-    const [x, y, z] = cube;
-    const marked = cube.join(",") === targetKey;
-    const topOpen = !occupied.has(`${x},${y},${z + 1}`);
-    const rightOpen = !occupied.has(`${x + 1},${y},${z}`);
-    const top = [[x, y, z + 1], [x + 1, y, z + 1], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]];
-    const right = [[x + 1, y, z], [x + 1, y + 1, z], [x + 1, y + 1, z + 1], [x + 1, y, z + 1]];
-    const left = [[x, y + 1, z], [x + 1, y + 1, z], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]];
-    [top, right, left].forEach((face) => face.forEach((point) => points.push(projectPoint(point[0], point[1], point[2], size))));
-    return { top, right, left, marked, topOpen, rightOpen };
+  // Back-to-front: lower x+y+z is farther from the (+x,+y,+z) camera.
+  const cubes = question.cubes
+    .slice()
+    .sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]));
+
+  const polys = [];
+  const bounds = { xs: [], ys: [] };
+  cubes.forEach((cube) => {
+    const key = cube.join(",");
+    const colors = key === targetKey ? red : touchKeys.has(key) ? gold : blue;
+    paintVoxel(cube, colors, occupied, polys, bounds);
   });
 
-  const xs = points.map((point) => point[0]);
-  const ys = points.map((point) => point[1]);
-  const minX = Math.min(...xs) - 16;
-  const minY = Math.min(...ys) - 16;
-  const width = Math.max(...xs) - minX + 16;
-  const height = Math.max(...ys) - minY + 16;
+  if (!bounds.xs.length) {
+    return `<svg class="cubes" viewBox="0 0 40 40" role="img" aria-label="מבנה תיבות תלת־ממדי"></svg>`;
+  }
 
-  const polygons = faces.map((face) => {
-    const colors = face.marked
-      ? { top: "#f0b089", left: "#d4845a", right: "#c45c26" }
-      : { top: "#e7eef5", left: "#9bb4c9", right: "#6f8eaa" };
-    const labelFace = face.topOpen ? face.top : (face.rightOpen ? face.right : face.left);
-    const labelCenter = labelFace.reduce((sum, point) => {
-      const projected = projectPoint(point[0], point[1], point[2], size);
-      return [sum[0] + projected[0] / 4, sum[1] + projected[1] / 4];
-    }, [0, 0]);
-    return `
-      ${polygon(face.left, size, colors.left)}
-      ${polygon(face.right, size, colors.right)}
-      ${polygon(face.top, size, colors.top)}
-      ${face.marked ? `<text x="${labelCenter[0]}" y="${labelCenter[1] + 5}" text-anchor="middle" font-size="18" font-weight="700" fill="#1d2430">X</text>` : ""}
-    `;
-  }).join("");
+  const minX = Math.min(...bounds.xs) - 16;
+  const minY = Math.min(...bounds.ys) - 16;
+  const width = Math.max(...bounds.xs) - minX + 16;
+  const height = Math.max(...bounds.ys) - minY + 16;
 
-  return `<svg class="cubes" viewBox="${minX} ${minY} ${width} ${height}" role="img" aria-label="מבנה תיבות תלת־ממדי">${polygons}</svg>`;
-}
-
-function polygon(face, size, fill) {
-  const points = face.map((point) => projectPoint(point[0], point[1], point[2], size).join(",")).join(" ");
-  return `<polygon points="${points}" fill="${fill}" stroke="#1d2430" stroke-width="1.4" stroke-linejoin="round"/>`;
+  return `<svg class="cubes" viewBox="${minX} ${minY} ${width} ${height}" role="img" aria-label="מבנה תיבות תלת־ממדי">${polys.join("")}</svg>`;
 }
 
 function renderPrompt(parts) {
@@ -1318,103 +1704,103 @@ function renderPrompt(parts) {
   }).join('<span class="flow-arrow">→</span>');
 }
 
-function diagramDefs(suffix) {
-  return `
-    <defs>
-      <marker id="ab-${suffix}" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#1f4e79"/></marker>
-      <marker id="ao-${suffix}" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#c45c26"/></marker>
-    </defs>
-  `;
+// Exam-style flow diagram: main line left→right (black arrows), vertical lines top→bottom
+// (red when they bring their own input, black when they branch off the main line).
+const FLOW_STYLE = { size: 30, gap: 96, fill: "#4f81bd", stroke: "#2f528f", red: "#e02020", black: "#1c1c1c", font: 19, charW: 13 };
+
+function flowHalf(shape) {
+  const s = FLOW_STYLE.size;
+  if (shape === "square") return [s * 0.65, s * 0.5];
+  if (shape === "star") return [s * 0.72, s * 0.72];
+  if (shape === "ring") return [s * 0.58, s * 0.58];
+  if (shape === "diamond") return [s * 0.58, s * 0.58];
+  return [s * 0.5, s * 0.5];
 }
 
-function boxText(x, y, w, h, text) {
-  return `
-    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="#fff" stroke="#1f4e79" stroke-width="2"/>
-    <text x="${x + w / 2}" y="${y + h / 2 + 6}" text-anchor="middle" font-size="16" font-weight="700" fill="#1c2430" font-family="IBM Plex Mono, monospace">${text}</text>
-  `;
+function flowGlyph(shape, cx, cy, s = FLOW_STYLE.size) {
+  const paint = `fill="${FLOW_STYLE.fill}" stroke="${FLOW_STYLE.stroke}" stroke-width="1.5"`;
+  const pts = (list) => list.map(([x, y]) => `${cx + x * s},${cy + y * s}`).join(" ");
+  if (shape === "circle") return `<circle cx="${cx}" cy="${cy}" r="${s / 2}" ${paint}/>`;
+  if (shape === "square") return `<rect x="${cx - s * 0.65}" y="${cy - s / 2}" width="${s * 1.3}" height="${s}" ${paint}/>`;
+  if (shape === "triangle") return `<polygon points="${pts([[0, -0.55], [0.55, 0.45], [-0.55, 0.45]])}" ${paint}/>`;
+  if (shape === "diamond") return `<polygon points="${pts([[0, -0.58], [0.58, 0], [0, 0.58], [-0.58, 0]])}" ${paint}/>`;
+  if (shape === "star") return `<polygon points="${pts([[0, -0.72], [0.14, -0.14], [0.72, 0], [0.14, 0.14], [0, 0.72], [-0.14, 0.14], [-0.72, 0], [-0.14, -0.14]])}" ${paint}/>`;
+  if (shape === "plus") return `<polygon points="${pts([[-0.18, -0.5], [0.18, -0.5], [0.18, -0.18], [0.5, -0.18], [0.5, 0.18], [0.18, 0.18], [0.18, 0.5], [-0.18, 0.5], [-0.18, 0.18], [-0.5, 0.18], [-0.5, -0.18], [-0.18, -0.18]])}" ${paint}/>`;
+  if (shape === "ring") {
+    const o = s * 0.58;
+    const i = s * 0.28;
+    return `<path d="M${cx - o} ${cy}a${o} ${o} 0 1 0 ${2 * o} 0a${o} ${o} 0 1 0 ${-2 * o} 0ZM${cx - i} ${cy}a${i} ${i} 0 1 1 ${2 * i} 0a${i} ${i} 0 1 1 ${-2 * i} 0Z" fill-rule="evenodd" ${paint}/>`;
+  }
+  return `<circle cx="${cx}" cy="${cy}" r="${s / 2}" ${paint}/>`;
 }
 
-function renderDiagram(kind) {
-  if (kind === "simple") {
-    return `
-      <div class="diagram" aria-label="תרשים זרימה">
-        <svg class="diagram-svg" viewBox="0 0 460 230" role="img">
-          ${diagramDefs("s")}
-          ${boxText(20, 28, 90, 44, "KLMN")}
-          <path d="M118 50 H148" stroke="#1f4e79" stroke-width="3" marker-end="url(#ab-s)"/>
-          <circle cx="174" cy="50" r="18" fill="#1f4e79"/>
-          <path d="M200 50 H230" stroke="#1f4e79" stroke-width="3" marker-end="url(#ab-s)"/>
-          <rect x="238" y="34" width="32" height="32" fill="#1f4e79"/>
-          <path d="M278 50 H308" stroke="#1f4e79" stroke-width="3" marker-end="url(#ab-s)"/>
-          ${boxText(316, 28, 80, 44, "NML")}
+function renderDiagram(d) {
+  const { size, gap, red, black, font, charW } = FLOW_STYLE;
+  const hasTop = d.verticals.some((v) => v.input !== null);
+  const mainY = hasTop ? 92 : 40;
+  const lowerY = mainY + 78;
+  const x0 = 16 + d.main.input.length * charW + 58;
+  const cx = (i) => x0 + i * gap;
+  const last = d.main.shapes.length - 1;
+  const text = (x, y, value, anchor = "middle") => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${font}" font-weight="700" fill="#111" font-family="Arial, sans-serif">${value}</text>`;
+  const arrow = (x1, y1, x2, y2, color) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="1.8" marker-end="url(#flow-${color === red ? "r" : "k"})"/>`;
+  const parts = [];
 
-          <path d="M174 74 V104" stroke="#1f4e79" stroke-width="3" marker-end="url(#ab-s)"/>
-          <circle cx="174" cy="130" r="18" fill="#1f4e79"/>
-          <path d="M174 154 V182" stroke="#1f4e79" stroke-width="3" marker-end="url(#ab-s)"/>
-          ${boxText(134, 186, 80, 44, "LMN")}
-        </svg>
-      </div>
-    `;
-  }
+  const [firstHw] = flowHalf(d.main.shapes[0]);
+  parts.push(text(x0 - 52, mainY + 7, d.main.input, "end"));
+  parts.push(arrow(x0 - 48, mainY, cx(0) - firstHw - 3, mainY, black));
+  d.main.shapes.forEach((shape, i) => {
+    if (i === last) return;
+    parts.push(arrow(cx(i) + flowHalf(shape)[0], mainY, cx(i + 1) - flowHalf(d.main.shapes[i + 1])[0] - 3, mainY, black));
+  });
+  const [lastHw] = flowHalf(d.main.shapes[last]);
+  parts.push(arrow(cx(last) + lastHw, mainY, cx(last) + lastHw + 38, mainY, black));
+  parts.push(text(cx(last) + lastHw + 46, mainY + 7, d.main.output, "start"));
 
-  if (kind === "branch") {
-    return `
-      <div class="diagram" aria-label="תרשים זרימה מסועף">
-        <svg class="diagram-svg" viewBox="0 0 540 310" role="img">
-          ${diagramDefs("b")}
-          ${boxText(120, 8, 90, 40, "WXYZ")}
-          ${boxText(320, 8, 70, 40, "BCD")}
-          <path d="M165 52 V100" stroke="#c45c26" stroke-width="3" marker-end="url(#ao-b)"/>
-          <path d="M355 52 V100" stroke="#c45c26" stroke-width="3" marker-end="url(#ao-b)"/>
+  d.verticals.forEach((v) => {
+    const x = cx(v.col);
+    const color = v.input === null ? black : red;
+    const [, hh] = flowHalf(d.main.shapes[v.col]);
+    const [, lh] = flowHalf(v.lower);
+    if (v.input !== null) {
+      parts.push(text(x, mainY - 66, v.input));
+      parts.push(arrow(x, mainY - 58, x, mainY - hh - 3, red));
+    }
+    parts.push(arrow(x, mainY + hh, x, lowerY - lh - 3, color));
+    parts.push(flowGlyph(v.lower, x, lowerY));
+    parts.push(arrow(x, lowerY + lh, x, lowerY + lh + 32, color));
+    parts.push(text(x, lowerY + lh + 56, v.output));
+  });
+  d.main.shapes.forEach((shape, i) => parts.push(flowGlyph(shape, cx(i), mainY)));
 
-          ${boxText(12, 112, 90, 40, "MNOP")}
-          <path d="M110 132 H140" stroke="#1f4e79" stroke-width="3" marker-end="url(#ab-b)"/>
-          <rect x="148" y="116" width="32" height="32" fill="#1f4e79"/>
-          <path d="M188 132 H218" stroke="#1f4e79" stroke-width="3" marker-end="url(#ab-b)"/>
-          <circle cx="242" cy="132" r="16" fill="#1f4e79"/>
-          <path d="M266 132 H296" stroke="#1f4e79" stroke-width="3" marker-end="url(#ab-b)"/>
-          ${boxText(304, 112, 80, 40, "OPM")}
-
-          <path d="M164 152 V176" stroke="#1f4e79" stroke-width="2.5"/>
-          <path d="M242 152 V176" stroke="#1f4e79" stroke-width="2.5"/>
-          <polygon points="164,184 180,200 164,216 148,200" fill="#1f4e79"/>
-          <polygon points="242,184 260,216 224,216" fill="#1f4e79"/>
-
-          <path d="M164 220 V252" stroke="#c45c26" stroke-width="3" marker-end="url(#ao-b)"/>
-          <path d="M242 220 V252" stroke="#c45c26" stroke-width="3" marker-end="url(#ao-b)"/>
-          ${boxText(122, 258, 90, 40, "XYZWW")}
-          ${boxText(214, 258, 60, 40, "DC")}
-        </svg>
-      </div>
-    `;
-  }
-
+  const hasLower = d.verticals.length > 0;
+  const height = (hasLower ? lowerY + size / 2 + 76 : mainY + 30);
+  const width = cx(last) + lastHw + 46 + d.main.output.length * charW + 16;
   return `
     <div class="diagram" aria-label="תרשים זרימה">
-      <svg class="diagram-svg" viewBox="0 0 460 240" role="img">
-        ${diagramDefs("u")}
-        ${boxText(20, 30, 90, 44, "KLMN")}
-        <path d="M118 52 H150" stroke="#1f4e79" stroke-width="3" marker-end="url(#ab-u)"/>
-        <circle cx="176" cy="52" r="18" fill="#1f4e79"/>
-        <path d="M202 52 H234" stroke="#1f4e79" stroke-width="3" marker-end="url(#ab-u)"/>
-        ${boxText(242, 30, 90, 44, "NLMK")}
-
-        ${boxText(360, 186, 70, 40, "XY")}
-        <path d="M395 182 V150" stroke="#c45c26" stroke-width="3" marker-end="url(#ao-u)"/>
-        <polygon points="395,126 413,150 377,150" fill="#1f4e79"/>
-        <path d="M395 122 V90" stroke="#c45c26" stroke-width="3" marker-end="url(#ao-u)"/>
-        ${boxText(360, 36, 70, 40, "YX")}
+      <svg class="diagram-svg" viewBox="0 0 ${width} ${height}" style="max-width:${Math.round(width * 1.25)}px" role="img">
+        <defs>
+          <marker id="flow-k" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L9,4.5 L0,9 Z" fill="${black}"/></marker>
+          <marker id="flow-r" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L9,4.5 L0,9 Z" fill="${red}"/></marker>
+        </defs>
+        ${parts.join("")}
       </svg>
     </div>
   `;
 }
 
 function tokenSvg(token) {
-  const fill = "#1f4e79";
-  if (token === "circle") return `<svg class="token" viewBox="0 0 36 36"><circle cx="18" cy="18" r="13" fill="${fill}"/></svg>`;
-  if (token === "square") return `<svg class="token" viewBox="0 0 36 36"><rect x="7" y="7" width="22" height="22" fill="${fill}"/></svg>`;
-  if (token === "triangle") return `<svg class="token" viewBox="0 0 36 36"><polygon points="18,5 31,30 5,30" fill="${fill}"/></svg>`;
-  return `<svg class="token" viewBox="0 0 36 36"><polygon points="18,4 32,18 18,32 4,18" fill="${fill}"/></svg>`;
+  return `<svg class="token" viewBox="0 0 40 40">${flowGlyph(token, 20, 20, 24)}</svg>`;
+}
+
+function diagramChoiceHtml(choice) {
+  if (!String(choice).startsWith("seq:")) return choice;
+  return `<span class="token-seq">${choice.slice(4).split(",").map(tokenSvg).join("")}</span>`;
+}
+
+function diagramChoiceText(choice) {
+  if (!String(choice).startsWith("seq:")) return choice;
+  return choice.slice(4).split(",").map((shape) => FLOW_SHAPE_NAMES[shape]).join(" ואז ");
 }
 
 function shapeSvg(shape) {
