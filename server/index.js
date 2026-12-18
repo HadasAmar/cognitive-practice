@@ -114,7 +114,11 @@ async function main() {
     res.status(500).json({ error: "server" });
   });
 
-  app.listen(PORT, () => {
+  app.listen(PORT, (error) => {
+    if (error) {
+      console.error(error.code === "EADDRINUSE" ? `הפורט ${PORT} תפוס: האתר כבר רץ בחלון אחר.` : error.message);
+      process.exit(1);
+    }
     console.log(`האתר רץ: http://localhost:${PORT}${DEV ? "  (קבצי המקור, למפתחים)" : ""}`);
     if (!mailConfigured) console.log("אין הגדרות SMTP: מיילי אימות ואיפוס יודפסו כאן במקום להישלח.");
     if (!GOOGLE_CLIENT_ID) console.log("אין GOOGLE_CLIENT_ID: התחברות עם Google כבויה.");
