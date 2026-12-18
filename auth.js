@@ -1,66 +1,70 @@
-// Sign-in through Firebase Authentication: Google, or email + password.
-// Email accounts must verify their address before they can practice.
-// Exposes window.Auth and reports every state change to window.onAuthChange(user | null).
+// Talks to the site's own server (/api) for accounts and history.
+// Exposes window.Auth and reports every sign-in change to window.onAuthChange(user | null).
+(() => {
+  async function api(path, { method = "GET", body } = {}) {
+    let response;
+    try {
+      response = await fetch(`/api${path}`, {
+        method,
+        credentials: "same-origin",
+        headers: body ? { "Content-Type": "application/json" } : {},
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    } catch {
+      const error = new Error("network");
+      error.code = "network";
+      throw error;
+    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(data.error || "server");
+      error.code = data.error || "server";
+      throw error;
+    }
+    return data;
+  }
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
-import {
-  getAuth,
-  onAuthStateChanged,
-  GoogleAuthProvider,
-  signInWithPopup,
-  signInWithRedirect,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  sendEmailVerification,
-  sendPasswordResetEmail,
-  updateProfile,
-  signOut,
-  reload,
-} from "https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js";
-
-const config = window.FIREBASE_CONFIG || {};
-
-if (config.apiKey) {
-  const auth = getAuth(initializeApp(config));
-  auth.languageCode = "he";
-
-  const toUser = (user) => user && {
-    uid: user.uid,
-    name: user.displayName || "",
-    email: user.email || "",
-    verified: user.emailVerified,
-    provider: user.providerData[0]?.providerId === "google.com" ? "google" : "password",
-  };
-  const report = () => window.onAuthChange?.(toUser(auth.currentUser));
+  const report = (user) => window.onAuthChange?.(user || null);
+  const post = (path, body) => api(path, { method: "POST", body: body || {} });
 
   window.Auth = {
-    async google() {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
-      try {
-        await signInWithPopup(auth, provider);
-      } catch (error) {
-        if (error.code === "auth/popup-blocked") return signInWithRedirect(auth, provider);
-        throw error;
-      }
-    },
+    googleClientId: null,
+
     async signUp(name, email, password) {
-      const { user } = await createUserWithEmailAndPassword(auth, email, password);
-      await updateProfile(user, { displayName: name });
-      await sendEmailVerification(user);
-      report();
+      report((await post("/auth/signup", { name, email, password })).user);
     },
-    signIn: (email, password) => signInWithEmailAndPassword(auth, email, password),
-    resendVerification: () => sendEmailVerification(auth.currentUser),
+    async signIn(email, password) {
+      report((await post("/auth/login", { email, password })).user);
+    },
+    async google(credential) {
+      report((await post("/auth/google", { credential })).user);
+    },
+    resendVerification: () => post("/auth/resend"),
     async refresh() {
-      if (!auth.currentUser) return null;
-      await reload(auth.currentUser);
-      report();
-      return toUser(auth.currentUser);
+      const { user } = await api("/auth/me");
+      report(user);
+      return user;
     },
-    resetPassword: (email) => sendPasswordResetEmail(auth, email),
-    signOut: () => signOut(auth),
+    resetPassword: (email) => post("/auth/forgot", { email }),
+    async setNewPassword(token, password) {
+      report((await post("/auth/reset", { token, password })).user);
+    },
+    async signOut() {
+      await post("/auth/logout");
+      report(null);
+    },
+
+    history: {
+      load: () => api("/history").then((data) => data.rows || []),
+      save: (rows) => post("/history", { rows }),
+      clear: () => api("/history", { method: "DELETE" }),
+    },
   };
 
-  onAuthStateChanged(auth, report);
-}
+  Promise.all([api("/config").catch(() => ({})), api("/auth/me")])
+    .then(([config, me]) => {
+      window.Auth.googleClientId = config.googleClientId || null;
+      report(me.user);
+    })
+    .catch(() => window.onAuthFailed?.());
+})();

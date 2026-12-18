@@ -380,42 +380,66 @@ document.addEventListener("keydown", (event) => {
 
 /* ---------- accounts ---------- */
 
-// Sign-in is on once firebase-config.js has a project. Without it the site runs in local mode.
-const AUTH_ENABLED = Boolean(window.FIREBASE_CONFIG?.apiKey);
+// Accounts live on the site's own server (MongoDB). If the server can't be reached,
+// the site falls back to local profiles kept in this browser.
+const AUTH_ENABLED = true;
 const AUTH_TIMEOUT_MS = 8000;
-const account = { ready: !AUTH_ENABLED, failed: false, user: null, view: "signin" };
+const URL_PARAMS = new URLSearchParams(window.location.search);
+const account = {
+  ready: false,
+  failed: false,
+  user: null,
+  view: "signin",
+  resetToken: window.location.pathname === "/reset" ? URL_PARAMS.get("token") : null,
+  notice: URL_PARAMS.get("verify") === "invalid"
+    ? "קישור האימות לא תקין או שפג תוקפו. אפשר להתחבר ולבקש קישור חדש."
+    : "",
+};
+if (window.location.pathname !== "/" || window.location.search) window.history.replaceState(null, "", "/");
 
 const AUTH_ERRORS = {
-  "auth/email-already-in-use": "כבר יש חשבון עם המייל הזה. אפשר להתחבר, או לאפס את הסיסמה.",
-  "auth/invalid-email": "כתובת המייל לא תקינה.",
-  "auth/missing-email": "צריך כתובת מייל.",
-  "auth/weak-password": "הסיסמה חלשה מדי. לפחות 8 תווים.",
-  "auth/missing-password": "צריך סיסמה.",
-  "auth/invalid-credential": "המייל או הסיסמה לא נכונים.",
-  "auth/wrong-password": "המייל או הסיסמה לא נכונים.",
-  "auth/user-not-found": "המייל או הסיסמה לא נכונים.",
-  "auth/user-disabled": "החשבון הזה הושבת.",
-  "auth/too-many-requests": "יותר מדי ניסיונות. כדאי לחכות כמה דקות ולנסות שוב.",
-  "auth/network-request-failed": "אין חיבור לאינטרנט. בדקי את החיבור ונסי שוב.",
-  "auth/unauthorized-domain": "הכתובת הזו לא מאושרת להתחברות. צריך להוסיף אותה ב־Firebase תחת Authorized domains.",
-  "auth/operation-not-allowed": "שיטת ההתחברות הזו עוד לא הופעלה ב־Firebase.",
-  "auth/account-exists-with-different-credential": "המייל הזה כבר רשום בשיטת התחברות אחרת.",
+  email_taken: "כבר יש חשבון עם המייל הזה. אפשר להתחבר, או לאפס את הסיסמה.",
+  invalid_email: "כתובת המייל לא תקינה.",
+  weak_password: "הסיסמה צריכה לפחות 8 תווים.",
+  name_required: "נא לכתוב שם מלא: שם פרטי ושם משפחה.",
+  bad_credentials: "המייל או הסיסמה לא נכונים.",
+  too_many_requests: "יותר מדי ניסיונות. כדאי לחכות כמה דקות ולנסות שוב.",
+  network: "אין חיבור לאינטרנט. בדקי את החיבור ונסי שוב.",
+  invalid_token: "הקישור לא תקין או שפג תוקפו. אפשר לבקש קישור חדש.",
+  google_not_configured: "התחברות עם Google עוד לא זמינה. אפשר להירשם עם מייל.",
+  google_failed: "ההתחברות עם Google לא הצליחה. נסי שוב.",
+  not_signed_in: "צריך להתחבר מחדש.",
 };
-const SILENT_AUTH_ERRORS = new Set(["auth/popup-closed-by-user", "auth/cancelled-popup-request"]);
 
 function authErrorText(error) {
   if (!error) return "";
-  if (SILENT_AUTH_ERRORS.has(error.code)) return "";
   return AUTH_ERRORS[error.code] || "משהו השתבש. נסי שוב.";
 }
 
-window.onAuthChange = (user) => {
+window.onAuthChange = async (user) => {
   account.ready = true;
   account.failed = false;
   account.user = user;
-  if (user && user.verified) upsertAccountProfile(user);
-  else clearActiveProfile();
+  if (user && user.verified) {
+    const profile = upsertAccountProfile({ uid: user.id, name: user.name, email: user.email });
+    try {
+      // The server holds the history; rows saved here while offline go up now.
+      const missing = mergeServerHistory(profile.id, await window.Auth.history.load());
+      if (missing.length) window.Auth.history.save(missing.slice(-50)).catch(() => {});
+    } catch {
+      /* offline: keep this browser's copy */
+    }
+  } else {
+    clearActiveProfile();
+  }
   // Never pull someone out of a question screen, a running exam or the demo.
+  if (FOCUS_MODES.has(state.mode) || state.exam) return;
+  showEntry();
+};
+
+window.onAuthFailed = () => {
+  account.ready = true;
+  account.failed = true;
   if (FOCUS_MODES.has(state.mode) || state.exam) return;
   showEntry();
 };
@@ -429,6 +453,15 @@ function showEntry() {
   }
   if (!account.ready) {
     showLoading();
+    return;
+  }
+  if (account.resetToken) {
+    showNewPassword();
+    return;
+  }
+  if (account.failed) {
+    if (getActiveProfile()) showHome();
+    else showWelcome();
     return;
   }
   if (account.user && !account.user.verified) {
@@ -480,10 +513,10 @@ function showWelcome(view = account.view) {
 }
 
 function authCardHtml(view) {
-  const failed = !AUTH_ENABLED
-    ? `<p class="auth-note setup-note" role="note">ההתחברות עוד לא מחוברת ל־Firebase, אז הכפתורים עדיין לא פעילים. בינתיים אפשר להמשיך עם פרופיל מקומי.</p>`
-    : account.failed || !window.Auth
-      ? `<p class="auth-error" role="alert">שירות ההתחברות לא נטען. בדקי את החיבור לאינטרנט ורענני את הדף.</p>`
+  const failed = account.failed || !window.Auth
+    ? `<p class="auth-note setup-note" role="note">אין כרגע חיבור לשרת של האתר, אז ההתחברות לא זמינה. אפשר לרענן בעוד רגע, או להמשיך בינתיים עם פרופיל מקומי.</p>`
+    : account.notice
+      ? `<p class="auth-error" role="alert">${account.notice}</p>`
       : "";
 
   if (view === "reset") {
@@ -508,7 +541,9 @@ function authCardHtml(view) {
       <button type="button" role="tab" class="${signup ? "active" : ""}" aria-selected="${signup}" data-auth-view="signup">הרשמה</button>
     </div>
     ${failed}
-    <button type="button" class="google-btn" id="google-btn">${googleMark()}<span>${signup ? "הרשמה עם Google" : "התחברות עם Google"}</span></button>
+    <div class="google-slot" id="google-slot">
+      <button type="button" class="google-btn" id="google-btn">${googleMark()}<span>${signup ? "הרשמה עם Google" : "התחברות עם Google"}</span></button>
+    </div>
     <div class="or-line"><span>או עם מייל</span></div>
     <form class="auth-form" id="auth-form" data-view="${view}" novalidate>
       ${signup ? `<label class="field"><span>שם מלא</span><input name="name" autocomplete="name" maxlength="40" placeholder="שם פרטי ושם משפחה" required /></label>` : ""}
@@ -520,7 +555,7 @@ function authCardHtml(view) {
     ${signup
       ? `<p class="auth-note">אחרי ההרשמה נשלח קישור אימות למייל. מתחילים לתרגל אחרי שהכתובת מאומתת.</p>`
       : `<button type="button" class="link-btn" data-auth-view="reset">שכחתי סיסמה</button>`}
-    ${AUTH_ENABLED ? "" : `<button type="button" class="ghost" id="local-btn">המשך עם פרופיל מקומי</button>`}
+    ${account.failed ? `<button type="button" class="ghost" id="local-btn">המשך עם פרופיל מקומי</button>` : ""}
   `;
 }
 
@@ -529,6 +564,7 @@ function bindAuthCard() {
   card.querySelectorAll("[data-auth-view]").forEach((button) => {
     button.addEventListener("click", () => {
       account.view = button.dataset.authView;
+      account.notice = "";
       card.innerHTML = authCardHtml(account.view);
       bindAuthCard();
       card.querySelector("input")?.focus();
@@ -537,9 +573,11 @@ function bindAuthCard() {
 
   document.getElementById("local-btn")?.addEventListener("click", showProfiles);
 
-  document.getElementById("google-btn")?.addEventListener("click", (event) => {
-    runAuth(event.currentTarget, () => window.Auth.google());
+  // Without a Google client id on the server, the button only explains that it's off.
+  document.getElementById("google-btn")?.addEventListener("click", () => {
+    showAuthError(AUTH_ERRORS.google_not_configured);
   });
+  mountGoogleButton(document.getElementById("google-slot"), account.view === "signup");
 
   const form = document.getElementById("auth-form");
   form.addEventListener("submit", (event) => {
@@ -575,6 +613,92 @@ function bindAuthCard() {
   });
 }
 
+let googleScript = null;
+
+function loadGoogleScript() {
+  if (window.google?.accounts?.id) return Promise.resolve();
+  googleScript ||= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.onload = resolve;
+    script.onerror = () => {
+      googleScript = null;
+      reject(new Error("google script"));
+    };
+    document.head.appendChild(script);
+  });
+  return googleScript;
+}
+
+// Google's own sign-in button, once the server has a Google client id.
+async function mountGoogleButton(slot, signup) {
+  const clientId = window.Auth?.googleClientId;
+  if (!slot || !clientId) return;
+  try {
+    await loadGoogleScript();
+  } catch {
+    return;
+  }
+  if (!slot.isConnected) return;
+  window.google.accounts.id.initialize({
+    client_id: clientId,
+    ux_mode: "popup",
+    callback: (response) => runAuth(slot, () => window.Auth.google(response.credential)),
+  });
+  slot.innerHTML = "";
+  window.google.accounts.id.renderButton(slot, {
+    theme: "outline",
+    size: "large",
+    shape: "rectangular",
+    text: signup ? "signup_with" : "signin_with",
+    locale: "he",
+    width: Math.min(400, Math.max(200, slot.clientWidth || 320)),
+  });
+}
+
+function showNewPassword() {
+  clearTimers();
+  setScreen("welcome");
+  setTimeTrack(false);
+  setTopSide("");
+  app.innerHTML = `
+    <section class="sheet verify-card">
+      ${tai("pencil", "בוחרים סיסמה חדשה, ונכנסים.", { size: "s" })}
+      <h1>סיסמה חדשה</h1>
+      <form class="auth-form" id="new-password-form" novalidate>
+        <label class="field"><span>סיסמה חדשה</span><input type="password" name="password" autocomplete="new-password" dir="ltr" required /><small>לפחות 8 תווים</small></label>
+        <label class="field"><span>שוב, לאימות</span><input type="password" name="again" autocomplete="new-password" dir="ltr" required /></label>
+        <p class="auth-error" id="auth-error" role="alert" hidden></p>
+        <button type="submit" class="primary wide">שמירה וכניסה</button>
+      </form>
+      <button type="button" class="link-btn" id="back-signin">חזרה להתחברות</button>
+    </section>
+  `;
+  const form = document.getElementById("new-password-form");
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    if (String(data.password || "").length < 8) return showAuthError(AUTH_ERRORS.weak_password);
+    if (data.password !== data.again) return showAuthError("שתי הסיסמאות לא זהות.");
+    const token = account.resetToken;
+    // Cleared first, so the sign-in that follows lands on the home page.
+    account.resetToken = null;
+    runAuth(form.querySelector("[type=submit]"), async () => {
+      try {
+        await window.Auth.setNewPassword(token, data.password);
+      } catch (error) {
+        account.resetToken = token;
+        throw error;
+      }
+    });
+  });
+  document.getElementById("back-signin").addEventListener("click", () => {
+    account.resetToken = null;
+    showWelcome("signin");
+  });
+}
+
 function showAuthError(text) {
   const box = document.getElementById("auth-error");
   if (!box) return;
@@ -584,9 +708,7 @@ function showAuthError(text) {
 
 async function runAuth(button, action) {
   if (!window.Auth) {
-    showAuthError(AUTH_ENABLED
-      ? "שירות ההתחברות לא נטען. רענני את הדף ונסי שוב."
-      : "ההתחברות תעבוד אחרי שממלאים את פרטי פרויקט ה־Firebase בקובץ firebase-config.js.");
+    showAuthError("אין כרגע חיבור לשרת של האתר. רענני את הדף ונסי שוב.");
     return;
   }
   showAuthError("");
@@ -666,7 +788,7 @@ function showAccount() {
     <section class="page-head profiles-head">
       <div>
         <h1>החשבון שלי</h1>
-        <p class="muted">ההיסטוריה והגרפים נשמרים בדפדפן הזה.</p>
+        <p class="muted">ההיסטוריה והגרפים שמורים בחשבון, ואפשר להמשיך מכל מכשיר.</p>
       </div>
       ${tai("cheer", rounds.length ? `${rounds.length} סבבים עד עכשיו. כל סבב נחשב.` : "חשבון חדש, דף חדש. נתחיל?", { size: "s" })}
     </section>
@@ -2562,7 +2684,7 @@ function regularPolygon(sides, radius) {
 }
 
 if (AUTH_ENABLED) {
-  // Until Firebase answers, nobody is signed in on this page.
+  // Until the server answers, nobody is signed in on this page.
   clearActiveProfile();
   setTimeout(() => {
     if (account.ready) return;
