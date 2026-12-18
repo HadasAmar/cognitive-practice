@@ -1,4 +1,11 @@
 <svg width="260" height="200" viewBox="0 0 260 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<style>
+  #brain-body, #curled-arm { transform-box: fill-box; transform-origin: center bottom; animation: tai-breathe 3.4s ease-in-out infinite; }
+  #sleep-letters { animation: tai-zzz 3.2s ease-in-out infinite; }
+  @keyframes tai-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02, 1.035); } }
+  @keyframes tai-zzz { 0%, 100% { transform: translate(0, 0); opacity: 0.55; } 50% { transform: translate(3px, -6px); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { #brain-body, #curled-arm, #sleep-letters { animation: none; } }
+</style>
 <g id="C &#194;&#183; Illustrations">
 <g id="C/Tai/Sleep">
 <g id="bottom-book">

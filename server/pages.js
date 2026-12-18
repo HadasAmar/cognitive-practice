@@ -172,7 +172,7 @@ ${slug === "contact" ? '    <script src="/contact.js" defer></script>\n' : ""}  
   <body>
     <a class="skip-link" href="#main">דלג לתוכן המרכזי</a>
     <header class="top">
-      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">T</span>${SITE}</a>
+      <a class="brand" href="/"><img class="brand-mark" src="/assets/logo.png" alt="" />${SITE}</a>
       <a class="btn small" href="/">לאתר</a>
     </header>
     <main id="main" tabindex="-1">

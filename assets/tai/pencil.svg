@@ -1,4 +1,9 @@
 <svg width="260" height="260" viewBox="0 0 260 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+<style>
+  #pencil, #holding-hand { transform-box: fill-box; transform-origin: 12% 94%; animation: tai-write 1.5s ease-in-out infinite; }
+  @keyframes tai-write { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(6deg); } }
+  @media (prefers-reduced-motion: reduce) { #pencil, #holding-hand { animation: none; } }
+</style>
 <g id="C &#194;&#183; Illustrations">
 <g id="C/Tai/Pencil">
 <g id="pencil">

@@ -271,7 +271,7 @@ function confirmLeave() {
 function tai(pose, text, { size = "l", extra = "" } = {}) {
   return `
     <div class="tai tai-${size} ${extra}">
-      <img class="tai-img" src="assets/tai/${pose}.svg" alt="" />
+      <img class="tai-img" src="assets/tai/${pose}.svg?v=33" alt="" />
       <div class="tai-bubble" role="note">
         <span class="tai-name">טיי</span>
         <p class="tai-text">${text}</p>
@@ -497,7 +497,6 @@ function showWelcome(view = account.view) {
   app.innerHTML = `
     <section class="page-head welcome-head">
       <div class="greet">
-        <h1>מתאמנים בראש שקט.</h1>
         <p class="greet-sub">תרגול קוגניטיבי לפי נושאים, עם טיימר ו<em>מעקב</em> התקדמות.</p>
       </div>
       ${tai("pencil", "היי, אני טיי. אפשר להתחבר לחשבון, או להתחיל ממבחן קצר לדוגמה בלי להירשם.", { size: "s" })}

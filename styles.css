@@ -118,6 +118,9 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  order: 1;
+  margin-inline-end: auto;
+  direction: ltr;
   padding: 0;
   border: 0;
   background: none;
@@ -128,14 +131,10 @@ kbd {
 }
 
 .brand-mark {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 1.05rem;
+  display: block;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
 }
 
 .nav {
@@ -176,7 +175,7 @@ kbd {
 }
 
 .top-side {
-  margin-inline-start: auto;
+  margin-inline-start: 12px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -502,10 +501,8 @@ main:focus { outline: none; }
 
 /* ---------- home ---------- */
 
-.greet h1 { font-size: clamp(2.4rem, 5.2vw, 3.6rem); }
-
 .greet-sub {
-  margin-top: 8px;
+  margin-top: 0;
   font-size: 1.3rem;
   color: var(--muted);
 }
@@ -2046,7 +2043,7 @@ main:focus { outline: none; }
 
   .top { padding: 0 16px; gap: 12px; }
   .brand { font-size: 1.05rem; }
-  .brand-mark { width: 28px; height: 28px; font-size: 0.95rem; }
+  .brand-mark { width: 30px; height: 30px; }
   .profile-chip { display: none; }
 
   /* bottom tab bar */

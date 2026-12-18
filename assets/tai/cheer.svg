@@ -1,4 +1,11 @@
 <svg width="260" height="260" viewBox="0 0 260 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+<style>
+  #raised-arms, #jumping-legs, #left-sneaker, #right-sneaker, #brain-body, #happy-face, #jump-marks { animation: tai-hop 1.15s ease-in-out infinite; }
+  #confetti { transform-box: fill-box; transform-origin: center; animation: tai-confetti 2.6s ease-in-out infinite; }
+  @keyframes tai-hop { 0%, 100% { transform: translateY(0); } 42% { transform: translateY(-6px); } 58% { transform: translateY(0); } }
+  @keyframes tai-confetti { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  @media (prefers-reduced-motion: reduce) { #raised-arms, #jumping-legs, #left-sneaker, #right-sneaker, #brain-body, #happy-face, #jump-marks, #confetti { animation: none; } }
+</style>
 <g id="C &#194;&#183; Illustrations">
 <g id="C/Tai/Cheer">
 <g id="confetti">

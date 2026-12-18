@@ -1,4 +1,11 @@
 <svg width="260" height="260" viewBox="0 0 260 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+<style>
+  #lightbulb { transform-box: fill-box; transform-origin: center; animation: tai-glow 2.4s ease-in-out infinite; }
+  #thinking-doodles { animation: tai-drift 2.8s ease-in-out infinite; }
+  @keyframes tai-glow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+  @keyframes tai-drift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  @media (prefers-reduced-motion: reduce) { #lightbulb, #thinking-doodles { animation: none; } }
+</style>
 <g id="C &#194;&#183; Illustrations">
 <g id="C/Tai/Think">
 <g id="thinking-doodles">
