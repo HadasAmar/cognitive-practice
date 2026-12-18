@@ -313,8 +313,8 @@ main {
 
 body.focus main { max-width: 760px; }
 
-/* Keeps the footer strip at the bottom of short screens. */
-main { min-height: calc(100vh - var(--top-h) - 52px); }
+/* Fills short screens down to the footer strip, which is fixed to the bottom. */
+main { min-height: calc(100vh - var(--top-h) - var(--footer-h, 0px)); }
 main:focus { outline: none; }
 .skip-link { position: absolute; top: -60px; right: 12px; z-index: 50; padding: 8px 16px; border-radius: 10px; background: var(--white); color: var(--ink); border: 1px solid var(--line); }
 .skip-link:focus { top: 12px; position: fixed; }

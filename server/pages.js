@@ -166,8 +166,8 @@ function renderPage(slug) {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="${FONTS}">
-    <link rel="stylesheet" href="/pages.css">
-    <link rel="stylesheet" href="/footer.css">
+    <link rel="stylesheet" href="/pages.css?v=32">
+    <link rel="stylesheet" href="/footer.css?v=32">
 ${slug === "contact" ? '    <script src="/contact.js" defer></script>\n' : ""}  </head>
   <body>
     <a class="skip-link" href="#main">דלג לתוכן המרכזי</a>
