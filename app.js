@@ -380,8 +380,8 @@ document.addEventListener("keydown", (event) => {
 
 /* ---------- accounts ---------- */
 
-// Accounts live on the site's own server (MongoDB). If the server can't be reached,
-// the site falls back to local profiles kept in this browser.
+// Accounts and history live on the site's own server (MongoDB). This page keeps a copy
+// in memory until it reloads. If the server can't be reached, local profiles last for this visit only.
 const AUTH_ENABLED = true;
 const AUTH_TIMEOUT_MS = 8000;
 const URL_PARAMS = new URLSearchParams(window.location.search);
@@ -423,7 +423,7 @@ window.onAuthChange = async (user) => {
   if (user && user.verified) {
     const profile = upsertAccountProfile({ uid: user.id, name: user.name, email: user.email });
     try {
-      // The server holds the history; rows saved here while offline go up now.
+      // The server holds the history. Rows from this visit that have not gone up yet go up now.
       const missing = mergeServerHistory(profile.id, await window.Auth.history.load());
       if (missing.length) window.Auth.history.save(missing.slice(-50)).catch(() => {});
     } catch {
