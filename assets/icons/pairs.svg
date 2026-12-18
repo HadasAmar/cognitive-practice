@@ -1,0 +1,20 @@
+<svg width="96" height="96" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="C &#194;&#183; Illustrations">
+<g id="C/Icon/Pairs">
+<g id="left-card">
+<path id="Vector" d="M17 19C23 18 34 19 39 19C41.6667 19 43 20.6667 43 24V67C43 70.3333 41.3334 72 38 72H17C14.3334 72 13 70.3333 13 67V25C12.3334 21 13.6667 19 17 19Z" fill="#F3D3C6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke="#111111"/>
+<path id="Vector_2" d="M28 35L35 45L28 55L21 45L28 35Z" fill="#F3D3C6" stroke-width="2.5" stroke-linejoin="round" stroke="#111111"/>
+<path id="Vector_3" d="M19 27H22M34 64H37" stroke-width="3" stroke-linecap="round" stroke="#111111"/>
+</g>
+<g id="right-card">
+<path id="Vector_4" d="M53 19C59 18 70 19 75 19C77.6667 19 79 20.6667 79 24V67C79 70.3333 77.3334 72 74 72H53C50.3334 72 49 70.3333 49 67V25C48.3334 21 49.6667 19 53 19Z" fill="#F3D3C6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke="#111111"/>
+<path id="Vector_5" d="M64 35L71 45L64 55L57 45L64 35Z" fill="#F3D3C6" stroke-width="2.5" stroke-linejoin="round" stroke="#111111"/>
+<path id="Vector_6" d="M55 27H58M70 64H73" stroke-width="3" stroke-linecap="round" stroke="#111111"/>
+</g>
+<g id="magnifying-glass">
+<path id="Vector_7" d="M60 58L66 53L84 74C86 76.6667 85.6667 79 83 81C81 83 79 82.6667 77 80L60 58Z" fill="#F3D3C6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke="#111111"/>
+<path id="Vector_8" d="M68 43C69 55 59 65 47 65C35 65 25 56 25 44C24 32 34 22 46 22C58 21 68 31 68 43ZM61 43C61 35 55 29 47 29C38 29 32 35 32 44C32 52 38 58 47 58C55 58 62 52 61 43Z" fill-rule="evenodd" clip-rule="evenodd" fill="#F3D3C6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke="#111111"/>
+</g>
+</g>
+</g>
+</svg>

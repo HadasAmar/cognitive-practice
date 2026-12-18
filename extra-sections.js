@@ -59,7 +59,7 @@ const CUBE_SYMBOLS = {
   half: { name: "חצי עיגול", sym: 1 },
   edgeDot: { name: "נקודה בקצה", sym: 1 },
 };
-const CUBE_COLORS = ["#e4572e", "#2e86ab", "#3bb273", "#f0a202", "#7b5ea7", "#d64f8a"];
+const CUBE_COLORS = ["#d9573a", "#2e6f9e", "#2f8f62", "#d9a21b", "#7a5ba6", "#c2577f"];
 const CUBE_COLOR_NAMES = ["אדום", "כחול", "ירוק", "כתום", "סגול", "ורוד"];
 
 // The 11 nets of a cube, as [col, row] cells.
@@ -196,7 +196,7 @@ function buildCubeQuestion(rand, level) {
   const symbols = level === "easy"
     ? pickFrom(symmetric, 6)
     : pickFrom(oriented, 4).concat(pickFrom(symmetric, 2)).sort(() => rand() - 0.5);
-  const colors = level === "easy" ? pickFrom(CUBE_COLORS, 6) : new Array(6).fill("#1f3b57");
+  const colors = level === "easy" ? pickFrom(CUBE_COLORS, 6) : new Array(6).fill("#1c1b19");
   const rotations = cells.map(() => (level === "easy" ? 0 : Math.floor(rand() * 4)));
   const faces = foldNet(cells, rotations);
 
@@ -287,7 +287,7 @@ function renderCubeNet(question) {
     const x = c * size;
     const y = r * size;
     return `
-      <rect x="${x}" y="${y}" width="${size}" height="${size}" fill="#f7fafc" stroke="#1a3f5c" stroke-width="1.4"/>
+      <rect x="${x}" y="${y}" width="${size}" height="${size}" fill="#ffffff" stroke="#1c1b19" stroke-width="1.4"/>
       <g transform="translate(${x + size / 2} ${y + size / 2}) scale(${size * 0.36}) rotate(${question.rotations[i] * 90})">
         ${cubeSymbolMarkup(question.symbols[i], question.colors[i])}
       </g>`;
@@ -304,7 +304,7 @@ function renderCubeView(question, view) {
     [[1, 0, 1], [1, 1, 1], [1, 1, 0], [1, 0, 0]],
     [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]],
   ];
-  const shade = ["#f4f7fb", "#dde6ef", "#c9d6e3"];
+  const shade = ["#ffffff", "#f1ebe1", "#e3dccf"];
   const parts = VIEW_NORMALS.map((N, i) => {
     const { cell, idx } = view[i];
     const up = inFaceDirs(N)[idx];
@@ -315,7 +315,7 @@ function renderCubeView(question, view) {
     const [cx, cy] = P(centers[i]);
     const poly = corners[i].map((p) => P(p).join(",")).join(" ");
     return `
-      <polygon points="${poly}" fill="${shade[i]}" stroke="#1a3f5c" stroke-width="1.4" stroke-linejoin="round"/>
+      <polygon points="${poly}" fill="${shade[i]}" stroke="#1c1b19" stroke-width="1.4" stroke-linejoin="round"/>
       <g transform="matrix(${rx * k} ${ry * k} ${ux * k} ${uy * k} ${cx} ${cy})">
         ${cubeSymbolMarkup(question.symbols[cell], question.colors[cell])}
       </g>`;
@@ -604,7 +604,7 @@ function buildMatrixQuestion(rand, level, kind) {
   return buildSumMatrix(rand, level);
 }
 
-const MATRIX_INK = "#1f3b57";
+const MATRIX_INK = "#1c1b19";
 const FRAME_SPOTS = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1]];
 const LINE_SEGS = [
   [14, 14, 70, 14], [14, 70, 70, 70], [14, 14, 14, 70], [70, 14, 70, 70],
@@ -615,7 +615,7 @@ let matrixPatternId = 0;
 function renderMatrixCell(cell, size = 84) {
   const open = `<svg class="matrix-cell" viewBox="0 0 84 84">`;
   if (!cell) {
-    return `${open}<text x="42" y="54" text-anchor="middle" font-size="34" font-weight="700" fill="#b07400">?</text></svg>`;
+    return `${open}<text x="42" y="54" text-anchor="middle" font-size="34" font-weight="700" fill="#e0573a">?</text></svg>`;
   }
   const color = MATRIX_INK;
   if (cell.kind === "arrows") {
@@ -628,24 +628,24 @@ function renderMatrixCell(cell, size = 84) {
       return `<line x1="42" y1="42" x2="${x}" y2="${y}" stroke="${ink}" stroke-width="${width}" stroke-linecap="round"/>
         <path d="M${x} ${y}L${hx(1, 1)} ${hy(1, 1)}L${hx(1, -1)} ${hy(1, -1)}Z" fill="${ink}"/>`;
     };
-    return `${open}<circle cx="42" cy="42" r="32" fill="none" stroke="#d5dde6" stroke-width="1.5"/>
-      ${cell.pos.map((p, i) => (i === 0 ? hand(p, 28, 3.5, 10) : hand(p, 17, 3, 8, "#d1495b"))).join("")}
+    return `${open}<circle cx="42" cy="42" r="32" fill="none" stroke="#e3dccf" stroke-width="1.5"/>
+      ${cell.pos.map((p, i) => (i === 0 ? hand(p, 28, 3.5, 10) : hand(p, 17, 3, 8, "#e0573a"))).join("")}
       <circle cx="42" cy="42" r="3.5" fill="${color}"/></svg>`;
   }
   if (cell.kind === "dots") {
     const xy = (i) => [16 + FRAME_SPOTS[i][0] * 26, 16 + FRAME_SPOTS[i][1] * 26];
-    const guides = FRAME_SPOTS.map((_, i) => { const [x, y] = xy(i); return `<circle cx="${x}" cy="${y}" r="3" fill="#d5dde6"/>`; }).join("");
+    const guides = FRAME_SPOTS.map((_, i) => { const [x, y] = xy(i); return `<circle cx="${x}" cy="${y}" r="3" fill="#e3dccf"/>`; }).join("");
     const dots = cell.pos.map((p, i) => {
       const [x, y] = xy(p);
       return `<circle cx="${x}" cy="${y}" r="9" fill="${i === 0 ? color : "#fff"}" stroke="${color}" stroke-width="2.5"/>`;
     }).join("");
-    return `${open}<rect x="6" y="6" width="72" height="72" rx="6" fill="none" stroke="#d5dde6" stroke-width="1.5"/>${guides}${dots}</svg>`;
+    return `${open}<rect x="6" y="6" width="72" height="72" rx="6" fill="none" stroke="#e3dccf" stroke-width="1.5"/>${guides}${dots}</svg>`;
   }
   if (cell.kind === "lines") {
     const segs = LINE_SEGS.map(([x1, y1, x2, y2], i) => (cell.mask & (1 << i)
       ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="4" stroke-linecap="round"/>`
       : "")).join("");
-    return `${open}<rect x="14" y="14" width="56" height="56" fill="none" stroke="#e1e7ee" stroke-width="1.5" stroke-dasharray="3 3"/>${segs}</svg>`;
+    return `${open}<rect x="14" y="14" width="56" height="56" fill="none" stroke="#ece5d9" stroke-width="1.5" stroke-dasharray="3 3"/>${segs}</svg>`;
   }
 
   matrixPatternId += 1;

@@ -110,3 +110,32 @@ function saveHistory(entries) {
   store.history[store.activeId] = entries.slice(-HISTORY_LIMIT);
   writeStore(store);
 }
+
+function loadHistoryFor(profileId) {
+  const rows = readStore().history[profileId];
+  return Array.isArray(rows) ? rows : [];
+}
+
+// Signed-in accounts get their own profile, keyed by the account id.
+// History stays on this device; signing out only clears the active profile.
+function upsertAccountProfile({ uid, name, email }) {
+  const store = readStore();
+  const id = `acct-${uid}`;
+  let profile = store.profiles.find((item) => item.id === id);
+  if (!profile) {
+    profile = { id, account: true, name: "", email: "", createdAt: new Date().toISOString() };
+    store.profiles.push(profile);
+    store.history[id] = store.history[id] || [];
+  }
+  profile.name = String(name || "").trim() || (email ? email.split("@")[0] : "מתרגלת");
+  profile.email = email || "";
+  store.activeId = id;
+  writeStore(store);
+  return profile;
+}
+
+function clearActiveProfile() {
+  const store = readStore();
+  store.activeId = null;
+  writeStore(store);
+}
