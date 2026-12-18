@@ -1,26 +1,53 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F7F3EC" />
   <title>תרגול קוגניטיבי</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231c1b19'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23f7f3ec'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=23" />
+  <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Heebo:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Gveret+Levin&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=28" />
 </head>
 <body>
   <header class="top">
-    <button type="button" class="brand" id="home-btn"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>תרגול קוגניטיבי</button>
+    <button type="button" class="brand" id="home-btn">
+      <span class="brand-mark" aria-hidden="true">ת</span>
+      <span class="brand-name">תרגול קוגניטיבי</span>
+    </button>
+
+    <nav class="nav" id="nav" aria-label="ניווט ראשי" hidden>
+      <button type="button" class="nav-btn" data-nav="home">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>
+        <span>בית</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="exam">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/></svg>
+        <span>מבחן</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="progress">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 15l4-4 3 3 5-6"/></svg>
+        <span>גרפים</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="profiles">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg>
+        <span>פרופיל</span>
+      </button>
+    </nav>
+
     <div class="top-side" id="top-side"></div>
   </header>
   <div class="time-track" id="time-track" hidden>
     <div class="time-fill" id="time-fill"></div>
   </div>
   <main id="app"></main>
-  <script src="store.js?v=23"></script>
-  <script src="questions.js?v=23"></script>
-  <script src="extra-sections.js?v=23"></script>
-  <script src="app.js?v=23"></script>
+  <script src="firebase-config.js?v=28"></script>
+  <script src="store.js?v=28"></script>
+  <script src="questions.js?v=28"></script>
+  <script src="extra-sections.js?v=28"></script>
+  <script src="app.js?v=28"></script>
+  <script type="module" src="auth.js?v=28"></script>
 </body>
 </html>

@@ -45,9 +45,9 @@ const SECTIONS = [
   },
 ];
 
-const B = "#255f8f";
+const B = "#1c1b19";
 const W = "#ffffff";
-const O = "#c45c26";
+const O = "#e0573a";
 
 const QUESTIONS = {
   syntax: [
