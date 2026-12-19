@@ -1080,7 +1080,7 @@ function finishDemoExam() {
   const weakest = exam.results.slice().sort((a, b) => a.percent - b.percent)[0];
   const weakTitle = SECTIONS.find((section) => section.id === weakest?.sectionId)?.title;
   const text = percent >= PASS_PERCENT
-    ? `אחלה פתיחה! זו הייתה רק טעימה: ${signedIn ? "בתרגול המלא" : "עם חשבון"} מחכים לך כל הנושאים שבאתר, וגם גרפים שמראים איך את מתקדמת.`
+    ? `אחלה פתיחה! זו הייתה רק טעימה. ${signedIn ? "בתרגול המלא" : "עם חשבון"} מחכים לך כל הנושאים שבאתר, וגם גרפים אישיים.`
     : `טעימה ראשונה מוצלחת. ${weakTitle ? `הייתי מתחילה דווקא מ„${weakTitle}”.` : ""} ${signedIn ? "בתרגול המלא" : "עם חשבון"} מחכים לך כל הנושאים שבאתר, וכל סבב נשמר.`;
 
   app.innerHTML = `
