@@ -196,7 +196,7 @@ function authRouter(db) {
     limit(`forgot-ip:${req.ip}`, 10, 60);
     if (EMAIL_RE.test(email) && allow(`forgot-email:${email}`, 3, 60 * 60 * 1000)) {
       const user = await users.findOne({ email });
-      if (user) {
+      if (user && !user.blocked) {
         const token = await issueToken(db, user._id, "reset", RESET_HOURS);
         await sendReset(user.email, `${appUrl(req)}/reset?token=${token}`);
       }

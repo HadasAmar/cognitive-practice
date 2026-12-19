@@ -199,6 +199,18 @@ kbd {
 
 .profile-chip:hover { border-color: var(--ink); }
 
+/* The way into the admin area, for an admin account only. */
+.admin-chip {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: #a3341b;
+  font-weight: 600;
+  text-decoration: none;
+}
+.admin-chip:hover { text-decoration: underline; text-underline-offset: 3px; }
+.admin-link { text-decoration: none; }
+
 .chip-avatar {
   display: grid;
   place-items: center;

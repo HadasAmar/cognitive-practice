@@ -196,7 +196,7 @@ function adminRouter(db) {
         { $match: { at: { $gte: since(CHART_DAYS + 1) }, kind: { $in: ROUND_KINDS } } },
         {
           $group: {
-            _id: { $dateToString: { date: { $toDate: "$at" }, format: "%Y-%m-%d", timezone: TIME_ZONE } },
+            _id: { $dateToString: { date: { $convert: { input: "$at", to: "date", onError: null, onNull: null } }, format: "%Y-%m-%d", timezone: TIME_ZONE } },
             rounds: { $sum: 1 },
             users: { $addToSet: "$userId" },
           },

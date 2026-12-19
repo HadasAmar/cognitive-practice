@@ -233,8 +233,13 @@ function showMe() {
   else showProfiles();
 }
 
+// Only for an admin account. The server decides who may really open /admin.
+function adminLinkHtml(className) {
+  return account.user?.admin ? `<a class="${className}" href="/admin">ניהול</a>` : "";
+}
+
 function setProfileTop() {
-  setTopSide(profileChip());
+  setTopSide(`${profileChip()}${adminLinkHtml("admin-chip")}`);
   document.getElementById("profile-chip")?.addEventListener("click", () => {
     if (confirmLeave()) showMe();
   });
@@ -437,6 +442,7 @@ const AUTH_ERRORS = {
   network: "נראה שאין חיבור לאינטרנט. בדקי את הרשת ונסי שוב.",
   invalid_token: "הקישור הזה כבר לא בתוקף. אפשר לבקש קישור חדש — זה לוקח רגע.",
   google_not_configured: "הכניסה עם Google עוד לא זמינה. בינתיים אפשר להירשם עם מייל.",
+  blocked: "החשבון הזה חסום כרגע. אם נראה לך שזו טעות, כתבי לנו דרך „צור קשר”.",
   google_failed: "הכניסה עם Google לא הצליחה הפעם. נסי שוב בעוד רגע.",
   not_signed_in: "יצאת מהחשבון. התחברי שוב, ונמשיך מאיפה שעצרנו.",
 };
@@ -870,6 +876,7 @@ function showAccount() {
     </dl>
 
     <div class="actions">
+      ${adminLinkHtml("primary admin-link")}
       <button type="button" class="ghost" id="signout-btn">התנתקות</button>
     </div>
   `;
