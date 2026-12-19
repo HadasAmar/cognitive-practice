@@ -23,6 +23,9 @@ async function connect() {
     db.collection("tokens").createIndex({ userId: 1, type: 1 }),
     db.collection("attempts").createIndex({ userId: 1, id: 1 }, { unique: true }),
     db.collection("attempts").createIndex({ userId: 1, at: -1 }),
+    // For the admin area.
+    db.collection("attempts").createIndex({ at: -1 }),
+    db.collection("messages").createIndex({ createdAt: -1 }),
   ]);
 
   return { client, db };

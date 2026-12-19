@@ -1644,14 +1644,14 @@ main:focus { outline: none; }
 
 .stamp {
   position: absolute;
-  top: 70px;
-  left: 14px;
+  top: 22px;
+  left: 4px;
   padding: 2px 14px 4px;
   border: 3px solid var(--accent);
   border-radius: 10px;
   color: var(--accent);
   font-family: var(--f-head);
-  font-size: 1.9rem;
+  font-size: 1.6rem;
   transform: rotate(-10deg);
   opacity: 0.9;
   mix-blend-mode: multiply;
@@ -1661,13 +1661,14 @@ main:focus { outline: none; }
 .hand-note {
   position: absolute;
   bottom: 118px;
-  left: -14px;
+  left: 50%; /* between the word and the score, covering neither */
   padding: 2px 10px;
   background: var(--paper);
   color: var(--accent);
   font-family: var(--f-hand);
   font-size: 1.4rem;
-  transform: rotate(-4deg);
+  white-space: nowrap;
+  transform: translateX(-50%) rotate(-4deg);
 }
 
 .qmap-card {

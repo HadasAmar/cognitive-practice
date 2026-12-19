@@ -1,7 +1,7 @@
 // The site's server: serves the pages and the /api for accounts, history and the contact form (MongoDB).
 //   npm start     → builds the public site (tools/build.js → dist/: one minified, obfuscated script) and serves it
 //   npm run dev   → DEV=1: serves the source files as they are, for development and tests
-// Settings come from .env. Never served: .env, server/, tools/, node_modules/ — and, outside DEV, the source scripts.
+// Settings come from .env. Never served: .env, server/, tools/, node_modules/ (and admin/ only to an admin) — and, outside DEV, the source scripts.
 const fs = require("fs");
 const path = require("path");
 const express = require("express");
@@ -9,6 +9,7 @@ const { connect } = require("./db");
 const { authRouter, loadSession, requireVerifiedUser, AuthError, GOOGLE_CLIENT_ID } = require("./auth");
 const { historyRouter } = require("./history");
 const { contactRouter } = require("./contact");
+const { adminRouter, adminPages } = require("./admin");
 const { mailConfigured } = require("./mail");
 const { PAGES, renderPage, footerHtml } = require("./pages");
 
@@ -87,8 +88,12 @@ async function main() {
   api.use("/auth", authRouter(db));
   api.use("/history", requireVerifiedUser, historyRouter(db));
   api.use("/contact", contactRouter(db));
+  api.use("/admin", adminRouter(db));
   api.use((_req, res) => res.status(404).json({ error: "not_found" }));
   app.use("/api", api);
+
+  // The admin area: the page is sent only to a signed-in admin (server/admin.js).
+  app.use("/admin", loadSession(db), adminPages());
 
   app.use("/assets", express.static(path.join(ROOT, "assets"), { dotfiles: "deny", index: false }));
   app.get("/index.html", (_req, res) => res.redirect(301, "/"));

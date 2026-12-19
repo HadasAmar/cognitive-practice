@@ -35,6 +35,7 @@ function publicUser(user) {
     email: user.email,
     verified: Boolean(user.emailVerified),
     provider: user.googleSub && !user.passwordHash ? "google" : "password",
+    ...(user.role === "admin" ? { admin: true } : {}),
   };
 }
 
@@ -76,7 +77,8 @@ function loadSession(db) {
       const session = await db.collection("sessions").findOne({ _id: hashToken(token), expiresAt: { $gt: new Date() } });
       if (session) {
         req.sessionId = session._id;
-        req.user = await db.collection("users").findOne({ _id: session.userId });
+        // A blocked account is signed out everywhere.
+        req.user = await db.collection("users").findOne({ _id: session.userId, blocked: { $ne: true } });
       }
     }
     next();
@@ -91,6 +93,10 @@ function requireVerifiedUser(req, res, next) {
 
 function limit(key, max, minutes) {
   if (!allow(key, max, minutes * 60 * 1000)) throw new AuthError("too_many_requests", 429);
+}
+
+function rejectBlocked(user) {
+  if (user?.blocked) throw new AuthError("blocked", 403);
 }
 
 async function issueToken(db, userId, type, ttlHours) {
@@ -156,6 +162,7 @@ function authRouter(db) {
     const user = await users.findOne({ email });
     const ok = await verifyPassword(String(req.body.password || ""), user?.passwordHash);
     if (!user || !ok) throw new AuthError("bad_credentials", 401);
+    rejectBlocked(user);
     await startSession(db, req, res, user._id);
     res.json({ user: publicUser(user) });
   });
@@ -203,6 +210,7 @@ function authRouter(db) {
     if (password.length < 8 || password.length > 200) throw new AuthError("weak_password");
     const token = await takeToken(db, req.body.token, "reset");
     if (!token) throw new AuthError("invalid_token");
+    rejectBlocked(await users.findOne({ _id: token.userId }));
     // Opening the link proves the address, so it also counts as verified.
     await users.updateOne(
       { _id: token.userId },
@@ -227,6 +235,7 @@ function authRouter(db) {
 
     const email = cleanEmail(payload.email);
     let user = await users.findOne({ $or: [{ googleSub: payload.sub }, { email }] });
+    rejectBlocked(user);
     if (user) {
       // Google vouches for this address, so an existing email account is linked to it.
       await users.updateOne({ _id: user._id }, { $set: { googleSub: payload.sub, emailVerified: true } });
@@ -249,4 +258,14 @@ function authRouter(db) {
   return router;
 }
 
-module.exports = { authRouter, loadSession, requireVerifiedUser, AuthError, GOOGLE_CLIENT_ID };
+module.exports = {
+  authRouter,
+  loadSession,
+  requireVerifiedUser,
+  issueToken,
+  sendVerifyEmail,
+  appUrl,
+  AuthError,
+  GOOGLE_CLIENT_ID,
+  RESET_HOURS,
+};
