@@ -23,11 +23,11 @@ function contactRouter(db) {
       const email = text(body.email).toLowerCase();
       const message = text(body.message);
       if (email && (!EMAIL_RE.test(email) || email.length > 254)) {
-        return res.status(400).json({ error: "invalid_email", field: "email", message: "נראה שכתובת המייל לא תקינה — שווה לבדוק שאין שגיאת הקלדה." });
+        return res.status(400).json({ error: "invalid_email", field: "email", message: "נראה שכתובת המייל לא תקינה - שווה לבדוק שאין שגיאת הקלדה." });
       }
       if (message.length < 2) return res.status(400).json({ error: "empty", field: "message", message: "שכחת לכתוב את תוכן הפנייה. מה רצית לספר לנו?" });
       if (message.length > MAX_MESSAGE) {
-        return res.status(400).json({ error: "too_long", field: "message", message: `הפנייה ארוכה מדי — עד ${MAX_MESSAGE} תווים.` });
+        return res.status(400).json({ error: "too_long", field: "message", message: `הפנייה ארוכה מדי - עד ${MAX_MESSAGE} תווים.` });
       }
       await messages.insertOne({ name, email, message, userId: req.user?._id || null, createdAt: new Date() });
       sendContactNotice({ name, email, message }).catch((error) => console.error("contact mail failed:", error.message));

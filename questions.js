@@ -17,7 +17,7 @@ const SECTIONS = [
     id: "shapes",
     title: "סדרות של צורות",
     blurb: "מזהים את הצורה הבאה לפי כמה חוקים שפועלים במקביל.",
-    instruction: "עקבי במקביל אחרי כמה תכונות: סוג הצורה, סיבוב, מילוי, גודל ומספר הנקודות בפנים — המסיחים דומים מאוד זה לזה.",
+    instruction: "עקבי במקביל אחרי כמה תכונות: סוג הצורה, סיבוב, מילוי, גודל ומספר הנקודות בפנים - המסיחים דומים מאוד זה לזה.",
   },
   {
     id: "diagram",
@@ -35,13 +35,13 @@ const SECTIONS = [
     id: "pairs",
     title: "זיהוי צמדים",
     blurb: "שתי מחרוזות ארוכות: זהות לגמרי או שיש הבדל?",
-    instruction: "השווי בין שתי המחרוזות לכל אורכן — גם הבדל של תו אחד קטן הופך אותן לשונות.",
+    instruction: "השווי בין שתי המחרוזות לכל אורכן - גם הבדל של תו אחד קטן הופך אותן לשונות.",
   },
   {
     id: "boxes",
     title: "תיבות",
     blurb: "מבנה תלת־ממדי. בכמה תיבות התיבה האדומה נוגעת?",
-    instruction: "ספרי רק תיבות שחופפות פאה שלמה עם התיבה האדומה — מעל, מתחת, מימין, משמאל ומאחור. נגיעה בצלע או בפינה לא נחשבת. תיבה מאחור נספרת כשהגג שלה צמוד לגג האדום באותו גובה. אין הפתעות מוסתרות — רק מה שרואים.",
+    instruction: "ספרי רק תיבות שחופפות פאה שלמה עם התיבה האדומה - מעל, מתחת, מימין, משמאל ומאחור. נגיעה בצלע או בפינה לא נחשבת. תיבה מאחור נספרת כשהגג שלה צמוד לגג האדום באותו גובה. אין הפתעות מוסתרות - רק מה שרואים.",
   },
 ];
 
@@ -60,7 +60,7 @@ const QUESTIONS = {
     },
     {
       list: ["תשרי", "חשוון", "כסלו", "טבת", "שבט", "אדר"],
-      prompt: "מהי האות השלישית משמאל של החודש השני, ואם אין כזו — האות האחרונה של החודש האחרון?",
+      prompt: "מהי האות השלישית משמאל של החודש השני, ואם אין כזו - האות האחרונה של החודש האחרון?",
       choices: ["ח", "ו", "ן", "ר"],
       answer: "ו",
       explain: "כשסופרים ב„חשוון” משמאל: ן, ו, ו. האות השלישית משמאל היא ו.",
@@ -84,21 +84,21 @@ const QUESTIONS = {
       prompt: "חברו את מספר האותיות של החודש השלישי ושל החודש החמישי. מהי ספרת האחדות של הסכום?",
       choices: ["5", "6", "7", "2"],
       answer: "7",
-      explain: "בסיוון יש 5 אותיות ובאב 2 — יחד זה 7.",
+      explain: "בסיוון יש 5 אותיות ובאב 2 - יחד זה 7.",
     },
     {
       list: ["בוקר", "צהריים", "ערב", "לילה", "חצות"],
       prompt: "קחו את המילה שאחרי המילה עם הכי מעט אותיות. מהי האות השלישית מימין שלה?",
       choices: ["ל", "י", "ר", "ה"],
       answer: "ל",
-      explain: "המילה הכי קצרה היא „ערב”, ומיד אחריה מגיעה „לילה”. מימין: ל, י, ל — האות השלישית היא ל.",
+      explain: "המילה הכי קצרה היא „ערב”, ומיד אחריה מגיעה „לילה”. מימין: ל, י, ל - האות השלישית היא ל.",
     },
     {
       list: ["דלת", "חלון", "קיר", "גג", "מרפסת", "מסדרון"],
       prompt: "אם מספר האותיות במילה האחרונה זוגי, כתבו את האות הראשונה מימין של המילה שלפני האחרונה. אחרת, כתבו את האות האחרונה של המילה השלישית.",
       choices: ["מ", "ר", "ק", "ן"],
       answer: "מ",
-      explain: "ב„מסדרון” יש 6 אותיות (מספר זוגי), אז בודקים את המילה שלפני האחרונה — „מרפסת”. האות הראשונה שלה מימין היא מ.",
+      explain: "ב„מסדרון” יש 6 אותיות (מספר זוגי), אז בודקים את המילה שלפני האחרונה - „מרפסת”. האות הראשונה שלה מימין היא מ.",
     },
     {
       list: ["שני", "שלישי", "רביעי", "חמישי", "שישי"],
@@ -133,7 +133,7 @@ const QUESTIONS = {
       prompt: "מצאו את המילה הארוכה ביותר. אם מספר האותיות שלה אי־זוגי, כתבו את האות האמצעית שלה. אחרת את האות האחרונה שלה.",
       choices: ["ב", "ט", "י", "ח"],
       answer: "ט",
-      explain: "„אבטיח” היא הארוכה ביותר (5 אותיות — אי־זוגי), והאות האמצעית שלה היא ט.",
+      explain: "„אבטיח” היא הארוכה ביותר (5 אותיות - אי־זוגי), והאות האמצעית שלה היא ט.",
     },
     {
       list: ["כלב", "חתול", "ארנב", "סוס", "פרה", "כבשה"],
@@ -420,7 +420,7 @@ const QUESTIONS = {
         { kind: "square", fill: B, rotate: 90, size: 42, dots: 1 },
       ],
       answer: 0,
-      explain: "הצורות באות בזוגות: גדולה עם 2 נקודות, ואחריה קטנה עם נקודה אחת באותה זווית — ובין זוג לזוג הזווית גדלה ב־45°. הבאה קטנה ב־90° עם נקודה אחת.",
+      explain: "הצורות באות בזוגות: גדולה עם 2 נקודות, ואחריה קטנה עם נקודה אחת באותה זווית - ובין זוג לזוג הזווית גדלה ב־45°. הבאה קטנה ב־90° עם נקודה אחת.",
     },
   ],
 
@@ -609,7 +609,7 @@ const QUESTIONS = {
       prompt: [{ text: "RSTU" }, { token: "square" }, { token: "circle" }, { text: "?" }],
       choices: ["UTSR", "TSR", "SRUT", "אף תשובה לא נכונה"],
       answer: "TSR",
-      explain: "ריבוע הופך את המילה ל־UTSR, ועיגול מוריד את האות הראשונה — נשאר TSR.",
+      explain: "ריבוע הופך את המילה ל־UTSR, ועיגול מוריד את האות הראשונה - נשאר TSR.",
     },
     {
       diagram: "branch",
@@ -713,7 +713,7 @@ function expandQuestionBanks() {
     return out;
   }
   const pairKinds = [
-    { make: (len, seed) => randFrom(letters, len, seed), pool: letters, same: "זהה לגמרי — כל התווים במקום.", diff: "יש כאן הבדל בתו אחד." },
+    { make: (len, seed) => randFrom(letters, len, seed), pool: letters, same: "זהה לגמרי - כל התווים במקום.", diff: "יש כאן הבדל בתו אחד." },
     { make: (len, seed) => alternatingMixed(len, seed, seed % 2 === 0), pool: mixed, same: "האותיות והמספרים זהים לכל האורך.", diff: "יש כאן הבדל באות או בספרה אחת." },
     { make: (len, seed) => randFrom(mixed, len, seed), pool: mixed, same: "המחרוזות זהות לגמרי.", diff: "יש כאן הבדל בתו אחד." },
     { make: (len, seed) => hebrewMixed(len, seed), pool: hebrew + digits, same: "האותיות והספרות זהות לגמרי.", diff: "יש כאן הבדל בתו אחד." },
@@ -747,7 +747,7 @@ function expandQuestionBanks() {
   const extraNumbers = [
     { seq: [2, 4, 8, 16, 32], choices: ["48", "64", "60", "96"], answer: "64", explain: "פשוט מכפילים ב־2 בכל צעד." },
     { seq: [10, 20, 18, 36, 34], choices: ["68", "66", "70", "64"], answer: "68", explain: "שני צעדים שחוזרים על עצמם: מכפילים ב־2, ואז מורידים 2." },
-    { seq: [1, 1, 2, 3, 5, 8], choices: ["11", "12", "13", "14"], answer: "13", explain: "סדרת פיבונאצ׳י — כל מספר הוא הסכום של שני המספרים שלפניו." },
+    { seq: [1, 1, 2, 3, 5, 8], choices: ["11", "12", "13", "14"], answer: "13", explain: "סדרת פיבונאצ׳י - כל מספר הוא הסכום של שני המספרים שלפניו." },
     { seq: [90, 80, 71, 63, 56], choices: ["50", "49", "48", "51"], answer: "50", explain: "מורידים בכל פעם 1 פחות: פחות 10, 9, 8, 7, ובסוף 6." },
     { seq: [3, 9, 27, 81], choices: ["162", "243", "324", "108"], answer: "243", explain: "פשוט מכפילים ב־3 בכל צעד." },
     { seq: [4, 5, 9, 14, 23], choices: ["37", "36", "38", "35"], answer: "37", explain: "כל מספר הוא הסכום של שני המספרים שלפניו." },
@@ -810,7 +810,7 @@ function expandQuestionBanks() {
     },
     {
       list: ["אחד", "שתיים", "שלוש", "ארבע", "חמש"],
-      prompt: "אם במילה הראשונה מספר זוגי של אותיות, כתבו את האות האחרונה של המילה הרביעית. אחרת — האות הראשונה מימין של השנייה.",
+      prompt: "אם במילה הראשונה מספר זוגי של אותיות, כתבו את האות האחרונה של המילה הרביעית. אחרת - האות הראשונה מימין של השנייה.",
       choices: ["ע", "ב", "ש", "ת"],
       answer: "ש",
       explain: "ב„אחד” יש 3 אותיות (אי־זוגי), אז לוקחים את האות הראשונה מימין של „שתיים”: ש.",
@@ -820,7 +820,7 @@ function expandQuestionBanks() {
       prompt: "מהי האות השלישית מימין של המילה הארוכה ביותר?",
       choices: ["ח", "ל", "ו", "ן"],
       answer: "ו",
-      explain: "המילים הארוכות ברשימה הן בנות 4 אותיות (חלון, רצפה, תקרה). אם לוקחים את הראשונה מביניהן — „חלון” — האות השלישית מימין היא ו.",
+      explain: "המילים הארוכות ברשימה הן בנות 4 אותיות (חלון, רצפה, תקרה). אם לוקחים את הראשונה מביניהן - „חלון” - האות השלישית מימין היא ו.",
     },
   ];
   // Fix the messy syntax question - rewrite cleanly
@@ -829,7 +829,7 @@ function expandQuestionBanks() {
     prompt: "מהי האות השנייה מימין של המילה 'תקרה'?",
     choices: ["ת", "ק", "ר", "ה"],
     answer: "ק",
-    explain: "„תקרה” מימין: ת, ק, ר, ה — האות השנייה מימין היא ק.",
+    explain: "„תקרה” מימין: ת, ק, ר, ה - האות השנייה מימין היא ק.",
   };
   QUESTIONS.syntax.push(...extraSyntax);
 
@@ -892,7 +892,7 @@ function expandQuestionBanks() {
       const answer = odd ? longest[(longest.length - 1) / 2] : longest[longest.length - 2];
       QUESTIONS.syntax.push({
         list,
-        prompt: "מהי האות האמצעית של המילה הארוכה ביותר? אם אין אמצע מדויק — האות שלפני האחרונה.",
+        prompt: "מהי האות האמצעית של המילה הארוכה ביותר? אם אין אמצע מדויק - האות שלפני האחרונה.",
         choices: letterChoices(answer, [longest[0], longest.slice(-1), longest[1]], i + 3),
         answer,
         explain: odd
@@ -981,7 +981,7 @@ function expandQuestionBanks() {
     });
   }
 
-  // boxes expansions — solid stacks only (every upper cube sits on one below)
+  // boxes expansions - solid stacks only (every upper cube sits on one below)
   function uniqCubes(list) {
     const seen = new Set();
     const out = [];
@@ -1178,7 +1178,7 @@ function expandQuestionBanks() {
     tryAddBox(filtered, [mx, my, markZ]);
   }
 
-  // diagram expansions — answers follow the legend of each diagram type
+  // diagram expansions - answers follow the legend of each diagram type
   function uniqChoices(correct, extras) {
     const list = [correct];
     extras.forEach((item) => {
@@ -1297,7 +1297,7 @@ function isFairBoxesQuestion(question) {
   if (has(1, 0, 0) && has(0, 1, 0) && has(0, 0, 1)) return false;
 
   // Neighbors behind the view (-x / -y) count only when their roof is visible and flush with
-  // the red roof — then it is clear they are on the same row. With a box above the red
+  // the red roof - then it is clear they are on the same row. With a box above the red
   // that roof-to-roof contact disappears, so behind neighbors are not allowed.
   const behind = has(-1, 0, 0) || has(0, -1, 0);
   if (behind && has(0, 0, 1)) return false;
@@ -1408,7 +1408,7 @@ function drawSessionQuestions(sectionId, level, mode = "practice") {
     seen.add(finger);
     picked.push(question);
   });
-  // Never pad with repeats — better a slightly shorter stage than duplicates.
+  // Never pad with repeats - better a slightly shorter stage than duplicates.
   const exampleCount = Math.min(draw.examples, picked.length);
   return {
     examples: picked.slice(0, exampleCount),

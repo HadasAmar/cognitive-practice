@@ -1,12 +1,12 @@
 // Generated sections: cube nets (mental folding), shape matrices and number grids.
-// Both banks are deterministic, and every answer is computed — never hand-written.
+// Both banks are deterministic, and every answer is computed - never hand-written.
 
 SECTIONS.push(
   {
     id: "cubes",
     title: "פריסות קובייה",
     blurb: "מקפלים את הפריסה בראש ומגלים איזו קובייה אפשר לקבל.",
-    instruction: "דמייני שאת מקפלת את הפריסה לקובייה כשהציורים פונים החוצה. בכל אפשרות רואים שלוש פאות, אבל רק אחת באמת אפשרית — שימי לב לפאות נגדיות, לסדר סביב הפינה ולכיוון הסימנים.",
+    instruction: "דמייני שאת מקפלת את הפריסה לקובייה כשהציורים פונים החוצה. בכל אפשרות רואים שלוש פאות, אבל רק אחת באמת אפשרית - שימי לב לפאות נגדיות, לסדר סביב הפינה ולכיוון הסימנים.",
     seconds: 160,
   },
   {
@@ -20,7 +20,7 @@ SECTIONS.push(
     id: "grid",
     title: "לוח מספרים",
     blurb: "לוח של מספרים מעורבבים. איזה מספר נעלם?",
-    instruction: "כל המספרים בטווח שכתוב למעלה נמצאים בלוח בערבוביה — חוץ מאחד. נסי לתפוס אותו כמה שיותר מהר.",
+    instruction: "כל המספרים בטווח שכתוב למעלה נמצאים בלוח בערבוביה - חוץ מאחד. נסי לתפוס אותו כמה שיותר מהר.",
     seconds: 140,
   },
 );
@@ -37,7 +37,7 @@ SECTIONS.push(
     id: "speed-numbers",
     title: "זריזות ודיוק במספרים",
     blurb: "שני מספרים ארוכים זה מול זה. זהים לגמרי, או שיש הבדל?",
-    instruction: "השווי בין שני המספרים, ספרה אחרי ספרה — גם הבדל של ספרה אחת הופך אותם לשונים. יש לך שתי דקות לכל הסבב.",
+    instruction: "השווי בין שני המספרים, ספרה אחרי ספרה - גם הבדל של ספרה אחת הופך אותם לשונים. יש לך שתי דקות לכל הסבב.",
     seconds: 120,
     fixedTime: true,
     session: {
@@ -761,7 +761,7 @@ function buildGridQuestion(rand, level) {
     choices,
     answer: String(missing),
     key: `grid:${lo}:${numbers.join(",")}`,
-    explain: `כל המספרים מ־${lo} עד ${hi} מופיעים בלוח — חוץ מ־${missing}.`,
+    explain: `כל המספרים מ־${lo} עד ${hi} מופיעים בלוח - חוץ מ־${missing}.`,
   };
 }
 
@@ -968,7 +968,7 @@ function buildDiagramQuestions(rand, level) {
       choices: shuffle(listed).concat(FLOW_NONE),
       answer: hide ? FLOW_NONE : input,
       key: `diagram:${dkey}:b`,
-      explain: `לפי התרשים: ${legend(seq)}. ${trail(seq, input)}${hide ? ` — אבל המחרוזת ${input} בכלל לא מופיעה באפשרויות` : ""}.`,
+      explain: `לפי התרשים: ${legend(seq)}. ${trail(seq, input)}${hide ? ` - אבל המחרוזת ${input} בכלל לא מופיעה באפשרויות` : ""}.`,
     });
     break;
   }
@@ -995,7 +995,7 @@ function buildDiagramQuestions(rand, level) {
       choices: shuffle(listed).concat(FLOW_NONE),
       answer: hide ? FLOW_NONE : flowSeqChoice(seq),
       key: `diagram:${dkey}:s`,
-      explain: `לפי התרשים: ${legend(seq)}. ${trail(seq, word)} — כלומר ${names}${hide ? ", שלא מופיע באפשרויות" : ""}.`,
+      explain: `לפי התרשים: ${legend(seq)}. ${trail(seq, word)} - כלומר ${names}${hide ? ", שלא מופיע באפשרויות" : ""}.`,
     });
     break;
   }
@@ -1200,9 +1200,9 @@ function buildDiagramQuestions(rand, level) {
     // Opposite differences (2 and -2) would read as equal, so such a question is dropped.
     if (left !== 0 && left === -right) return null;
 
-    const prompt = `אם ההפרש בין מספר האותיות של המילה ${ORD[b]} מימין לבין המילה ${ORD[a]} מימין שווה להפרש בין המילה ${ORD[d]} מימין לבין המילה ${ORD[c]} מימין — בחרי באפשרות שבה המילה «${trueWord}» מופיעה ${place(truePlace)}. אחרת, בחרי באפשרות שבה «${falseWord}» מופיעה ${place(falsePlace)}.`;
+    const prompt = `אם ההפרש בין מספר האותיות של המילה ${ORD[b]} מימין לבין המילה ${ORD[a]} מימין שווה להפרש בין המילה ${ORD[d]} מימין לבין המילה ${ORD[c]} מימין - בחרי באפשרות שבה המילה «${trueWord}» מופיעה ${place(truePlace)}. אחרת, בחרי באפשרות שבה «${falseWord}» מופיעה ${place(falsePlace)}.`;
     const listed = words.map((word, index) => `${word} (${len[index]})`).join(" · ");
-    const explain = `מימין לשמאל: ${listed}. ${len[b - 1]} פחות ${len[a - 1]} = ${left}, ו־${len[d - 1]} פחות ${len[c - 1]} = ${right}. ${yes ? "ההפרשים שווים" : "ההפרשים לא שווים"}, אז מחפשים את «${targetWord}» במשבצת ${targetCol + 1} מימין — היא נמצאת בשורה ${ROWS[answerRow]}.`;
+    const explain = `מימין לשמאל: ${listed}. ${len[b - 1]} פחות ${len[a - 1]} = ${left}, ו־${len[d - 1]} פחות ${len[c - 1]} = ${right}. ${yes ? "ההפרשים שווים" : "ההפרשים לא שווים"}, אז מחפשים את «${targetWord}» במשבצת ${targetCol + 1} מימין - היא נמצאת בשורה ${ROWS[answerRow]}.`;
     const key = `instructions:${level}:${words.join(",")}:${prompt}:${JSON.stringify(grid)}`;
     return {
       level,

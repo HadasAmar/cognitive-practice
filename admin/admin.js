@@ -18,18 +18,18 @@
   // Names, emails and messages are written by visitors: everything goes through here before it becomes HTML.
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
   const number = (value) => Number(value || 0).toLocaleString("he-IL");
-  const percent = (value) => (value === null || value === undefined ? "—" : `${value}%`);
+  const percent = (value) => (value === null || value === undefined ? "-" : `${value}%`);
   const clock = (seconds) => {
-    if (seconds === null || seconds === undefined) return "—";
+    if (seconds === null || seconds === undefined) return "-";
     const total = Math.round(seconds);
     return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
   };
   const count = (value, one, many) => (value === 1 ? one : `${number(value)} ${many}`);
 
   function dayLabel(value) {
-    if (!value) return "—";
+    if (!value) return "-";
     const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "—";
+    if (Number.isNaN(date.getTime())) return "-";
     const start = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
     const ago = Math.round((start(new Date()) - start(date)) / DAY_MS);
     if (ago === 0) return "היום";
@@ -39,7 +39,7 @@
   }
   const timeLabel = (value) => {
     const day = dayLabel(value);
-    return day === "—" ? day : `${day}, ${new Date(value).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}`;
+    return day === "-" ? day : `${day}, ${new Date(value).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}`;
   };
   // A calendar day from the server (YYYY-MM-DD), not a moment in time.
   const chartDay = (day, month) => new Date(`${day}T12:00:00Z`).toLocaleDateString("he-IL", { day: "numeric", month, timeZone: "UTC" });
@@ -334,7 +334,7 @@
             <tr>
               <td class="who"><a href="#/users/${esc(user.id)}">${esc(user.name || user.email)}</a><small><bdi>${esc(user.email)}</bdi></small></td>
               <td>${userTags(user)}</td>
-              <td data-label="גיל" class="mono">${user.age || "—"}</td>
+              <td data-label="גיל" class="mono">${user.age || "-"}</td>
               <td data-label="הצטרפה">${dayLabel(user.createdAt)}</td>
               <td data-label="תרגול אחרון">${dayLabel(user.lastRound)}</td>
               <td data-label="סבבים" class="mono">${number(user.rounds)}</td>

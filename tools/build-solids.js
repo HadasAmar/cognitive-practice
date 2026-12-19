@@ -538,7 +538,7 @@ function main() {
     built.push(shape);
     const tally = {};
     shape.faces.forEach((face) => { tally[face.length] = (tally[face.length] || 0) + 1; });
-    console.log(`${shape.id} [${shape.level}] faces ${shape.faces.length} ${JSON.stringify(tally)} — ${shape.about}`);
+    console.log(`${shape.id} [${shape.level}] faces ${shape.faces.length} ${JSON.stringify(tally)} - ${shape.about}`);
   }
   const easy = built.filter((shape) => shape.level === "easy");
   const hard = built.filter((shape) => shape.level === "hard");

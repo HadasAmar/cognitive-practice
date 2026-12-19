@@ -1,7 +1,7 @@
 // The site's server: serves the pages and the /api for accounts, history and the contact form (MongoDB).
 //   npm start     → builds the public site (tools/build.js → dist/: one minified, obfuscated script) and serves it
 //   npm run dev   → DEV=1: serves the source files as they are, for development and tests
-// Settings come from .env. Never served: .env, server/, tools/, node_modules/ (and admin/ only to an admin) — and, outside DEV, the source scripts.
+// Settings come from .env. Never served: .env, server/, tools/, node_modules/ (and admin/ only to an admin) - and, outside DEV, the source scripts.
 const fs = require("fs");
 const path = require("path");
 const express = require("express");

@@ -43,7 +43,7 @@ function sendVerification(to, name, link) {
   return send(
     to,
     "אימות כתובת המייל · TestTay",
-    `היי ${name}, נשאר רק ללחוץ ולאמת את המייל — ומתחילים לתרגל: ${link}\nהקישור בתוקף ל־24 שעות.`,
+    `היי ${name}, נשאר רק ללחוץ ולאמת את המייל - ומתחילים לתרגל: ${link}\nהקישור בתוקף ל־24 שעות.`,
     layout(`היי ${escapeHtml(name)},`, "נשאר רק לאמת את המייל, ואפשר להתחיל לתרגל. הקישור בתוקף ל־24 שעות.", link, "אימות המייל"),
   );
 }
@@ -53,7 +53,7 @@ function sendReset(to, link) {
     to,
     "איפוס סיסמה · TestTay",
     `הקישור לבחירת סיסמה חדשה מחכה לך כאן: ${link}\nהוא בתוקף לשעה אחת.`,
-    layout("איפוס סיסמה", "ביקשת להחליף סיסמה? הכול מוכן — רק ללחוץ ולבחור חדשה. הקישור בתוקף לשעה אחת.", link, "לבחירת סיסמה חדשה"),
+    layout("איפוס סיסמה", "ביקשת להחליף סיסמה? הכול מוכן - רק ללחוץ ולבחור חדשה. הקישור בתוקף לשעה אחת.", link, "לבחירת סיסמה חדשה"),
   );
 }
 
@@ -62,13 +62,13 @@ function sendReset(to, link) {
 async function sendContactNotice({ name, email, message }) {
   const to = process.env.CONTACT_TO || process.env.SMTP_USER;
   const subject = `פנייה חדשה מהאתר${name ? ` · ${name}` : ""}`;
-  const text = `שם: ${name || "—"}\nמייל: ${email || "—"}\n\n${message}`;
+  const text = `שם: ${name || "-"}\nמייל: ${email || "-"}\n\n${message}`;
   if (!transport || !to) {
     console.log(`\n[פנייה חדשה מ"צור קשר"]\n${text}\n`);
     return;
   }
   const html = `<!DOCTYPE html><html lang="he" dir="rtl"><body dir="rtl" style="font-family:Arial,Helvetica,sans-serif;color:#1c1b19;${RTL}">
-  <p dir="rtl" style="${RTL}"><b>שם:</b> ${escapeHtml(name || "—")}<br><b>מייל:</b> <span dir="ltr">${escapeHtml(email || "—")}</span></p>
+  <p dir="rtl" style="${RTL}"><b>שם:</b> ${escapeHtml(name || "-")}<br><b>מייל:</b> <span dir="ltr">${escapeHtml(email || "-")}</span></p>
   <p dir="rtl" style="white-space:pre-wrap;line-height:1.6;${RTL}">${escapeHtml(message)}</p></body></html>`;
   await transport.sendMail({ from: FROM, to, subject: subject.replace(/[\r\n]+/g, " "), text, html, ...(email ? { replyTo: email } : {}) });
 }

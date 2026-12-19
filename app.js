@@ -22,10 +22,10 @@ const NAV_FOR_MODE = {
 
 const TIPS = [
   "בסדרות מספרים: תבדקי קודם הפרשים, אחר כך מכפלות, ורק בסוף חפשי שתי סדרות שזורות.",
-  "בזיהוי צמדים: אל תסרקי את הכול בבת אחת — חלקי את המחרוזת למקטעים של 3–4 תווים.",
+  "בזיהוי צמדים: אל תסרקי את הכול בבת אחת - חלקי את המחרוזת למקטעים של 3–4 תווים.",
   "נתקעת על שאלה? תדלגי. תוכלי לחזור אליה בקלות דרך הנקודות למעלה.",
   "בתיבות: סופרים רק פאות שנוגעות במלואן. פינה או צלע משותפת לא נחשבות.",
-  "בתחביר: לפני שמתחילים לספור, שימי לב מאיזה צד סופרים — מימין או משמאל.",
+  "בתחביר: לפני שמתחילים לספור, שימי לב מאיזה צד סופרים - מימין או משמאל.",
   "ביחס בין כמויות: קודם מצאי את הסכום הישן ופי כמה הכמות השתנתה, ורק אז הכפילי את החלק ששאלו עליו.",
   "דקה של נשימה עמוקה לפני מבחן מלא תוסיף לך יותר מעוד סבב בלחץ.",
 ];
@@ -541,7 +541,7 @@ function resultMessage({ percent, prevBest, skipped, total }) {
   }
   if (percent >= PASS_PERCENT) return { pose: "cheer", text: "אחלה סבב! עוד אחד כזה, ואפשר לקחת הפסקה בראש שקט." };
   if (skipped > total / 3) {
-    return { pose: "think", text: "לא מעט שאלות נשארו ריקות. טיפ קטן להבא: לא מתעכבים על שאלה עקשנית — מדלגים וחוזרים בסוף." };
+    return { pose: "think", text: "לא מעט שאלות נשארו ריקות. טיפ קטן להבא: לא מתעכבים על שאלה עקשנית - מדלגים וחוזרים בסוף." };
   }
   return { pose: "think", text: "הכול בסדר, ככה לומדים. ההסברים מחכים לך מתחת לשאלות האדומות." };
 }
@@ -625,14 +625,14 @@ if (window.location.pathname !== "/" || window.location.search) window.history.r
 
 const AUTH_ERRORS = {
   email_taken: "כבר יש לך חשבון עם המייל הזה. אפשר להיכנס ישר, או לאפס סיסמה אם שכחת.",
-  invalid_email: "נראה שכתובת המייל לא תקינה — שווה לבדוק שאין שגיאת הקלדה.",
-  weak_password: "הסיסמה קצרה מדי — צריך לפחות 8 תווים.",
-  name_required: "כתבי כאן שם מלא — שם פרטי ושם משפחה.",
+  invalid_email: "נראה שכתובת המייל לא תקינה - שווה לבדוק שאין שגיאת הקלדה.",
+  weak_password: "הסיסמה קצרה מדי - צריך לפחות 8 תווים.",
+  name_required: "כתבי כאן שם מלא - שם פרטי ושם משפחה.",
   age_required: "כתבי כאן את הגיל שלך במספר, למשל 24.",
   bad_credentials: "המייל או הסיסמה לא מסתדרים. נסי שוב.",
   too_many_requests: "נרשמו יותר מדי ניסיונות ברצף. קחי כמה דקות ונסי שוב.",
   network: "נראה שאין חיבור לאינטרנט. בדקי את הרשת ונסי שוב.",
-  invalid_token: "הקישור הזה כבר לא בתוקף. אפשר לבקש חדש — זה עניין של שנייה.",
+  invalid_token: "הקישור הזה כבר לא בתוקף. אפשר לבקש חדש - זה עניין של שנייה.",
   google_not_configured: "הכניסה עם Google עוד לא זמינה כאן. בינתיים אפשר להיכנס או להירשם עם מייל.",
   blocked: "החשבון הזה חסום כרגע. אם נראה לך שזו טעות, כתבי לנו דרך „צור קשר”.",
   google_failed: "הכניסה עם Google לא הצליחה הפעם. נסי שוב בעוד רגע.",
@@ -830,7 +830,7 @@ function bindAuthCard() {
 
     if (view === "signup") {
       const name = String(data.name || "").trim().replace(/\s+/g, " ");
-      if (name.split(" ").length < 2 || name.length < 4) return showAuthError("כתבי כאן שם מלא — שם פרטי ושם משפחה.");
+      if (name.split(" ").length < 2 || name.length < 4) return showAuthError("כתבי כאן שם מלא - שם פרטי ושם משפחה.");
       const age = readAge(data.age);
       if (!age) return showAuthError(AUTH_ERRORS.age_required);
       if (!email) return showAuthError("חסרה כתובת מייל.");
@@ -1106,7 +1106,7 @@ function showAccount() {
         <h1>החשבון שלי</h1>
         <p class="muted">כל ההיסטוריה והגרפים נשמרים בחשבון שלך, כך שאפשר להמשיך בדיוק מאיפה שעצרת מכל מכשיר.</p>
       </div>
-      ${tai("cheer", rounds.length ? `כבר ${rounds.length} סבבים מאחורייך — קצב מעולה.` : "הכול מוכן, רק מחכה לסבב הראשון. נתחיל?", { size: "s" })}
+      ${tai("cheer", rounds.length ? `כבר ${rounds.length} סבבים מאחורייך - קצב מעולה.` : "הכול מוכן, רק מחכה לסבב הראשון. נתחיל?", { size: "s" })}
     </section>
 
     <div class="badges account-badges">
@@ -1132,7 +1132,7 @@ function showAccount() {
     <dl class="account-facts">
       <div><dt>סבבי תרגול</dt><dd class="mono">${rounds.length - exams.length}</dd></div>
       <div><dt>מבחנים מלאים</dt><dd class="mono">${exams.length}</dd></div>
-      <div><dt>תרגול אחרון</dt><dd>${rounds.length ? formatShortDate(rounds[rounds.length - 1].at) : "—"}</dd></div>
+      <div><dt>תרגול אחרון</dt><dd>${rounds.length ? formatShortDate(rounds[rounds.length - 1].at) : "-"}</dd></div>
       <div><dt>גיל</dt><dd>${account.user.age ? `<span class="mono">${account.user.age}</span> · ` : ""}<button type="button" class="link-btn" id="age-btn">${account.user.age ? "עדכון" : "הוספה"}</button></dd></div>
     </dl>
 
@@ -1477,7 +1477,7 @@ function categoryCard(section, index, history, suggestedId) {
         <span class="cat-progress ${done ? "done" : ""}">
           <span class="cat-progress-top">
             <span>${done ? `שיא · אחרון ${latest.percent}%` : "עוד לא תורגל"}</span>
-            <span class="mono">${done ? `${percent}%` : "—"}</span>
+            <span class="mono">${done ? `${percent}%` : "-"}</span>
           </span>
           <span class="meter" aria-hidden="true"><i style="width:${percent}%"></i></span>
         </span>
@@ -1534,9 +1534,9 @@ function showSectionLevels(sectionId) {
 
     <label class="check">
       <input type="checkbox" id="skip-examples" />
-      <span>${practicedBefore ? "כבר מכירה את הנושא — נדלג על הדוגמאות" : "אם את כבר מכירה את הנושא, אפשר לדלג ישר לשאלות"}</span>
+      <span>${practicedBefore ? "כבר מכירה את הנושא - נדלג על הדוגמאות" : "אם את כבר מכירה את הנושא, אפשר לדלג ישר לשאלות"}</span>
     </label>
-    ${section.hasManual ? `<p class="note">לפני הדוגמאות קוראים כאן מסמך חוקים קצר — והוא יישאר פתוח לידך לאורך כל הדרך.</p>` : ""}
+    ${section.hasManual ? `<p class="note">לפני הדוגמאות קוראים כאן מסמך חוקים קצר - והוא יישאר פתוח לידך לאורך כל הדרך.</p>` : ""}
     ${categoryGuideHtml(section)}
   `;
 
@@ -1818,7 +1818,7 @@ function showProgress() {
           <span>${best ? `אחרון ${latest.percent}% · ${attempts} סבבים` : "עוד לא תורגל"}</span>
         </span>
         <span class="meter" aria-hidden="true"><i style="width:${best ? best.percent : 0}%"></i></span>
-        <span class="mono cat-row-pct">${best ? `${best.percent}%` : "—"}</span>
+        <span class="mono cat-row-pct">${best ? `${best.percent}%` : "-"}</span>
       </button>
     `;
   }).join("");
@@ -2028,8 +2028,8 @@ function renderNabiyaManual() {
   return `
     <article class="manual">
       <header class="manual-head">
-        <h2>מפרט תפעול — מערכת השקייה</h2>
-        <p>תחנת מינון והשקיה אוטומטית לשתילים בחממה. לא צריך שום ידע מוקדם — כל הכללים מופיעים כאן.</p>
+        <h2>מפרט תפעול - מערכת השקייה</h2>
+        <p>תחנת מינון והשקיה אוטומטית לשתילים בחממה. לא צריך שום ידע מוקדם - כל הכללים מופיעים כאן.</p>
       </header>
 
       <figure class="manual-figure">
@@ -2040,7 +2040,7 @@ function renderNabiyaManual() {
       <section class="manual-block">
         <h3>1. חלקי המערכת</h3>
         <ul>
-          <li><strong>צינורות הזנה:</strong> שלושה — מים, דשן, מגן. אפשר לפתוח או לסגור כל אחד.</li>
+          <li><strong>צינורות הזנה:</strong> שלושה - מים, דשן, מגן. אפשר לפתוח או לסגור כל אחד.</li>
           <li><strong>מעבד מינון:</strong> מקבל מתכון של חמישה ערכים ומערבב לפיהם.</li>
           <li><strong>משטח שתילה:</strong> רשת של 4 שורות × 6 עמודות = <strong>24 תאים</strong>.</li>
           <li><strong>לוח חיווי:</strong> מראה מה קרה בריצה אחרי שכל הבדיקות הסתיימו.</li>
@@ -2066,7 +2066,7 @@ function renderNabiyaManual() {
           <li><strong>צינורות:</strong> אם רכיב נדרש גדול מ־0 והצינור שמזין אותו סגור → <em>תקיעה</em>.</li>
           <li><strong>מקום במשטח:</strong> אם השתיל דורש יותר תאים ממה שפנוי במשטח → <em>תקיעה</em>.</li>
         </ol>
-        <p>אם המתכון לא תקין, בכלל לא בודקים צינורות או מקום — מקבלים ישר שגיאה.</p>
+        <p>אם המתכון לא תקין, בכלל לא בודקים צינורות או מקום - מקבלים ישר שגיאה.</p>
         <p>בדיקת המקום סופרת רק <strong>כמה</strong> תאים פנויים. לא משנה איפה הם, או מה צורת השתיל.</p>
       </section>
 
@@ -2085,8 +2085,8 @@ function renderNabiyaManual() {
         <ul>
           <li>גודל שתיל = מספר התאים שהוא תופס (למשל <span dir="ltr">2×4 = 8</span> תאים).</li>
           <li>שינוי יחס הבלוקים (למשל מ־<span dir="ltr">2×4</span> ל־<span dir="ltr">4×2</span>) משנה רק את <strong>סידור</strong> התאים במשטח.</li>
-          <li>כל עוד מכפלת השורות והעמודות לא משתנה — <strong>מספר התאים לא משתנה</strong>.</li>
-          <li>יחס הבלוקים <strong>לא משפיע</strong> על ערכי המתכון שבמעבד — המתכון נקבע בנפרד.</li>
+          <li>כל עוד מכפלת השורות והעמודות לא משתנה - <strong>מספר התאים לא משתנה</strong>.</li>
+          <li>יחס הבלוקים <strong>לא משפיע</strong> על ערכי המתכון שבמעבד - המתכון נקבע בנפרד.</li>
         </ul>
       </section>
 
@@ -2350,7 +2350,7 @@ function renderTest() {
       <div class="q-meta">
         ${stageTrailHtml("questions")}
         ${dotsHtml()}
-        ${state.exam ? "" : `<p class="stage-note">עכשיו עם שעון. סמני תשובה — תמיד אפשר לחזור ולתקן עד ההגשה.</p>`}
+        ${state.exam ? "" : `<p class="stage-note">עכשיו עם שעון. סמני תשובה - תמיד אפשר לחזור ולתקן עד ההגשה.</p>`}
       </div>
       <div class="q-sheet">
         ${questionHeadHtml(section)}
@@ -2516,7 +2516,7 @@ function renderResults(selectedIndex) {
           ["שגויות", wrong],
           ["דילוגים", skipped],
           ["זמן", formatClock(result.seconds)],
-          ["שיא קודם", result.prevBest === null ? "—" : `${result.prevBest}%`],
+          ["שיא קודם", result.prevBest === null ? "-" : `${result.prevBest}%`],
         ],
         total: `${percent}%`,
         stamp: percent >= PASS_PERCENT ? "עברת!" : null,
@@ -2570,7 +2570,7 @@ function questionDetail(section, question, selected, status, index) {
       <dl class="qdetail-rows">
         <div>
           <dt>התשובה שלך</dt>
-          <dd>${!hasAnswer ? '<span class="muted">—</span>' : status === "ok" ? `<span class="circled">${mine}</span>` : `<s class="struck">${mine}</s>`}</dd>
+          <dd>${!hasAnswer ? '<span class="muted">-</span>' : status === "ok" ? `<span class="circled">${mine}</span>` : `<s class="struck">${mine}</s>`}</dd>
         </div>
         ${status === "ok" ? "" : `
           <div>
