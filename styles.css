@@ -1254,7 +1254,7 @@ main:focus { outline: none; }
   /* Keep the net small enough for the answers to show without much scrolling. */
   .q-stack .cube-net, .q-stack .solid-net { width: auto; max-width: 100%; height: 220px; object-fit: contain; }
   /* Too wide or too detailed for four across on a phone. */
-  .omr-list.omr-line.omr-words, .omr-list.omr-line.omr-solids { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .omr-list.omr-line.omr-words, .omr-list.omr-line.omr-flow, .omr-list.omr-line.omr-solids { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .omr-list.omr-line[data-n="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
@@ -2351,6 +2351,47 @@ main:focus { outline: none; }
   .q-sheet .feedback { flex-shrink: 0; margin: 0 32px 20px; background: var(--paper); }
 
   .q-sheet .q-footer { flex-shrink: 0; margin: 0; padding: 16px 32px; }
+}
+
+/* Tablets: the same sheet, closer to its edges. */
+@media (min-width: 761px) and (max-width: 980px) {
+  .q-sheet .q-body { padding-inline: 24px; }
+  .q-sheet .omr-flow .omr { flex-direction: column; gap: 8px; padding: 10px 6px; }
+}
+
+/* Phones: the same order on the paper itself, in tighter steps. */
+@media (max-width: 760px) {
+  body.focus:has(.q-fit) main { padding-top: 18px; }
+  .q-meta .stage-trail, .q-meta .dots { margin-bottom: 8px; }
+  .q-meta .stage-note { margin-bottom: 12px; padding: 0; background: none; color: var(--muted); font-size: 0.8rem; }
+  .q-meta .stage-note strong { color: var(--ink); }
+
+  .q-sheet .q-head { flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 20px; padding: 10px 14px; background: var(--sticky); border-radius: var(--r-sm); }
+  .q-sheet .q-instruction { margin: 0; color: var(--ink-2); font-size: 0.9rem; line-height: 1.5; }
+
+  .q-sheet .prompt { margin-bottom: 18px; font-size: 1.15rem; line-height: 1.6; text-align: center; text-wrap: balance; }
+  .q-sheet .chips { justify-content: center; margin-bottom: 16px; }
+  .q-sheet .inst-words { justify-content: center; }
+  .q-sheet .figure-card, .q-sheet .question-flow-card { margin-bottom: 16px; }
+  .q-sheet .question-flow-card { display: flex; align-items: center; gap: 14px; padding: 10px 14px; }
+  .q-sheet .question-flow-card .flow-label { margin: 0; }
+  .q-sheet .diagram-wrap .flow-label { display: none; }
+  .q-sheet .diagram-svg { max-height: 220px; }
+  .q-sheet .cubes { margin-bottom: 14px; max-height: 230px; }
+
+  /* Six terms and their arrows stay on one line. */
+  .q-sheet .sequence { gap: 4px; margin-bottom: 20px; }
+  .q-sheet .seq-item { min-width: 42px; padding: 0 5px; font-size: 1.02rem; }
+  .q-sheet .seq-arrow { font-size: 0.7rem; }
+  .q-sheet .shape-frame, .q-sheet .shapes .seq-q { width: 44px; min-width: 44px; height: 50px; padding: 0; }
+  .q-sheet .shape-frame svg { width: 38px; height: 38px; }
+
+  .q-sheet .omr-text { grid-template-columns: 1fr; }
+
+  .q-sheet .q-footer { flex-flow: column; align-items: stretch; gap: 8px; margin-top: 22px; padding-block: 12px calc(10px + env(safe-area-inset-bottom)); }
+  .q-sheet .q-nav { flex-wrap: nowrap; gap: 8px; }
+  .q-sheet .q-nav .ghost, .q-sheet .q-nav .primary { flex: 1 1 auto; padding: 0 8px; font-size: 0.95rem; white-space: nowrap; }
+  .q-sheet .q-footer .link-btn { align-self: center; font-size: 0.88rem; }
 }
 
 /* Desktop: the sheet fits in the window, and the page itself does not scroll. */
