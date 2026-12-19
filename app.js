@@ -1864,7 +1864,7 @@ function renderExample() {
   window.scrollTo(0, 0);
 
   app.innerHTML = `
-    <section class="q-screen">
+    <section class="q-screen q-fit">
       <p class="q-instruction">${isolateMath(section.instruction)}</p>
       ${manualToggleHtml()}
       <div class="q-body">${renderBody(section.id, question)}</div>
@@ -2027,7 +2027,7 @@ function renderTest() {
   window.scrollTo(0, 0);
 
   app.innerHTML = `
-    <section class="q-screen">
+    <section class="q-screen q-fit">
       ${dotsHtml()}
       <p class="q-instruction">${isolateMath(section.instruction)}</p>
       ${manualToggleHtml()}
@@ -2072,7 +2072,7 @@ function renderSheet() {
   window.scrollTo(0, 0);
 
   app.innerHTML = `
-    <section class="q-screen">
+    <section class="q-screen q-fit">
       <p class="q-instruction">${isolateMath(section.instruction)}</p>
       <p class="cmp-legend"><span>✓ זהה</span><span>✕ שונה</span></p>
       <div class="cmp-wrap">
@@ -2333,6 +2333,7 @@ function reviewSnippet(sectionId, question) {
     return `<div class="chips small">${question.list.map((word, i) => `<span class="chip"><small>${i + 1}</small>${word}</span>`).join("")}</div><p>${question.prompt}</p>`;
   }
   if (sectionId === "instructions") return instructionFigure(question);
+  if (sectionId === "analogies") return analogyFigure(question);
   if (sectionId === "pairs" || sectionId === "speed-numbers" || sectionId === "speed-names") {
     return `<div class="pair small"><span class="pair-box">${escapeXml(question.left)}</span><span class="pair-box">${escapeXml(question.right)}</span></div>`;
   }
@@ -2345,6 +2346,16 @@ function reviewSnippet(sectionId, question) {
         ${renderCubeNet(question)}
         <div class="mini-options">${question.choices.map((view, index) => `
           <span class="mini-option ${index === question.answer ? "correct" : ""}">${renderCubeView(question, view)}<b>${CHOICE_LETTERS[index]}</b></span>
+        `).join("")}</div>
+      </div>
+    `;
+  }
+  if (sectionId === "solids") {
+    return `
+      <div class="review-figure cube-review">
+        <img class="solid-net" src="${question.net}" alt="פריסת הצורה">
+        <div class="mini-options">${question.choices.map((src, index) => `
+          <span class="mini-option ${index === question.answer ? "correct" : ""}"><img class="solid-view" src="${src}" alt=""><b>${CHOICE_LETTERS[index]}</b></span>
         `).join("")}</div>
       </div>
     `;
@@ -2362,6 +2373,7 @@ function formatChoice(sectionId, question, selected) {
   const index = Number(selected);
   if (sectionId === "shapes") return `<span class="inline-shape">${shapeSvg(question.choices[index])}</span> ${CHOICE_LETTERS[index]}`;
   if (sectionId === "cubes") return `<span class="inline-shape">${renderCubeView(question, question.choices[index])}</span> ${CHOICE_LETTERS[index]}`;
+  if (sectionId === "solids") return `<span class="inline-shape"><img class="solid-view" src="${question.choices[index]}" alt=""></span> ${CHOICE_LETTERS[index]}`;
   if (sectionId === "matrix") return `<span class="inline-shape">${renderMatrixCell(question.choices[index])}</span> ${CHOICE_LETTERS[index]}`;
   if (sectionId === "diagram") return diagramChoiceHtml(selected);
   return `<bdi>${escapeXml(selected)}</bdi>`;
@@ -2397,6 +2409,16 @@ function pictureChoices(pictures, selected, extra = "") {
   `;
 }
 
+function analogyFigure(question) {
+  return `
+    <div class="analogy-stem" dir="rtl">
+      <bdi>${escapeXml(question.left)}</bdi>
+      <span aria-hidden="true">:</span>
+      <bdi>${escapeXml(question.right)}</bdi>
+    </div>
+  `;
+}
+
 function instructionFigure(question) {
   const rows = ["א", "ב", "ג", "ד", "ה"];
   return `
@@ -2406,6 +2428,12 @@ function instructionFigure(question) {
     <p class="prompt">${escapeXml(question.prompt)}</p>
     <div class="cmp-wrap">
       <table class="cmp inst-grid" dir="rtl">
+        <thead>
+          <tr>
+            <th scope="col"><span class="sr">שורה</span></th>
+            ${(question.grid[0] || []).map((_, index) => `<th scope="col">${index + 1}</th>`).join("")}
+          </tr>
+        </thead>
         <tbody>
           ${question.grid.map((cols, index) => `
             <tr>
@@ -2419,93 +2447,112 @@ function instructionFigure(question) {
   `;
 }
 
+function splitQuestion(figure, answers) {
+  return `<div class="q-split"><div class="q-figure">${figure}</div><div class="q-answers">${answers}</div></div>`;
+}
+
 function renderBody(sectionId, question, selected = null) {
   if (sectionId === "instructions") {
-    return `${instructionFigure(question)}${choiceList(question.choices, selected, "omr-row")}`;
+    return splitQuestion(instructionFigure(question), choiceList(question.choices, selected, "omr-row"));
+  }
+
+  if (sectionId === "analogies") {
+    return splitQuestion(
+      `${analogyFigure(question)}<p class="prompt">איזה זוג שומר על אותו יחס?</p>`,
+      choiceList(question.choices, selected, "omr-row"),
+    );
   }
 
   if (sectionId === "syntax") {
-    return `
-      <div class="chips">${question.list.map((word, index) => `<span class="chip"><small>${index + 1}</small>${word}</span>`).join("")}</div>
-      <p class="prompt">${isolateMath(question.prompt)}</p>
-      ${choiceList(question.choices, selected)}
-    `;
+    return splitQuestion(
+      `<div class="chips">${question.list.map((word, index) => `<span class="chip"><small>${index + 1}</small>${word}</span>`).join("")}</div>
+      <p class="prompt">${isolateMath(question.prompt)}</p>`,
+      choiceList(question.choices, selected),
+    );
   }
 
   if (sectionId === "pairs" || sectionId === "speed-numbers" || sectionId === "speed-names") {
-    return `
-      <div class="pair">
+    return splitQuestion(
+      `<div class="pair">
         <span class="pair-box">${escapeXml(question.left)}</span>
         <span class="pair-box">${escapeXml(question.right)}</span>
-      </div>
-      ${choiceList(["זהה", "שונה"], selected, "omr-row")}
-    `;
+      </div>`,
+      choiceList(["זהה", "שונה"], selected, "omr-row"),
+    );
   }
 
   if (sectionId === "numbers") {
-    return `
-      ${seriesHtml(question.seq.map((num) => `<span class="seq-item">${num}</span>`))}
-      ${choiceList(question.choices, selected)}
-    `;
+    return splitQuestion(
+      seriesHtml(question.seq.map((num) => `<span class="seq-item">${num}</span>`)),
+      choiceList(question.choices, selected),
+    );
   }
 
   if (sectionId === "shapes") {
-    return `
-      ${seriesHtml(question.sequence.map((shape) => `<span class="shape-frame">${shapeSvg(shape)}</span>`), "shapes")}
-      ${pictureChoices(question.choices.map(shapeSvg), selected)}
-    `;
+    return splitQuestion(
+      seriesHtml(question.sequence.map((shape) => `<span class="shape-frame">${shapeSvg(shape)}</span>`), "shapes"),
+      pictureChoices(question.choices.map(shapeSvg), selected),
+    );
   }
 
   if (sectionId === "boxes") {
-    return `
-      <div class="boxes-figure" id="boxes-figure">${renderCubes(question)}</div>
-      <p class="prompt">בכמה תיבות התיבה האדומה נוגעת בפאה שלמה? <span class="prompt-note">צלע או פינה לא נחשבות</span></p>
-      ${choiceList(["0", "1", "2", "3", "4", "5"], selected, "omr-grid")}
-    `;
+    return splitQuestion(
+      `<div class="boxes-figure" id="boxes-figure">${renderCubes(question)}</div>
+      <p class="prompt">בכמה תיבות התיבה האדומה נוגעת בפאה שלמה? <span class="prompt-note">צלע או פינה לא נחשבות</span></p>`,
+      choiceList(["0", "1", "2", "3", "4", "5"], selected, "omr-grid"),
+    );
   }
 
   if (sectionId === "cubes") {
-    return `
-      <div class="figure-card">${renderCubeNet(question)}</div>
-      <p class="prompt">איזו קובייה מתקבלת אם מקפלים את הפריסה הזו?</p>
-      ${pictureChoices(question.choices.map((view) => renderCubeView(question, view)), selected, "omr-cubes")}
-    `;
+    return splitQuestion(
+      `<div class="figure-card">${renderCubeNet(question)}</div>
+      <p class="prompt">איזו קובייה מתקבלת אם מקפלים את הפריסה הזו?</p>`,
+      pictureChoices(question.choices.map((view) => renderCubeView(question, view)), selected, "omr-cubes"),
+    );
+  }
+
+  if (sectionId === "solids") {
+    return splitQuestion(
+      `<div class="figure-card"><img class="solid-net" src="${question.net}" alt="פריסת הצורה"></div>
+      <p class="prompt">איזו מהצורות מתקבלת אם מקפלים את הפריסה הזו?</p>`,
+      pictureChoices(question.choices.map((src) => `<img class="solid-view" src="${src}" alt="">`), selected, "omr-cubes omr-solids"),
+    );
   }
 
   if (sectionId === "matrix") {
-    return `
-      <div class="figure-card">${renderMatrixGrid(question)}</div>
-      <p class="prompt">איזו משבצת חסרה כדי להשלים את הלוח?</p>
-      ${pictureChoices(question.choices.map((cell) => renderMatrixCell(cell)), selected, "omr-matrix")}
-    `;
+    return splitQuestion(
+      `<div class="figure-card">${renderMatrixGrid(question)}</div>
+      <p class="prompt">איזו משבצת חסרה כדי להשלים את הלוח?</p>`,
+      pictureChoices(question.choices.map((cell) => renderMatrixCell(cell)), selected, "omr-matrix"),
+    );
   }
 
   if (sectionId === "grid") {
-    return `
-      <div class="figure-card">${renderNumberGrid(question)}</div>
-      <p class="prompt">איזה מספר מסתתר ולא מופיע בלוח?</p>
-      ${choiceList(question.choices, selected, "omr-grid")}
-    `;
+    return splitQuestion(
+      `<div class="figure-card">${renderNumberGrid(question)}</div>
+      <p class="prompt">איזה מספר מסתתר ולא מופיע בלוח?</p>`,
+      choiceList(question.choices, selected, "omr-grid"),
+    );
   }
 
   if (sectionId === "nabiya") {
-    return `
-      <p class="prompt">${isolateMath(question.prompt)}</p>
-      ${choiceList(question.choices, selected)}
-    `;
+    return splitQuestion(
+      `<p class="prompt">${isolateMath(question.prompt)}</p>`,
+      choiceList(question.choices, selected),
+    );
   }
 
-  return `
-    <div class="diagram-wrap">
+  return splitQuestion(
+    `<div class="diagram-wrap">
       <p class="flow-label">תרשים</p>
       ${renderDiagram(question.diagram)}
     </div>
     <div class="question-flow-card">
       <p class="flow-label">שאלה</p>
       <div class="question-flow">${renderPrompt(question.prompt)}</div>
-    </div>
-    ${choiceList(question.choices, selected, "", diagramChoiceHtml)}
-  `;
+    </div>`,
+    choiceList(question.choices, selected, "", diagramChoiceHtml),
+  );
 }
 
 // Answer sheet rows (OMR): a lettered bubble and the value.
@@ -2529,7 +2576,7 @@ function expectedAnswer(sectionId, question) {
 
 function displayAnswer(question) {
   const sectionId = state.sectionId;
-  if (["shapes", "cubes", "matrix"].includes(sectionId)) return formatChoice(sectionId, question, question.answer);
+  if (["shapes", "cubes", "matrix", "solids"].includes(sectionId)) return formatChoice(sectionId, question, question.answer);
   if (sectionId === "boxes") return String(faceTouches(question.cubes, question.target));
   if (sectionId === "diagram") return diagramChoiceHtml(question.answer);
   return question.answer;
