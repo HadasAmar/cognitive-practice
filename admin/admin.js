@@ -329,11 +329,12 @@
       document.getElementById("users-total").textContent = `${count(data.total, "חשבון אחד", "חשבונות")}${filtered ? " בחיפוש הזה" : ""}`;
       list.innerHTML = data.rows.length ? `
         <div class="card table-card"><table class="stack">
-          <thead><tr><th scope="col">משתמשת</th><th scope="col">מצב</th><th scope="col">הצטרפה</th><th scope="col">תרגול אחרון</th><th scope="col">סבבים</th><th scope="col">ממוצע</th></tr></thead>
+          <thead><tr><th scope="col">משתמשת</th><th scope="col">מצב</th><th scope="col">גיל</th><th scope="col">הצטרפה</th><th scope="col">תרגול אחרון</th><th scope="col">סבבים</th><th scope="col">ממוצע</th></tr></thead>
           <tbody>${data.rows.map((user) => `
             <tr>
               <td class="who"><a href="#/users/${esc(user.id)}">${esc(user.name || user.email)}</a><small><bdi>${esc(user.email)}</bdi></small></td>
               <td>${userTags(user)}</td>
+              <td data-label="גיל" class="mono">${user.age || "—"}</td>
               <td data-label="הצטרפה">${dayLabel(user.createdAt)}</td>
               <td data-label="תרגול אחרון">${dayLabel(user.lastRound)}</td>
               <td data-label="סבבים" class="mono">${number(user.rounds)}</td>
@@ -445,7 +446,7 @@
         <a class="back" href="#/users">→ לכל המשתמשות</a>
         <h1>${esc(user.name || user.email)}</h1>
         <p class="user-meta">${userTags(user)} <bdi>${esc(user.email)}</bdi></p>
-        <p class="muted">הצטרפה: ${dayLabel(user.createdAt)}${signIn ? ` · נכנסת עם ${signIn}` : ""} · ${user.devices ? `מחוברת ב־${count(user.devices, "מכשיר אחד", "מכשירים")}` : "לא מחוברת כרגע"}</p>
+        <p class="muted">${user.age ? `בת ${user.age} · ` : ""}הצטרפה: ${dayLabel(user.createdAt)}${signIn ? ` · נכנסת עם ${signIn}` : ""} · ${user.devices ? `מחוברת ב־${count(user.devices, "מכשיר אחד", "מכשירים")}` : "לא מחוברת כרגע"}</p>
       </div></div>
       <div class="user-cols">
         <div class="user-main">

@@ -441,6 +441,7 @@ const AUTH_ERRORS = {
   invalid_email: "נראה שכתובת המייל לא תקינה — שווה לבדוק שאין שגיאת הקלדה.",
   weak_password: "הסיסמה קצרה מדי — צריך לפחות 8 תווים.",
   name_required: "כתבי כאן שם מלא — שם פרטי ושם משפחה.",
+  age_required: "כתבי כאן את הגיל שלך במספר, למשל 24.",
   bad_credentials: "המייל או הסיסמה לא מסתדרים. נסי שוב.",
   too_many_requests: "נרשמו יותר מדי ניסיונות ברצף. קחי כמה דקות ונסי שוב.",
   network: "נראה שאין חיבור לאינטרנט. בדקי את הרשת ונסי שוב.",
@@ -509,7 +510,9 @@ function showEntry() {
     return;
   }
   if (account.user && getActiveProfile()) {
-    showHome();
+    // Google and older accounts never met the question in the sign-up form.
+    if (account.user.askAge) showAge();
+    else showHome();
     return;
   }
   showWelcome();
@@ -535,16 +538,14 @@ function showWelcome(view = account.view) {
   setTopSide("");
 
   app.innerHTML = `
-    <section class="page-head welcome-head">
-      <div class="greet">
-        <p class="greet-sub">תרגול קוגניטיבי לפי נושאים, עם טיימר ו<em>מעקב</em> התקדמות.</p>
-      </div>
-      ${tai("pencil", "היי, אני טיי. אפשר להתחבר לחשבון, או להתחיל ממבחן קצר לדוגמה בלי להירשם.", { size: "s" })}
-    </section>
+    <p class="greet-sub welcome-sub">תרגול קוגניטיבי לפי נושאים, עם טיימר ו<em>מעקב</em> התקדמות.</p>
 
     <div class="welcome-grid">
       <section class="sheet auth-card" id="auth-card">${authCardHtml(view)}</section>
-      ${demoCardHtml()}
+      <div class="welcome-side">
+        ${tai("pencil", "היי, אני טיי. אפשר להתחבר לחשבון, או להתחיל ממבחן קצר לדוגמה בלי להירשם.", { size: "s" })}
+        ${demoCardHtml()}
+      </div>
     </div>
   `;
   bindAuthCard();
@@ -585,7 +586,8 @@ function authCardHtml(view) {
     </div>
     <div class="or-line"><span>או עם כתובת מייל</span></div>
     <form class="auth-form" id="auth-form" data-view="${view}" novalidate>
-      ${signup ? `<label class="field"><span>שם מלא</span><input name="name" autocomplete="name" maxlength="40" placeholder="שם פרטי ושם משפחה" required /></label>` : ""}
+      ${signup ? `<label class="field"><span>שם מלא</span><input name="name" autocomplete="name" maxlength="40" placeholder="שם פרטי ושם משפחה" required /></label>
+      ${ageField("בת כמה את?")}` : ""}
       <label class="field"><span>מייל</span><input type="email" name="email" autocomplete="email" dir="ltr" required /></label>
       <label class="field"><span>סיסמה</span>${passwordInput(`name="password" autocomplete="${signup ? "new-password" : "current-password"}" dir="ltr" minlength="${signup ? 8 : 1}" required`)}${signup ? `<small>לפחות 8 תווים</small>` : ""}</label>
       <p class="auth-error" id="auth-error" role="alert" hidden></p>
@@ -619,6 +621,7 @@ function bindAuthCard() {
   mountGoogleButton(document.getElementById("google-slot"), account.view === "signup");
 
   const form = document.getElementById("auth-form");
+  bindAgeField(form);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(form));
@@ -641,9 +644,11 @@ function bindAuthCard() {
     if (view === "signup") {
       const name = String(data.name || "").trim().replace(/\s+/g, " ");
       if (name.split(" ").length < 2 || name.length < 4) return showAuthError("כתבי כאן שם מלא — שם פרטי ושם משפחה.");
+      const age = readAge(data.age);
+      if (!age) return showAuthError(AUTH_ERRORS.age_required);
       if (!email) return showAuthError("חסרה כתובת מייל.");
       if (String(data.password || "").length < 8) return showAuthError("הסיסמה צריכה להכיל לפחות 8 תווים.");
-      runAuth(submit, () => window.Auth.signUp(name, email, data.password));
+      runAuth(submit, () => window.Auth.signUp(name, age, email, data.password));
       return;
     }
 
@@ -830,6 +835,70 @@ function showVerify() {
   document.getElementById("signout-btn").addEventListener("click", () => window.Auth?.signOut());
 }
 
+/* ---------- how old are you ---------- */
+
+// A whole number between 10 and 120, or null. The server checks the same range.
+function readAge(value) {
+  const text = String(value || "").trim();
+  const age = /^\d{1,3}$/.test(text) ? Number(text) : 0;
+  return age >= 10 && age <= 120 ? age : null;
+}
+
+function ageField(label, value = "") {
+  return `<label class="field"><span>${label}</span><input name="age" inputmode="numeric" maxlength="3" autocomplete="off" value="${value}" required /><small class="age-note" role="status" hidden>מתחת לגיל 18 נרשמים באישור הורה או אפוטרופוס.</small></label>`;
+}
+
+function bindAgeField(form) {
+  const input = form.querySelector("input[name=age]");
+  if (!input) return;
+  const note = form.querySelector(".age-note");
+  const update = () => {
+    const age = readAge(input.value);
+    note.hidden = !age || age >= 18;
+  };
+  input.addEventListener("input", update);
+  update();
+}
+
+// One question. `back` is where to go from here: home, or the account page it was opened from.
+function showAge(back = showHome) {
+  clearTimers();
+  setScreen("welcome");
+  setTimeTrack(false);
+  setTopSide("");
+  const fromAccount = back === showAccount;
+  app.innerHTML = `
+    <section class="sheet verify-card">
+      ${tai("pencil", fromAccount ? "השתנה משהו? מעדכנות וממשיכות." : "עוד שאלה אחת קטנה, ומתחילות לתרגל.", { size: "s" })}
+      <h1>בת כמה את?</h1>
+      <form class="auth-form" id="age-form" novalidate>
+        ${ageField("הגיל שלך", account.user?.age || "")}
+        <p class="auth-error" id="auth-error" role="alert" hidden></p>
+        <button type="submit" class="primary wide">${fromAccount ? "שמרי" : "שמרי והמשיכי"}</button>
+      </form>
+      <button type="button" class="link-btn" id="age-later">${fromAccount ? "חזרה לחשבון" : "אולי אחר כך"}</button>
+    </section>
+  `;
+  const form = document.getElementById("age-form");
+  bindAgeField(form);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const age = readAge(new FormData(form).get("age"));
+    if (!age) return showAuthError(AUTH_ERRORS.age_required);
+    runAuth(form.querySelector("[type=submit]"), async () => {
+      account.user = await window.Auth.setAge(age);
+      if (form.isConnected) back();
+    });
+  });
+  document.getElementById("age-later").addEventListener("click", () => {
+    if (!fromAccount) {
+      account.user.askAge = false;
+      window.Auth.ageLater().catch(() => {}); // not saved: asked again on the next visit
+    }
+    back();
+  });
+}
+
 function showAccount() {
   const profile = getActiveProfile();
   if (!AUTH_ENABLED || !profile || !account.user) {
@@ -877,6 +946,7 @@ function showAccount() {
       <div><dt>סבבי תרגול</dt><dd class="mono">${rounds.length - exams.length}</dd></div>
       <div><dt>מבחנים מלאים</dt><dd class="mono">${exams.length}</dd></div>
       <div><dt>תרגול אחרון</dt><dd>${rounds.length ? formatShortDate(rounds[rounds.length - 1].at) : "—"}</dd></div>
+      <div><dt>גיל</dt><dd>${account.user.age ? `<span class="mono">${account.user.age}</span> · ` : ""}<button type="button" class="link-btn" id="age-btn">${account.user.age ? "עדכון" : "הוספה"}</button></dd></div>
     </dl>
 
     <div class="actions">
@@ -884,6 +954,7 @@ function showAccount() {
       <button type="button" class="ghost" id="signout-btn">התנתקות</button>
     </div>
   `;
+  document.getElementById("age-btn").addEventListener("click", () => showAge(showAccount));
   document.getElementById("signout-btn").addEventListener("click", () => {
     if (window.confirm("בטוחה שאת רוצה להתנתק מהחשבון?")) window.Auth?.signOut();
   });
@@ -892,6 +963,14 @@ function showAccount() {
 /* ---------- sample exam (no sign-up) ---------- */
 
 const DEMO_PER_SECTION = 5;
+
+// A taste only: one topic for each kind of thinking in the real exam (numbers, inference,
+// attention, space, shapes, words), none of which needs a document to read first.
+const DEMO_SECTION_IDS = ["numbers", "diagram", "pairs", "cubes", "matrix", "analogies"];
+
+function demoSections() {
+  return SECTIONS.filter((section) => DEMO_SECTION_IDS.includes(section.id));
+}
 
 // The same questions every time: level 1, spread evenly over each bank.
 function demoQuestions(sectionId) {
@@ -921,14 +1000,14 @@ function demoSeconds(sectionId) {
 }
 
 function demoCardHtml() {
-  const total = SECTIONS.reduce((sum, section) => sum + demoSeconds(section.id), 0);
+  const sections = demoSections();
+  const total = sections.reduce((sum, section) => sum + demoSeconds(section.id), 0);
   return `
     <section class="sheet demo-card">
-      <p class="kicker">בלי הרשמה</p>
       <h2>מבחן לדוגמה</h2>
-      <p class="muted">${SECTIONS.length} נושאים · ${DEMO_PER_SECTION} שאלות קבועות בכל נושא · כ־${Math.round(total / 60)} דקות.</p>
-      <p class="muted">טעימה קצרה מכל החלקים, עם טיימר כמו במבחן האמיתי. התוצאה לא נשמרת.</p>
-      <button type="button" class="primary" id="demo-btn">למבחן לדוגמה</button>
+      <p class="demo-text">טעימה קצרה עם טיימר, כמו במבחן האמיתי. יש כאן רק חלק מהנושאים שבאתר, והתוצאה לא נשמרת.</p>
+      <p class="demo-facts">${sections.length} מתוך ${SECTIONS.length} נושאים · ${DEMO_PER_SECTION} שאלות קבועות בכל נושא · כ־${Math.round(total / 60)} דקות.</p>
+      <button type="button" class="ghost" id="demo-btn">למבחן לדוגמה</button>
     </section>
   `;
 }
@@ -939,15 +1018,17 @@ function showDemoIntro() {
   setScreen("exam-intro");
   setTimeTrack(false);
   setTopSide("");
-  const total = SECTIONS.reduce((sum, section) => sum + demoSeconds(section.id), 0);
+  const sections = demoSections();
+  const others = SECTIONS.filter((section) => !sections.includes(section));
+  const total = sections.reduce((sum, section) => sum + demoSeconds(section.id), 0);
   app.innerHTML = `
     <button type="button" class="back-link" id="back-entry">→ חזרה</button>
     <section class="sheet exam-intro">
       <p class="kicker">בלי הרשמה</p>
       <h1>מבחן לדוגמה</h1>
-      <p class="muted">כל הנושאים ברצף, ${DEMO_PER_SECTION} שאלות בכל נושא. השאלות קבועות, כדי שתוכלי לחזור ולהשוות תוצאות, ולכל חלק יש שעון משלו.</p>
+      <p class="muted">${sections.length} נושאים ברצף, ${DEMO_PER_SECTION} שאלות בכל נושא. השאלות קבועות, כדי שתוכלי לחזור ולהשוות תוצאות, ולכל חלק יש שעון משלו.</p>
       <ol class="exam-steps">
-        ${SECTIONS.map((section, index) => `
+        ${sections.map((section, index) => `
           <li>
             <span class="mono step-num">${String(index + 1).padStart(2, "0")}</span>
             <span class="step-title">${section.title}</span>
@@ -958,10 +1039,11 @@ function showDemoIntro() {
         <li class="total">
           <span></span>
           <span class="step-title">סה״כ</span>
-          <span class="step-meta"><span class="mono">${DEMO_PER_SECTION * SECTIONS.length}</span> שאלות</span>
+          <span class="step-meta"><span class="mono">${DEMO_PER_SECTION * sections.length}</span> שאלות</span>
           <span class="mono step-time">${formatClock(total)}</span>
         </li>
       </ol>
+      <p class="demo-more"><strong>זו רק טעימה.</strong> באתר יש ${SECTIONS.length} נושאים, וכאן נכנסו רק ${sections.length} מהם. בתרגול המלא מחכים לך גם: ${others.map((section) => section.title).join(", ")}.</p>
       <div class="actions">
         <button type="button" class="primary" id="start-demo">להתחיל</button>
       </div>
@@ -977,7 +1059,7 @@ function startDemoExam() {
     level: "easy",
     demo: true,
     index: 0,
-    sectionIds: SECTIONS.map((section) => section.id),
+    sectionIds: demoSections().map((section) => section.id),
     results: [],
   };
   beginExamSection();
@@ -998,8 +1080,8 @@ function finishDemoExam() {
   const weakest = exam.results.slice().sort((a, b) => a.percent - b.percent)[0];
   const weakTitle = SECTIONS.find((section) => section.id === weakest?.sectionId)?.title;
   const text = percent >= PASS_PERCENT
-    ? "אחלה פתיחה! עם חשבון תוכלי לתרגל כל נושא לעומק ולראות איך את מתקדמת בגרפים."
-    : `טעימה ראשונה מוצלחת. ${weakTitle ? `הייתי מתחילה דווקא מ„${weakTitle}”.` : ""} עם חשבון כל סבב נשמר אוטומטית.`;
+    ? `אחלה פתיחה! זו הייתה רק טעימה: ${signedIn ? "בתרגול המלא" : "עם חשבון"} מחכים לך כל הנושאים שבאתר, וגם גרפים שמראים איך את מתקדמת.`
+    : `טעימה ראשונה מוצלחת. ${weakTitle ? `הייתי מתחילה דווקא מ„${weakTitle}”.` : ""} ${signedIn ? "בתרגול המלא" : "עם חשבון"} מחכים לך כל הנושאים שבאתר, וכל סבב נשמר.`;
 
   app.innerHTML = `
     <section class="results-top">

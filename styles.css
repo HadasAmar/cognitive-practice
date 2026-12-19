@@ -2100,6 +2100,9 @@ main:focus { outline: none; }
 
 /* ---------- welcome: sign-in + sample exam ---------- */
 
+/* One short line close to the top bar, so the cards start high on the page. */
+.welcome-sub { margin: -20px 0 14px; min-height: 34px; line-height: 1.55; }
+
 .welcome-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
@@ -2108,6 +2111,13 @@ main:focus { outline: none; }
 }
 
 .welcome-grid.single { grid-template-columns: minmax(0, 520px); margin-top: 24px; }
+
+/* Tai stands right above the sample exam, centered over the card. */
+.welcome-side { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.welcome-side .tai { justify-content: center; gap: 10px; }
+.welcome-side .tai-img { margin-bottom: 10px; }
+.welcome-side .tai-bubble { margin-bottom: 0; }
+@media (min-width: 1001px) { .welcome-side .tai { padding-inline-end: 18px; } }
 
 .auth-card { display: flex; flex-direction: column; gap: 16px; box-shadow: var(--hard); border-color: var(--ink); }
 .auth-card h2 { font-size: 1.5rem; }
@@ -2209,9 +2219,12 @@ main:focus { outline: none; }
 
 .busy { opacity: 0.6; cursor: progress; }
 
-.demo-card { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; background: var(--neutral); }
-.demo-card h2 { font-size: 1.5rem; }
-.demo-card .primary { margin-top: 8px; }
+.demo-card { display: flex; flex-direction: column; padding-top: 28px; background: #fbf8f1; border-color: #dfd2bf; }
+.demo-card h2 { font-size: 2rem; line-height: 1.25; }
+.demo-text { margin-top: 10px; color: #564d43; text-wrap: pretty; }
+.demo-facts { margin-top: 18px; padding: 8px 14px; background: #f0e9dd; border-radius: 9px; color: #51463b; text-wrap: balance; }
+.demo-card .ghost { margin-top: 20px; border-color: #51463b; }
+.demo-more { margin-top: 20px; padding: 12px 16px; background: var(--sticky); border-radius: var(--r-sm); color: var(--ink-2); line-height: 1.6; text-wrap: pretty; }
 
 .verify-card { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 .verify-card .tai { margin-bottom: 8px; }
@@ -2228,7 +2241,7 @@ main:focus { outline: none; }
 
 .account-facts {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   max-width: 640px;
   margin: 0 0 24px;
   background: var(--white);
@@ -2240,6 +2253,7 @@ main:focus { outline: none; }
 .account-facts div + div { border-inline-start: 1.5px solid var(--line); }
 .account-facts dt { color: var(--muted); font-size: 0.85rem; margin-bottom: 4px; }
 .account-facts dd { margin: 0; font-size: 1.2rem; }
+.account-facts .link-btn { font-size: 0.95rem; }
 
 /* ---------- the question sheet ----------
    One white page: the instruction on top, then the question, its answers under it, and the buttons. */
@@ -2592,7 +2606,10 @@ main:focus { outline: none; }
 
   .seg { align-self: flex-start; }
   .badges { grid-template-columns: 1fr; }
+  .welcome-sub { margin-top: -8px; }
   .welcome-grid { grid-template-columns: 1fr; }
+  .welcome-side .tai { gap: 6px; }
+  .welcome-side .tai-bubble { margin-bottom: 0; }
   .account-facts { grid-template-columns: 1fr; }
   .account-facts div + div { border-inline-start: 0; border-top: 1.5px solid var(--line); }
   .id-delete { opacity: 1; }

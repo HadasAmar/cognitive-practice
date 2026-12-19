@@ -3,7 +3,7 @@
 const path = require("path");
 const express = require("express");
 const { ObjectId } = require("mongodb");
-const { AuthError, issueToken, sendVerifyEmail, appUrl, RESET_HOURS } = require("./auth");
+const { AuthError, currentAge, issueToken, sendVerifyEmail, appUrl, RESET_HOURS } = require("./auth");
 const { sendReset, mailConfigured } = require("./mail");
 const { listTopics } = require("./topics");
 
@@ -49,6 +49,7 @@ function userRow(user, stats) {
     id: String(user._id),
     name: user.name || "",
     email: user.email || "",
+    age: currentAge(user),
     createdAt: user.createdAt || null,
     verified: Boolean(user.emailVerified),
     google: Boolean(user.googleSub),

@@ -30,9 +30,11 @@
   window.Auth = {
     googleClientId: null,
 
-    async signUp(name, email, password) {
-      report((await post("/auth/signup", { name, email, password })).user);
+    async signUp(name, age, email, password) {
+      report((await post("/auth/signup", { name, age, email, password })).user);
     },
+    setAge: (age) => post("/auth/age", { age }).then((data) => data.user),
+    ageLater: () => post("/auth/age", { later: true }),
     async signIn(email, password) {
       report((await post("/auth/login", { email, password })).user);
     },

@@ -27,12 +27,35 @@ const appUrl = (req) => process.env.APP_URL || `${req.protocol}://${req.get("hos
 const cleanEmail = (value) => String(value || "").trim().toLowerCase();
 const cleanName = (value) => String(value || "").trim().replace(/\s+/g, " ");
 
+// "How old are you?" is asked once. The answer is kept with its date, so the age moves on by itself.
+const MIN_AGE = 10;
+const MAX_AGE = 120;
+const AGE_LATER_DAYS = 7;
+
+function readAge(value) {
+  const text = String(value ?? "").trim();
+  const age = /^\d{1,3}$/.test(text) ? Number(text) : 0;
+  if (age < MIN_AGE || age > MAX_AGE) throw new AuthError("age_required");
+  return { age, ageAt: new Date() };
+}
+
+function currentAge(user) {
+  if (!user?.age) return null;
+  const then = new Date(user.ageAt || Date.now());
+  const now = new Date();
+  let years = now.getFullYear() - then.getFullYear();
+  if (now.getMonth() < then.getMonth() || (now.getMonth() === then.getMonth() && now.getDate() < then.getDate())) years -= 1;
+  return user.age + Math.max(0, years);
+}
+
 function publicUser(user) {
   if (!user) return null;
   return {
     id: String(user._id),
     name: user.name,
     email: user.email,
+    age: currentAge(user),
+    askAge: !user.age && !(user.ageLaterAt > hours(-AGE_LATER_DAYS * 24)),
     verified: Boolean(user.emailVerified),
     provider: user.googleSub && !user.passwordHash ? "google" : "password",
     ...(user.role === "admin" ? { admin: true } : {}),
@@ -130,6 +153,7 @@ function authRouter(db) {
     const email = cleanEmail(req.body.email);
     const password = String(req.body.password || "");
     if (name.split(" ").length < 2 || name.length < 4 || name.length > 60) throw new AuthError("name_required");
+    const age = readAge(req.body.age);
     if (!EMAIL_RE.test(email) || email.length > 200) throw new AuthError("invalid_email");
     if (password.length < 8 || password.length > 200) throw new AuthError("weak_password");
 
@@ -140,6 +164,7 @@ function authRouter(db) {
       _id: new ObjectId(),
       email,
       name,
+      ...age,
       passwordHash: await hashPassword(password),
       emailVerified: false,
       createdAt: new Date(),
@@ -171,6 +196,16 @@ function authRouter(db) {
     if (req.sessionId) await db.collection("sessions").deleteOne({ _id: req.sessionId });
     res.clearCookie(COOKIE, cookieOptions(req));
     res.json({ ok: true });
+  });
+
+  // For accounts that never met the question in the sign-up form (Google, older accounts), and for changes.
+  router.post("/age", async (req, res) => {
+    if (!req.user) throw new AuthError("not_signed_in", 401);
+    limit(`age:${req.user._id}`, 20, 60);
+    // "Maybe later": asked again in a week.
+    const age = req.body.later === true ? { ageLaterAt: new Date() } : readAge(req.body.age);
+    await users.updateOne({ _id: req.user._id }, { $set: age });
+    res.json({ user: publicUser({ ...req.user, ...age }) });
   });
 
   router.post("/resend", async (req, res) => {
@@ -262,6 +297,7 @@ module.exports = {
   authRouter,
   loadSession,
   requireVerifiedUser,
+  currentAge,
   issueToken,
   sendVerifyEmail,
   appUrl,
