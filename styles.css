@@ -1112,50 +1112,6 @@ main:focus { outline: none; }
 
 .cmp tbody tr:nth-child(even) td { background: var(--filled); }
 
-/* Speed sheet: each pair is a card, two numbers side by side and their two marks right under them. */
-
-.sheet-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sheet-card {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  padding: 10px;
-  background: var(--white);
-  border: 1.5px solid var(--line);
-  border-radius: var(--r);
-}
-
-.sheet-num {
-  padding: 4px 0;
-  text-align: center;
-  direction: ltr;
-  font-family: var(--f-mono);
-  font-size: 1.05rem;
-  letter-spacing: 0.04em;
-}
-
-.sheet-mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 40px;
-  border: 1.5px solid var(--line);
-  border-radius: var(--r-sm);
-  background: var(--white);
-  cursor: pointer;
-}
-.sheet-mark:hover { border-color: var(--ink); }
-.sheet-mark.selected { background: var(--ink); border-color: var(--ink); color: var(--white); }
-
 .sr {
   position: absolute;
   width: 1px;
@@ -1275,6 +1231,7 @@ main:focus { outline: none; }
 .omr-line .omr-val > svg, .omr-line .omr-val > img { max-width: 100%; }
 .q-stack .figure-card + .prompt, .q-stack .analogy-stem + .prompt { text-align: center; }
 .q-stack .sequence { justify-content: center; }
+.q-stack .cmp-wrap { margin-bottom: 16px; }
 
 @media (max-width: 480px) {
   .omr-line { gap: 8px; }
@@ -1282,6 +1239,8 @@ main:focus { outline: none; }
   .omr-line.omr-two .omr { flex-direction: row; gap: 12px; }
   .omr-line .cube-view { height: auto; aspect-ratio: 92 / 104; }
   .omr-line .matrix-cell { height: auto; aspect-ratio: 1; }
+  /* Keep the net small enough for the answers to show without much scrolling. */
+  .q-stack .cube-net, .q-stack .solid-net { width: auto; max-width: 100%; height: 220px; object-fit: contain; }
   /* Too wide or too detailed for four across on a phone. */
   .omr-list.omr-line.omr-words, .omr-list.omr-line.omr-solids { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .omr-list.omr-line[data-n="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1799,6 +1758,9 @@ main:focus { outline: none; }
 .qdetail-snippet .shape-frame { width: 52px; height: 52px; }
 .qdetail-snippet .shape-frame svg { width: 46px; height: 46px; }
 .qdetail-snippet .pair-box { font-size: 0.95rem; padding: 8px 12px; }
+@media (max-width: 480px) {
+  .qdetail-snippet .pair-box { font-size: 0.8rem; letter-spacing: 0; padding: 10px 2px; }
+}
 .cubes-small .cubes { width: min(100%, 240px); margin: 0; }
 
 .qdetail-rows {
@@ -2336,7 +2298,7 @@ main:focus { outline: none; }
     display: flex;
     flex-direction: column;
     justify-content: safe center;
-    gap: 14px;
+    gap: clamp(8px, 2.4vh, 24px);
     width: min(100%, 860px);
     margin: 0 auto;
     overflow: auto;
@@ -2382,10 +2344,10 @@ main:focus { outline: none; }
 
   body.focus:has(.q-fit) .q-stack .q-answers .omr-line { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 12px; }
   body.focus:has(.q-fit) .q-stack .q-answers .omr-line .omr { min-height: 56px; }
-  body.focus:has(.q-fit) .q-stack .omr-matrix .omr { flex-direction: column; }
   body.focus:has(.q-fit) .q-stack .prompt { margin-bottom: 4px; font-size: 1.15rem; }
   body.focus:has(.q-fit) .q-stack .sequence { margin: 0 auto 12px; }
   body.focus:has(.q-fit) .q-stack .chips { justify-content: center; margin-bottom: 14px; }
+  body.focus:has(.q-fit) .q-stack .cmp-wrap { margin-bottom: 0; }
   body.focus:has(.q-fit) .q-stack .solid-net { max-height: min(34vh, 340px); }
   body.focus:has(.q-fit) .q-stack .cube-net { width: auto; max-width: 100%; height: min(34vh, 300px); }
 
@@ -2404,7 +2366,7 @@ main:focus { outline: none; }
   }
   body.focus:has(.q-fit) .solid-view { width: 104px; }
   body.focus:has(.q-fit) .cube-net { width: min(100%, 280px); }
-  body.focus:has(.q-fit) .cubes { width: min(100%, 340px); margin-bottom: 8px; }
+  body.focus:has(.q-fit) .cubes { width: min(100%, 340px); max-height: 46vh; margin-bottom: 8px; }
   body.focus:has(.q-fit) .diagram-wrap { margin-bottom: 8px; }
   body.focus:has(.q-fit) .diagram { padding: 8px; }
   body.focus:has(.q-fit) .diagram-svg { max-height: min(36vh, 280px); }
@@ -2418,22 +2380,12 @@ main:focus { outline: none; }
   body.focus:has(.q-fit) .inst-grid thead th { height: 30px; }
   body.focus:has(.q-fit) .matrix-grid { grid-template-columns: repeat(3, 72px); }
   body.focus:has(.q-fit) .matrix-cell { width: 72px; height: 72px; }
-  body.focus:has(.q-fit) .omr-matrix .matrix-cell { width: 56px; height: 56px; }
+  body.focus:has(.q-fit) .omr-matrix .matrix-cell { width: 72px; height: 72px; }
 
   body.focus:has(.q-fit) .inst-steps { margin-bottom: 10px; font-size: 1rem; line-height: 1.5; }
   body.focus:has(.q-fit) .inst-steps p { padding: 8px 0; }
   body.focus:has(.q-fit) .cmp th { padding: 4px 8px; }
   body.focus:has(.q-fit) .cmp td { padding: 1px 8px; }
-
-  body.focus:has(.q-fit) .sheet-cards {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-content: safe center;
-  }
-  body.focus:has(.q-fit) .sheet-card { gap: 6px 8px; padding: 8px 10px; }
-  body.focus:has(.q-fit) .sheet-mark { min-height: 34px; }
 
   body.focus:has(.q-fit) .feedback {
     flex-shrink: 0;
@@ -2447,6 +2399,22 @@ main:focus { outline: none; }
     margin-top: 8px;
     padding-top: 8px;
   }
+}
+
+/* Low desktop windows (a small laptop): the letter moves beside the drawing and everything tightens. */
+@media (min-width: 981px) and (max-height: 820px) {
+  body.focus:has(.q-fit) .q-stack { gap: 8px; }
+  body.focus:has(.q-fit) .q-stack .q-answers .omr-cubes .omr { flex-direction: row; gap: 10px; padding: 6px 8px; }
+  body.focus:has(.q-fit) .q-stack .q-answers .omr-line .omr { min-height: 46px; }
+  body.focus:has(.q-fit) .q-stack .figure-card { margin-bottom: 6px; padding: 8px; }
+  body.focus:has(.q-fit) .q-stack .cube-net,
+  body.focus:has(.q-fit) .q-stack .solid-net { height: 30vh; }
+  body.focus:has(.q-fit) .q-stack .prompt { margin-bottom: 0; }
+  body.focus:has(.q-fit) .inst-words { margin-bottom: 6px; }
+  body.focus:has(.q-fit) .q-stack .inst-words .chip { padding-block: 5px; }
+  body.focus:has(.q-fit) .inst-steps { margin-bottom: 6px; font-size: 0.95rem; line-height: 1.4; }
+  body.focus:has(.q-fit) .inst-steps p { padding: 5px 0; }
+  body.focus:has(.q-fit) .inst-grid td { height: 30px; }
 }
 
 .q-split, .q-stack { display: block; }

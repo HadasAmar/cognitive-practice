@@ -1635,10 +1635,6 @@ function drawDiagramSession(level, draw) {
 
 function sessionDraw(sectionId, level, mode) {
   const section = SECTIONS.find((item) => item.id === sectionId);
-  if (section?.sheet) {
-    const test = mode === "exam" ? section.sheetExam : (level === "hard" ? section.sheetHard : section.sheetEasy);
-    return { examples: mode === "exam" ? 0 : 2, test };
-  }
   if (section?.session) return mode === "exam" ? section.session.exam : section.session[level === "hard" ? "hard" : "easy"];
   return mode === "exam" ? DRAW.exam : (DRAW[level] || DRAW.hard);
 }

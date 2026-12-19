@@ -72,7 +72,7 @@ function sectionSeconds(section = currentSection(), level = state.level) {
 
 function practiceSizeLabel(section, levelId) {
   const count = sessionDraw(section.id, levelId, "practice").test;
-  return section.sheet ? `${count} זוגות` : `${count} שאלות`;
+  return `${count} שאלות`;
 }
 
 function practiceExampleCount(section = currentSection()) {
@@ -101,17 +101,15 @@ function pathCardHtml(section) {
   const examples = sessionDraw(section.id, "easy", "practice").examples;
   const steps = [];
   if (section.hasManual) steps.push("קוראים מסמך קצר");
-  steps.push(section.sheet ? `${examples} דוגמאות של זוג אחד` : `${examples} דוגמאות בלי שעון`);
-  steps.push(section.sheet ? "כל הזוגות יחד, עם שעון" : "שאלות עם שעון");
+  steps.push(`${examples} דוגמאות בלי שעון`);
+  steps.push("שאלות עם שעון");
   return `
     <section class="path-card">
       <p class="path-kicker">איך הסבב עובד</p>
       <ol class="path-steps">
         ${steps.map((label, index) => `<li><span class="stage-num">${index + 1}</span>${label}</li>`).join("")}
       </ol>
-      <p>${section.sheet
-        ? "קודם מתרגלים זוג אחרי זוג בלי שעון. רק אחר כך מופיעים כל הזוגות יחד, והסימונים נכנסים לציון."
-        : "קודם מתרגלים בלי שעון ורואים הסבר. רק אחר כך מתחילות השאלות שנכנסות לציון."}</p>
+      <p>קודם מתרגלים בלי שעון ורואים הסבר. רק אחר כך מתחילות השאלות שנכנסות לציון.</p>
     </section>
   `;
 }
@@ -378,7 +376,6 @@ window.addEventListener("beforeunload", (event) => {
 // Keyboard: 1–8 or א–ח pick an answer, arrows move between questions, Enter continues.
 document.addEventListener("keydown", (event) => {
   if (state.mode !== "test" && state.mode !== "examples") return;
-  if (state.mode === "test" && currentSection()?.sheet) return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.target.closest?.("input, textarea, select")) return;
 
@@ -901,7 +898,6 @@ function demoQuestions(sectionId) {
 }
 
 function examQuestionCount(section) {
-  if (section.sheet) return section.sheetExam;
   if (section.session) return section.session.exam.test;
   return DRAW.exam.test;
 }
@@ -1296,7 +1292,7 @@ function showExamIntro() {
           <li>
             <span class="mono step-num">${String(index + 1).padStart(2, "0")}</span>
             <span class="step-title">${section.title}</span>
-            <span class="step-meta"><span class="mono">${examQuestionCount(section)}</span> ${section.sheet ? "זוגות" : "שאלות"}</span>
+            <span class="step-meta"><span class="mono">${examQuestionCount(section)}</span> שאלות</span>
             <span class="mono step-time">${formatClock(EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS)}</span>
           </li>
         `).join("")}
@@ -1399,7 +1395,7 @@ function renderExamGate() {
       <h1>${section.title}</h1>
       <p class="muted">${isolateMath(section.instruction)}</p>
       <dl class="gate-meta">
-        <div><dt>${section.sheet ? "זוגות" : "שאלות"}</dt><dd class="mono">${count}</dd></div>
+        <div><dt>שאלות</dt><dd class="mono">${count}</dd></div>
         <div><dt>זמן</dt><dd class="mono">${formatClock(sectionSeconds(section))}</dd></div>
       </dl>
       <button type="button" class="primary wide" id="start-test">יאללה · מפעילים שעון</button>
@@ -1871,9 +1867,7 @@ function renderExample() {
   app.innerHTML = `
     <section class="q-screen q-fit">
       ${stageTrailHtml("examples")}
-      <p class="stage-note"><strong>זו דוגמה, לא שאלה לציון.</strong> ${section.sheet
-        ? "אין שעון, והסימון לא נכנס לציון. כאן רואים זוג אחד; בשאלות יופיעו כל הזוגות יחד."
-        : "אין שעון, והתשובה לא נכנסת לציון. סמני תשובה כדי לראות הסבר, ואז ממשיכים."}</p>
+      <p class="stage-note"><strong>זו דוגמה, לא שאלה לציון.</strong> אין שעון, והתשובה לא נכנסת לציון. סמני תשובה כדי לראות הסבר, ואז ממשיכים.</p>
       <p class="q-instruction">${isolateMath(section.instruction)}</p>
       ${manualToggleHtml()}
       <div class="q-body">${renderBody(section.id, question)}</div>
@@ -1927,6 +1921,10 @@ function bindExampleChoices(question, last) {
         ? `<strong>בול!</strong> ${explain}`
         : `<strong>כמעט.</strong> התשובה הנכונה היא ${displayAnswer(question)}. ${explain}`;
 
+      // The explanation takes room on a low screen: keep the marked answers in view.
+      const stack = app.querySelector(".q-stack");
+      if (stack) stack.scrollTop = stack.scrollHeight;
+
       const next = document.getElementById("example-next");
       next.disabled = false;
       next.textContent = last ? "לשאלות ←" : "לדוגמה הבאה ←";
@@ -1941,14 +1939,13 @@ function renderGate() {
   const section = currentSection();
   const count = testQuestions().length;
   const seconds = sectionSeconds(section);
-  const unit = section.sheet ? "זוגות" : "שאלות";
   const afterExamples = state.examplesSeen && !state.skipExamples;
   const title = state.skipExamples ? "ישר לשאלות" : afterExamples ? "הדוגמאות הסתיימו" : "עוד סיבוב";
   const lead = state.skipExamples
-    ? `דילגת על הדוגמאות. עכשיו ${count} ${unit} עם שעון, והתשובות נכנסות לציון.`
+    ? `דילגת על הדוגמאות. עכשיו ${count} שאלות עם שעון, והתשובות נכנסות לציון.`
     : afterExamples
-      ? `עכשיו מתחיל הסבב: ${count} ${unit} עם שעון. התשובות כאן נכנסות לציון.`
-      : `עוד סיבוב של ${count} ${unit} עם שעון.`;
+      ? `עכשיו מתחיל הסבב: ${count} שאלות עם שעון. התשובות כאן נכנסות לציון.`
+      : `עוד סיבוב של ${count} שאלות עם שעון.`;
   setScreen("gate");
   setTimeTrack(false);
   focusBar();
@@ -1959,14 +1956,12 @@ function renderGate() {
       <h1>${title}</h1>
       <p class="muted">${lead} השעון מתחיל בלחיצה.</p>
       <dl class="gate-meta">
-        <div><dt>${section.sheet ? "זוגות" : "שאלות"}</dt><dd class="mono">${count}</dd></div>
+        <div><dt>שאלות</dt><dd class="mono">${count}</dd></div>
         <div><dt>זמן</dt><dd class="mono">${formatClock(seconds)}</dd></div>
       </dl>
       <ul class="gate-tips">
-        ${section.sheet
-          ? "<li>כל הזוגות על מסך אחד. מתחת לכל זוג סמני „זהה” או „שונה”, ואז הגישי.</li>"
-          : `<li>סמני תשובה בכל שאלה. אפשר לחזור ולתקן דרך הנקודות, עד ההגשה.</li>
-        <li class="desk-only">מקשים <kbd>1</kbd>–<kbd>4</kbd> בחרי תשובה, והחיצים יעבירו אותך בין השאלות.</li>`}
+        <li>סמני תשובה בכל שאלה. אפשר לחזור ולתקן דרך הנקודות, עד ההגשה.</li>
+        <li class="desk-only">מקשים <kbd>1</kbd>–<kbd>4</kbd> בחרי תשובה, והחיצים יעבירו אותך בין השאלות.</li>
         ${section.hasManual ? "<li>המסמך יישאר זמין לך בכל רגע דרך הכפתור „פתיחת המסמך”.</li>" : ""}
       </ul>
       <button type="button" class="primary wide" id="start-test">מתחילים את השאלות · מפעילים שעון</button>
@@ -2031,10 +2026,6 @@ function dotsHtml() {
 }
 
 function renderTest() {
-  if (currentSection()?.sheet) {
-    renderSheet();
-    return;
-  }
   const section = currentSection();
   const questions = testQuestions();
   const question = questions[state.testIndex];
@@ -2078,70 +2069,6 @@ function renderTest() {
   document.getElementById("finish-btn")?.addEventListener("click", () => {
     const left = state.answers.filter((answer) => answer === null).length;
     if (left && !window.confirm(`נשארו לך ${left} שאלות בלי תשובה. לסיים בכל זאת?`)) return;
-    finishTest();
-  });
-}
-
-function renderSheet() {
-  const section = currentSection();
-  const questions = testQuestions();
-  const answered = state.answers.filter((answer) => answer !== null).length;
-  focusBar({
-    count: `נענו <span class="mono">${answered}</span> מתוך <span class="mono">${questions.length}</span>`,
-    timer: true,
-  });
-  updateTimerDisplay();
-  window.scrollTo(0, 0);
-
-  const left = questions.length - answered;
-  app.innerHTML = `
-    <section class="q-screen q-fit">
-      ${state.exam ? "" : stageTrailHtml("questions")}
-      ${state.exam ? "" : `<p class="stage-note">שלב השאלות · עם שעון. סמני כל זוג, ואז הגישי.</p>`}
-      <p class="q-instruction">${isolateMath(section.instruction)}</p>
-      <ol class="sheet-cards">
-        ${questions.map((question, index) => {
-          const mark = (choice, sign) => {
-            const on = state.answers[index] === choice;
-            return `<button type="button" class="sheet-mark ${on ? "selected" : ""}" data-row="${index}" data-choice="${choice}" aria-label="זוג ${index + 1}, ${choice}" aria-pressed="${on}"><span aria-hidden="true">${sign}</span>${choice}</button>`;
-          };
-          return `
-            <li class="sheet-card">
-              <bdi class="sheet-num">${escapeXml(question.left)}</bdi>
-              <bdi class="sheet-num">${escapeXml(question.right)}</bdi>
-              ${mark("זהה", "✓")}
-              ${mark("שונה", "✕")}
-            </li>
-          `;
-        }).join("")}
-      </ol>
-      <div class="q-footer">
-        <button type="button" class="primary" id="submit-btn">${left ? `הגשה · נשארו ${left}` : "הגשה"}</button>
-      </div>
-    </section>
-  `;
-
-  app.querySelectorAll("[data-row]").forEach((button) => {
-    button.addEventListener("click", () => {
-      if (state.mode !== "test") return;
-      const row = Number(button.dataset.row);
-      state.answers[row] = button.dataset.choice;
-      button.parentElement.querySelectorAll("[data-row]").forEach((item) => {
-        const on = item === button;
-        item.classList.toggle("selected", on);
-        item.setAttribute("aria-pressed", String(on));
-      });
-      const done = state.answers.filter((answer) => answer !== null).length;
-      const count = document.querySelector(".fb-count");
-      if (count) count.innerHTML = `נענו <span class="mono">${done}</span> מתוך <span class="mono">${questions.length}</span>`;
-      const submit = document.getElementById("submit-btn");
-      const remain = questions.length - done;
-      if (submit) submit.textContent = remain ? `הגשה · נשארו ${remain}` : "הגשה";
-    });
-  });
-  document.getElementById("submit-btn").addEventListener("click", () => {
-    const left = state.answers.filter((answer) => answer === null).length;
-    if (left && !window.confirm(`נשארו ${left} זוגות בלי סימון. להגיש בכל זאת?`)) return;
     finishTest();
   });
 }

@@ -31,19 +31,20 @@ QUESTIONS.cubes = [];
 QUESTIONS.matrix = [];
 QUESTIONS.grid = [];
 
-// Speed-and-accuracy sheet, as in the real exam: all the pairs on one screen, two minutes.
+// Speed and accuracy: one pair of long numbers at a time, two minutes for the whole round.
 SECTIONS.push(
   {
     id: "speed-numbers",
     title: "זריזות ודיוק במספרים",
-    blurb: "זוגות של מספרים ארוכים. בכל זוג מסמנים אם שני המספרים זהים.",
-    instruction: "לפנייך זוגות של מספרים. מתחת לכל זוג סמני אם הם זהים או שונים — גם הבדל של ספרה אחת נחשב. יש שתי דקות לכל הזוגות.",
+    blurb: "שני מספרים ארוכים זה מול זה. זהים לגמרי, או שיש הבדל?",
+    instruction: "השווי בין שני המספרים, ספרה אחר ספרה — גם הבדל של ספרה אחת הופך אותם לשונים. יש שתי דקות לכל הסבב.",
     seconds: 120,
     fixedTime: true,
-    sheet: true,
-    sheetEasy: 12,
-    sheetHard: 15,
-    sheetExam: 15,
+    session: {
+      easy: { examples: 2, test: 12 },
+      hard: { examples: 2, test: 15 },
+      exam: { examples: 0, test: 15 },
+    },
   },
 );
 EXAM_SECONDS["speed-numbers"] = 120;
@@ -1032,9 +1033,9 @@ function buildDiagramQuestions(rand, level) {
   });
 }());
 
-// ---------------------------------------------------------------- speed sheets
+// ---------------------------------------------------------------- speed and accuracy
 
-(function buildSpeedSheets() {
+(function buildSpeedPairs() {
   const rand = makeSeededRandom(20261219);
   const DIGITS = "0123456789";
   function changeAt(text, index, alphabet) {
