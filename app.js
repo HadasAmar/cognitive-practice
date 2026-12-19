@@ -783,16 +783,14 @@ function showWelcome(view = account.view) {
   setTopSide("");
 
   app.innerHTML = `
-    <section class="page-head welcome-head">
-      <div class="greet">
-        <p class="greet-sub">תרגול קוגניטיבי לפי נושאים, עם טיימר ו<em>מעקב</em> התקדמות.</p>
-      </div>
-      ${tai("pencil", "היי, אני טיי. אפשר להתחבר לחשבון, או להתחיל ממבחן קצר לדוגמה בלי להירשם.", { size: "s" })}
-    </section>
+    <p class="greet-sub welcome-sub">תרגול קוגניטיבי לפי נושאים, עם טיימר ו<em>מעקב</em> התקדמות.</p>
 
     <div class="welcome-grid">
       <section class="sheet auth-card" id="auth-card">${authCardHtml(view)}</section>
-      ${demoCardHtml()}
+      <div class="welcome-side">
+        ${tai("pencil", "היי, אני טיי. אפשר להתחבר לחשבון, או להתחיל ממבחן קצר לדוגמה בלי להירשם.", { size: "s" })}
+        ${demoCardHtml()}
+      </div>
     </div>
   `;
   bindAuthCard();
@@ -1177,10 +1175,10 @@ function demoCardHtml() {
   const total = SECTIONS.reduce((sum, section) => sum + demoSeconds(section.id), 0);
   return `
     <section class="sheet demo-card">
-      <p class="kicker">בלי הרשמה</p>
+      <p class="kicker">לא נדרשת הרשמה</p>
       <h2>מבחן לדוגמה</h2>
-      <p class="muted">${SECTIONS.length} נושאים · ${DEMO_PER_SECTION} שאלות קבועות בכל נושא · כ־${Math.round(total / 60)} דקות.</p>
-      <p class="muted">טעימה קצרה מכל החלקים, עם טיימר כמו במבחן האמיתי. התוצאה לא נשמרת.</p>
+      <p class="muted">במבחן לדוגמה כוללים ${SECTIONS.length} נושאים, עם ${DEMO_PER_SECTION} שאלות לכל נושא, אורך המבחן הוא כ־${Math.round(total / 60)} דקות.</p>
+      <p class="muted">המבחן מכיל טעימה קצרה מכל החלקים עם טיימר פעיל, התוצאות לא נשמרות.</p>
       <button type="button" class="primary" id="demo-btn">למבחן לדוגמה</button>
     </section>
   `;
@@ -1196,7 +1194,7 @@ function showDemoIntro() {
   app.innerHTML = `
     <button type="button" class="back-link" id="back-entry">→ חזרה</button>
     <section class="sheet exam-intro">
-      <p class="kicker">בלי הרשמה</p>
+      <p class="kicker">לא נדרשת הרשמה</p>
       <h1>מבחן לדוגמה</h1>
       <p class="muted">כל הנושאים ברצף, ${DEMO_PER_SECTION} שאלות בכל נושא. השאלות קבועות, כדי שתוכלי לחזור ולהשוות תוצאות, ולכל חלק יש שעון משלו.</p>
       <ol class="exam-steps">
