@@ -136,7 +136,10 @@ function escapeXml(value) {
 
 // "4×6" or "2×4 = 8" inside Hebrew text would render reversed (6×4). Keep each expression left-to-right.
 function isolateMath(text) {
-  return String(text ?? "").replace(/\d+(?:\s*[×+\-=]\s*\d+)+%?/g, (match) => `<span dir="ltr" class="math">${match}</span>`);
+  // Whole exercises (also with ÷, decimals and fractions), and a signed number on its own ("-3", "×2/3").
+  // "3 פחות 6 = -3" is a Hebrew sentence, so it keeps its direction and only "-3" is isolated.
+  return String(text ?? "").replace(/(^|[\s(])([-−×÷]\d+(?:[./]\d+)?)(?=$|[\s.,)])|\d+(?:[./]\d+)?\s*[×÷+\-−]\s*\d+(?:[./]\d+)?(?:\s*[×÷+\-−=]\s*[-−]?\d+(?:[./]\d+)?)*%?/g,
+    (match, before, signed) => (signed ? `${before}<span dir="ltr" class="math">${signed}</span>` : `<span dir="ltr" class="math">${match}</span>`));
 }
 
 // Rounds of a topic that was removed from the site stay in the account, but are not shown.
