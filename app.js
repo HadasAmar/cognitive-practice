@@ -22,10 +22,10 @@ const NAV_FOR_MODE = {
 
 const TIPS = [
   "בסדרות מספרים: תבדקי קודם הפרשים, אחר כך מכפלות, ורק בסוף חפשי שתי סדרות שזורות.",
-  "בזיהוי צמדים: אל תסרקי את הכול בבת אחת - חלקי את המחרוזת למקטעים של 3–4 תווים.",
+  "בזיהוי צמדים: אל תסרקי את הכול בבת אחת. חלקי את המחרוזת למקטעים של 3-4 תווים.",
   "נתקעת על שאלה? תדלגי. תוכלי לחזור אליה בקלות דרך הנקודות למעלה.",
   "בתיבות: סופרים רק פאות שנוגעות במלואן. פינה או צלע משותפת לא נחשבות.",
-  "בתחביר: לפני שמתחילים לספור, שימי לב מאיזה צד סופרים - מימין או משמאל.",
+  "בתחביר: לפני שמתחילים לספור, שימי לב מאיזה צד סופרים: מימין או משמאל.",
   "ביחס בין כמויות: קודם מצאי את הסכום הישן ופי כמה הכמות השתנתה, ורק אז הכפילי את החלק ששאלו עליו.",
   "דקה של נשימה עמוקה לפני מבחן מלא תוסיף לך יותר מעוד סבב בלחץ.",
 ];
@@ -52,28 +52,22 @@ const state = {
 
 /* ---------- helpers ---------- */
 
-function roundToMinute(seconds) {
-  return Math.max(60, Math.round(Number(seconds) / 60) * 60);
-}
-
 function sectionSeconds(section = currentSection(), level = state.level) {
   if (state.exam && section) {
     if (state.exam.demo) return demoSeconds(section.id);
-    return roundToMinute(EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS);
+    return EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS;
   }
   if (section?.hasManual) {
     const base = section.seconds || 480;
-    if (level === "easy") return roundToMinute(base * 0.85);
-    if (level === "hard") return roundToMinute(base * 1.1);
-    return roundToMinute(base);
+    if (level === "easy") return Math.round(base * 0.85);
+    if (level === "hard") return Math.round(base * 1.1);
+    return base;
   }
   const base = section?.seconds || DEFAULT_TEST_SECONDS;
-  if (section?.fixedTime) return roundToMinute(base);
-  const easy = roundToMinute(base * 1.15);
-  const hard = roundToMinute(base * 0.85);
-  if (level === "easy") return easy === hard ? easy + 60 : easy;
-  if (level === "hard") return hard;
-  return roundToMinute(base);
+  if (section?.fixedTime) return base;
+  if (level === "easy") return Math.round(base * 1.15);
+  if (level === "hard") return Math.round(base * 0.85);
+  return base;
 }
 
 function practiceSizeLabel(section, levelId) {
@@ -250,8 +244,8 @@ function adminLinkHtml(className) {
 
 function setProfileTop() {
   setTopSide(`${profileChip()}${adminLinkHtml("admin-chip")}`);
-  document.getElementById("profile-chip")?.addEventListener("click", async () => {
-    if (await confirmLeave()) showMe();
+  document.getElementById("profile-chip")?.addEventListener("click", () => {
+    if (confirmLeave()) showMe();
   });
 }
 
@@ -289,82 +283,22 @@ function focusBar({ label = focusLabel(), count = "", timer = false } = {}) {
       <span class="fb-timer" id="fb-timer" aria-live="off">${timer ? timerHtml() : ""}</span>
     </div>
   `);
-  document.getElementById("fb-exit").addEventListener("click", async () => {
-    if (await confirmLeave()) showEntry();
-  });
-}
-
-function pauseTimer() {
-  if (!state.timerId) return false;
-  clearInterval(state.timerId);
-  state.timerId = null;
-  return true;
-}
-
-function askConfirm({ title, text, confirmLabel = "אישור", cancelLabel = "ביטול", danger = false }) {
-  document.getElementById("site-confirm")?.remove();
-  return new Promise((resolve) => {
-    const dialog = document.createElement("dialog");
-    dialog.id = "site-confirm";
-    dialog.className = "site-confirm";
-    dialog.setAttribute("aria-labelledby", "site-confirm-title");
-    dialog.innerHTML = `
-      <h2 id="site-confirm-title">${escapeXml(title)}</h2>
-      <p>${escapeXml(text)}</p>
-      <div class="site-confirm-actions">
-        <button type="button" class="primary${danger ? " danger" : ""}" id="site-confirm-yes">${escapeXml(confirmLabel)}</button>
-        <button type="button" class="ghost" id="site-confirm-no">${escapeXml(cancelLabel)}</button>
-      </div>
-    `;
-    document.body.appendChild(dialog);
-    let settled = false;
-    const finish = (value) => {
-      if (settled) return;
-      settled = true;
-      if (dialog.open) dialog.close();
-      dialog.remove();
-      resolve(value);
-    };
-    dialog.addEventListener("cancel", (event) => {
-      event.preventDefault();
-      finish(false);
-    });
-    dialog.querySelector("#site-confirm-yes").addEventListener("click", () => finish(true));
-    dialog.querySelector("#site-confirm-no").addEventListener("click", () => finish(false));
-    dialog.addEventListener("click", (event) => {
-      if (event.target === dialog) finish(false);
-    });
-    dialog.showModal();
-    dialog.querySelector("#site-confirm-no").focus();
+  document.getElementById("fb-exit").addEventListener("click", () => {
+    if (confirmLeave()) showEntry();
   });
 }
 
 // Asks before throwing away a running test or a full exam.
-async function confirmLeave() {
-  const resume = state.mode === "test" || Boolean(state.exam && state.mode !== "exam-results");
-  const paused = resume ? pauseTimer() : false;
+function confirmLeave() {
   if (state.exam && state.mode !== "exam-results") {
-    const ok = await askConfirm(state.exam.demo
-      ? { title: "לצאת מהמבחן לדוגמה?", text: "התוצאה לא תישמר.", confirmLabel: "יציאה" }
-      : { title: "לצאת מהמבחן המלא?", text: "רק החלקים שכבר סיימת יישמרו.", confirmLabel: "יציאה" });
-    if (!ok) {
-      if (paused) startTimer();
-      return false;
-    }
+    const question = state.exam.demo
+      ? "לצאת מהמבחן לדוגמה? התוצאה לא תישמר."
+      : "לצאת מהמבחן המלא? רק החלקים שכבר סיימת יישמרו.";
+    if (!window.confirm(question)) return false;
     state.exam = null;
   } else if (state.mode === "test") {
     const answered = state.answers.filter((answer) => answer !== null).length;
-    if (answered) {
-      const ok = await askConfirm({
-        title: "לצאת עכשיו?",
-        text: "התשובות מהסבב הזה לא יישמרו.",
-        confirmLabel: "יציאה",
-      });
-      if (!ok) {
-        if (paused) startTimer();
-        return false;
-      }
-    }
+    if (answered && !window.confirm("לצאת עכשיו? התשובות מהסבב הזה לא יישמרו.")) return false;
   }
   clearTimers();
   setTimeTrack(false);
@@ -373,197 +307,16 @@ async function confirmLeave() {
 
 /* ---------- Tai ---------- */
 
-function tai(pose, text, { size = "l", extra = "", action = null, mark = "" } = {}) {
+function tai(pose, text, { size = "l", extra = "" } = {}) {
   return `
     <div class="tai tai-${size} ${extra}">
-      <span class="tai-figure">
-        <img class="tai-img" src="assets/tai/${pose}.svg?v=33" alt="" />
-        ${mark ? `<span class="tai-mark" aria-hidden="true">${mark}</span>` : ""}
-      </span>
+      <img class="tai-img" src="assets/tai/${pose}.svg?v=33" alt="" />
       <div class="tai-bubble" role="note">
         <span class="tai-name">טיי</span>
         <p class="tai-text">${text}</p>
-        ${action ? `<button type="button" class="tai-go" id="${action.id}">${action.label}</button>` : ""}
       </div>
     </div>
   `;
-}
-
-const CATEGORY_GUIDES = {
-  nabiya: {
-    lead: "כאן קוראים מפרט של מערכת השקיה, ועונים רק לפי מה שכתוב בו.",
-    rules: [
-      "אין צורך בידע מוקדם. כל הכללים מופיעים במסמך.",
-      "אם המתכון לא תקין, עוצרים שם ולא בודקים צינורות או מקום.",
-      "סדר הבדיקות קובע את מצב הלוח: תקין, אזהרה, שגיאה או תקיעה.",
-    ],
-    approach: "סכמי על דף את חלקי המערכת, חמשת ערכי המתכון, סדר הבדיקות ומצבי הלוח. אחר כך עברי על כל שאלה לפי אותו סדר.",
-  },
-  numbers: {
-    lead: "מופיעה סדרת מספרים, וצריך למצוא את המספר הבא.",
-    rules: [
-      "החוק יכול להיות חיבור, חיסור, כפל, או שילוב שלהם.",
-      "לפעמים שתי סדרות שזורות זו בזו.",
-      "בודקים את כל הסדרה, לא רק את שני המספרים האחרונים.",
-    ],
-    approach: "חשבי את ההפרשים בין איברים סמוכים. אם אין חוק קבוע, בדקי כפל, או פצלי לאיברים במקומות הזוגיים והאי־זוגיים.",
-  },
-  shapes: {
-    lead: "סדרת צורות מתקדמת לפי כמה חוקים במקביל, וצריך לבחור את הצורה הבאה.",
-    rules: [
-      "כל תכונה יכולה להשתנות בנפרד: סוג הצורה, סיבוב, מילוי, גודל ומספר הנקודות.",
-      "המסיחים דומים מאוד לצורה הנכונה.",
-      "חוק אחד נכון לא מספיק אם תכונה אחרת לא מתאימה.",
-    ],
-    approach: "עקבי אחרי תכונה אחת בכל פעם לאורך כל הסדרה. רק אפשרות שמתאימה לכל התכונות היא התשובה.",
-  },
-  diagram: {
-    lead: "התרשים מראה מה כל צורה עושה למחרוזת אותיות.",
-    rules: [
-      "כל צורה מייצגת פעולה: למשל היפוך, הזזה או החלפה.",
-      "מפעילים את הפעולות לפי הסדר שבתרשים.",
-      "עונים בדיוק לפי מה שהשאלה ביקשה.",
-    ],
-    approach: "פענחי קודם מה כל צורה עושה על דוגמה קצרה. אחר כך הפעילי את הפעולות על המילה לפי הסדר, בלי לדלג על שלב.",
-  },
-  syntax: {
-    lead: "יש הוראה מדויקת על אותיות, מילים או חודשים, וצריך למצוא את הפריט הנכון.",
-    rules: [
-      "קוראים את ההוראה עד הסוף.",
-      "שמים לב לתנאי, ולכיוון הספירה: מימין או משמאל.",
-      "בוחרים את המילה או האות המדויקת ברשימה.",
-    ],
-    approach: "סמני באצבע את נקודת ההתחלה, וספרי לפי הכיוון שכתוב. אם יש תנאי, בדקי אותו לפני שבוחרים תשובה.",
-  },
-  pairs: {
-    lead: "מופיעות שתי מחרוזות ארוכות, וצריך לקבוע אם הן זהות.",
-    rules: [
-      "זהות פירושה אותו רצף לכל האורך.",
-      "הבדל של תו אחד כבר הופך אותן לשונות.",
-      "כדאי להשוות מקטעים, לא רק את ההתחלה.",
-    ],
-    approach: "עברי על המחרוזות בקבוצות קצרות. ברגע שמופיע הבדל, אפשר לסמן שהן שונות.",
-  },
-  boxes: {
-    lead: "מופיע מבנה של תיבות, וצריך לספור בכמה תיבות התיבה האדומה נוגעת.",
-    rules: [
-      "נגיעה נחשבת רק כשיש חפיפה של פאה שלמה.",
-      "נגיעה בצלע או בפינה לא נספרת.",
-      "סופרים מעל, מתחת, בצדדים ומאחור, לפי מה שרואים.",
-    ],
-    approach: "עברי על ששת הכיוונים סביב התיבה האדומה. תיבה מאחור נספרת כשהגג שלה צמוד לגג האדום באותו גובה.",
-  },
-  cubes: {
-    lead: "מופיעה פריסה של קובייה, וצריך לבחור איזו קובייה אפשר לקבל ממנה.",
-    rules: [
-      "מקפלים כשהציורים פונים החוצה.",
-      "פאות נגדיות בפריסה לא יכולות להופיע יחד בקובייה.",
-      "סדר הפאות סביב פינה וכיוון הסימנים חייבים להתאים.",
-    ],
-    approach: "בחרי פאה מרכזית, וקפלי סביבה את השכנות. פסלי כל אפשרות שיש בה פאות נגדיות, סדר הפוך או סימן מסובב.",
-  },
-  matrix: {
-    lead: "לוח של 3×3 עם צורות, וחסרה משבצת אחת.",
-    rules: [
-      "החוק יכול לפעול לאורך שורות, עמודות, או שניהם.",
-      "בודקים בנפרד סוג צורה, כמות, מילוי, סיבוב ונקודות.",
-      "לפעמים קווים מתחברים או מתבטלים בין משבצות.",
-    ],
-    approach: "בדקי רכיב אחד בכל פעם על פני השורות והעמודות. המשבצת החסרה צריכה להשלים את כל החוקים שנמצאו.",
-  },
-  grid: {
-    lead: "בלוח מופיעים מספרים בערבוביה, ומספר אחד מהטווח חסר.",
-    rules: [
-      "כל המספרים בטווח אמורים להופיע פעם אחת.",
-      "המספרים לא מסודרים לפי סדר.",
-      "מחפשים את המספר שלא מופיע.",
-    ],
-    approach: "עברי על הטווח לפי הסדר, וסמני בראש או על דף כל מספר שכבר מצאת. המספר שנשאר הוא התשובה.",
-  },
-  "speed-numbers": {
-    lead: "בכל סבב משווים זוגות של מספרים ארוכים, בזמן קצוב.",
-    rules: [
-      "זהים רק אם כל הספרות זהות ובאותו סדר.",
-      "הבדל של ספרה אחת מספיק כדי לסמן שונים.",
-      "הסבב כולו מוגבל בזמן.",
-    ],
-    approach: "השווי ספרה אחרי ספרה משמאל לימין. ברגע שיש הבדל, סמני שונים ועברי לזוג הבא.",
-  },
-  instructions: {
-    lead: "יש שורת מילים, הוראה עם שני חישובים, וטבלת אותיות.",
-    rules: [
-      "סופרים את המילים לפי הסדר שבהוראה.",
-      "מחשבים שני הפרשים של מספר אותיות, ובודקים אם הם שווים.",
-      "לפי התוצאה בוחרים תא בטבלה, ומסמנים את השורה שלו.",
-    ],
-    approach: "חשבי קודם את שני ההפרשים. רק אחר כך פתחי את הטבלה, מצאי את התא לפי ההוראה, ובחרי את השורה.",
-  },
-  solids: {
-    lead: "מופיעה פריסה של גוף תלת־ממדי, וארבע צורות מוכנות.",
-    rules: [
-      "מקפלים לאורך הקווים המשותפים.",
-      "רק צורה אחת יכולה להתקבל מהפריסה.",
-      "בודקים אילו פאות נפגשות, ובאיזה כיוון.",
-    ],
-    approach: "בחרי פאה בולטת בפריסה, וקפלי סביבה. פסלי צורה שבה פאה נמצאת בצד הלא נכון או בכיוון הפוך.",
-  },
-  analogies: {
-    lead: "מופיע זוג מילים לדוגמה, וצריך למצוא זוג עם אותו יחס.",
-    rules: [
-      "מחפשים את סוג הקשר, לא רק עולם תוכן דומה.",
-      "היחס יכול להיות חלק־שלם, סיבה, כלי, דרגה ועוד.",
-      "זוג מאותו נושא לא תמיד שומר על אותו יחס.",
-    ],
-    approach: "נסחי במשפט קצר את היחס בזוג העליון. אחר כך בדקי איזו אפשרות מקיימת בדיוק את אותו משפט.",
-  },
-  ratios: {
-    lead: "הכמות משתנה, אבל היחס בין החלקים נשאר קבוע.",
-    rules: [
-      "קודם מחשבים את הסכום המקורי.",
-      "מוצאים פי כמה הכמות גדלה או קטנה.",
-      "מכפילים רק את החלק ששאלו עליו.",
-    ],
-    approach: "חברי את החלקים הישנים, חשבי את יחס השינוי, והכפילי את החלק המבוקש. בלי מחשבון, כדאי לעבוד עם חצאים, שלישים ורבעים.",
-  },
-};
-
-function categoryGuideHtml(section) {
-  const guide = CATEGORY_GUIDES[section.id];
-  if (!guide) return "";
-  return `
-    <div class="tai-guide" id="tai-guide">
-      <div class="tai-guide-card" role="dialog" aria-modal="true" aria-labelledby="tai-guide-title">
-        ${tai("think", guide.lead, { extra: "tai-pop", mark: "?" })}
-        <div class="tai-guide-copy">
-          <h2 id="tai-guide-title">${section.title}</h2>
-          <h3>החוקים</h3>
-          <ul>${guide.rules.map((rule) => `<li>${rule}</li>`).join("")}</ul>
-          <h3>איך ניגשים</h3>
-          <p>${guide.approach}</p>
-          <button type="button" class="primary" id="tai-guide-close">הבנתי, להמשך</button>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-function bindCategoryGuide() {
-  const overlay = document.getElementById("tai-guide");
-  const close = document.getElementById("tai-guide-close");
-  if (!overlay || !close) return;
-  const dismiss = () => overlay.remove();
-  close.addEventListener("click", dismiss);
-  overlay.addEventListener("click", (event) => {
-    if (event.target === overlay) dismiss();
-  });
-  close.focus({ preventScroll: true });
-}
-
-function suggestionAction(suggestion) {
-  if (!suggestion.sectionId) return null;
-  const section = SECTIONS.find((item) => item.id === suggestion.sectionId);
-  if (!section) return null;
-  return { id: "tai-go", label: `ל„${section.title}” ←`, sectionId: section.id };
 }
 
 function homeSuggestion(history) {
@@ -601,20 +354,20 @@ function resultMessage({ percent, prevBest, skipped, total }) {
   }
   if (percent >= PASS_PERCENT) return { pose: "cheer", text: "אחלה סבב! עוד אחד כזה, ואפשר לקחת הפסקה בראש שקט." };
   if (skipped > total / 3) {
-    return { pose: "think", text: "לא מעט שאלות נשארו ריקות. טיפ קטן להבא: לא מתעכבים על שאלה עקשנית - מדלגים וחוזרים בסוף." };
+    return { pose: "think", text: "לא מעט שאלות נשארו ריקות. טיפ קטן להבא: לא מתעכבים על שאלה עקשנית, מדלגים וחוזרים בסוף." };
   }
   return { pose: "think", text: "הכול בסדר, ככה לומדים. ההסברים מחכים לך מתחת לשאלות האדומות." };
 }
 
 /* ---------- global listeners ---------- */
 
-homeBtn.addEventListener("click", async () => {
-  if (await confirmLeave()) showEntry();
+homeBtn.addEventListener("click", () => {
+  if (confirmLeave()) showEntry();
 });
 
-nav.addEventListener("click", async (event) => {
+nav.addEventListener("click", (event) => {
   const button = event.target.closest("[data-nav]");
-  if (!button || !(await confirmLeave())) return;
+  if (!button || !confirmLeave()) return;
   const target = button.dataset.nav;
   if (target === "home") showHome();
   if (target === "exam") showExamIntro();
@@ -629,9 +382,8 @@ window.addEventListener("beforeunload", (event) => {
   }
 });
 
-// Keyboard: 1–8 or א–ח pick an answer, arrows move between questions, Enter continues.
+// Keyboard: 1-8 or א-ח pick an answer, arrows move between questions, Enter continues.
 document.addEventListener("keydown", (event) => {
-  if (document.getElementById("site-confirm")) return;
   if (state.mode !== "test" && state.mode !== "examples") return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.target.closest?.("input, textarea, select")) return;
@@ -686,14 +438,13 @@ if (window.location.pathname !== "/" || window.location.search) window.history.r
 
 const AUTH_ERRORS = {
   email_taken: "כבר יש לך חשבון עם המייל הזה. אפשר להיכנס ישר, או לאפס סיסמה אם שכחת.",
-  invalid_email: "נראה שכתובת המייל לא תקינה - שווה לבדוק שאין שגיאת הקלדה.",
-  weak_password: "הסיסמה קצרה מדי - צריך לפחות 8 תווים.",
-  name_required: "כתבי כאן שם מלא - שם פרטי ושם משפחה.",
-  age_required: "כתבי כאן את הגיל שלך במספר, למשל 24.",
+  invalid_email: "נראה שכתובת המייל לא תקינה. שווה לבדוק שאין שגיאת הקלדה.",
+  weak_password: "הסיסמה קצרה מדי, צריך לפחות 8 תווים.",
+  name_required: "כתבי כאן שם מלא: שם פרטי ושם משפחה.",
   bad_credentials: "המייל או הסיסמה לא מסתדרים. נסי שוב.",
   too_many_requests: "נרשמו יותר מדי ניסיונות ברצף. קחי כמה דקות ונסי שוב.",
   network: "נראה שאין חיבור לאינטרנט. בדקי את הרשת ונסי שוב.",
-  invalid_token: "הקישור הזה כבר לא בתוקף. אפשר לבקש חדש - זה עניין של שנייה.",
+  invalid_token: "הקישור הזה כבר לא בתוקף. אפשר לבקש חדש, זה עניין של שנייה.",
   google_not_configured: "הכניסה עם Google עוד לא זמינה כאן. בינתיים אפשר להיכנס או להירשם עם מייל.",
   blocked: "החשבון הזה חסום כרגע. אם נראה לך שזו טעות, כתבי לנו דרך „צור קשר”.",
   google_failed: "הכניסה עם Google לא הצליחה הפעם. נסי שוב בעוד רגע.",
@@ -758,9 +509,7 @@ function showEntry() {
     return;
   }
   if (account.user && getActiveProfile()) {
-    // Google and older accounts never met the question in the sign-up form.
-    if (account.user.askAge) showAge();
-    else showHome();
+    showHome();
     return;
   }
   showWelcome();
@@ -786,14 +535,16 @@ function showWelcome(view = account.view) {
   setTopSide("");
 
   app.innerHTML = `
-    <p class="greet-sub welcome-sub">תרגול קוגניטיבי לפי נושאים, עם טיימר ו<em>מעקב</em> התקדמות.</p>
+    <section class="page-head welcome-head">
+      <div class="greet">
+        <p class="greet-sub">תרגול קוגניטיבי לפי נושאים, עם טיימר ו<em>מעקב</em> התקדמות.</p>
+      </div>
+      ${tai("pencil", "היי, אני טיי. אפשר להתחבר לחשבון, או להתחיל ממבחן קצר לדוגמה בלי להירשם.", { size: "s" })}
+    </section>
 
     <div class="welcome-grid">
       <section class="sheet auth-card" id="auth-card">${authCardHtml(view)}</section>
-      <div class="welcome-side">
-        ${tai("pencil", "היי, אני טיי. אפשר להתחבר לחשבון, או להתחיל ממבחן קצר לדוגמה בלי להירשם.", { size: "s" })}
-        ${demoCardHtml()}
-      </div>
+      ${demoCardHtml()}
     </div>
   `;
   bindAuthCard();
@@ -834,8 +585,7 @@ function authCardHtml(view) {
     </div>
     <div class="or-line"><span>או עם כתובת מייל</span></div>
     <form class="auth-form" id="auth-form" data-view="${view}" novalidate>
-      ${signup ? `<label class="field"><span>שם מלא</span><input name="name" autocomplete="name" maxlength="40" placeholder="שם פרטי ושם משפחה" required /></label>
-      ${ageField("מה הגיל שלך?")}` : ""}
+      ${signup ? `<label class="field"><span>שם מלא</span><input name="name" autocomplete="name" maxlength="40" placeholder="שם פרטי ושם משפחה" required /></label>` : ""}
       <label class="field"><span>מייל</span><input type="email" name="email" autocomplete="email" dir="ltr" required /></label>
       <label class="field"><span>סיסמה</span>${passwordInput(`name="password" autocomplete="${signup ? "new-password" : "current-password"}" dir="ltr" minlength="${signup ? 8 : 1}" required`)}${signup ? `<small>לפחות 8 תווים</small>` : ""}</label>
       <p class="auth-error" id="auth-error" role="alert" hidden></p>
@@ -869,7 +619,6 @@ function bindAuthCard() {
   mountGoogleButton(document.getElementById("google-slot"), account.view === "signup");
 
   const form = document.getElementById("auth-form");
-  bindAgeField(form);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(form));
@@ -891,12 +640,10 @@ function bindAuthCard() {
 
     if (view === "signup") {
       const name = String(data.name || "").trim().replace(/\s+/g, " ");
-      if (name.split(" ").length < 2 || name.length < 4) return showAuthError("כתבי כאן שם מלא - שם פרטי ושם משפחה.");
-      const age = readAge(data.age);
-      if (!age) return showAuthError(AUTH_ERRORS.age_required);
+      if (name.split(" ").length < 2 || name.length < 4) return showAuthError("כתבי כאן שם מלא: שם פרטי ושם משפחה.");
       if (!email) return showAuthError("חסרה כתובת מייל.");
       if (String(data.password || "").length < 8) return showAuthError("הסיסמה צריכה להכיל לפחות 8 תווים.");
-      runAuth(submit, () => window.Auth.signUp(name, age, email, data.password));
+      runAuth(submit, () => window.Auth.signUp(name, email, data.password));
       return;
     }
 
@@ -1083,70 +830,6 @@ function showVerify() {
   document.getElementById("signout-btn").addEventListener("click", () => window.Auth?.signOut());
 }
 
-/* ---------- how old are you ---------- */
-
-// A whole number between 10 and 120, or null. The server checks the same range.
-function readAge(value) {
-  const text = String(value || "").trim();
-  const age = /^\d{1,3}$/.test(text) ? Number(text) : 0;
-  return age >= 10 && age <= 120 ? age : null;
-}
-
-function ageField(label, value = "") {
-  return `<label class="field"><span>${label}</span><input name="age" inputmode="numeric" maxlength="3" autocomplete="off" value="${value}" required /><small class="age-note" role="status" hidden>מתחת לגיל 18 נרשמים באישור הורה או אפוטרופוס.</small></label>`;
-}
-
-function bindAgeField(form) {
-  const input = form.querySelector("input[name=age]");
-  if (!input) return;
-  const note = form.querySelector(".age-note");
-  const update = () => {
-    const age = readAge(input.value);
-    note.hidden = !age || age >= 18;
-  };
-  input.addEventListener("input", update);
-  update();
-}
-
-// One question. `back` is where to go from here: home, or the account page it was opened from.
-function showAge(back = showHome) {
-  clearTimers();
-  setScreen("welcome");
-  setTimeTrack(false);
-  setTopSide("");
-  const fromAccount = back === showAccount;
-  app.innerHTML = `
-    <section class="sheet verify-card">
-      ${tai("pencil", fromAccount ? "השתנה משהו? מעדכנות וממשיכות." : "עוד שאלה אחת קטנה, ומתחילות לתרגל.", { size: "s" })}
-      <h1>מה הגיל שלך?</h1>
-      <form class="auth-form" id="age-form" novalidate>
-        ${ageField("גיל", account.user?.age || "")}
-        <p class="auth-error" id="auth-error" role="alert" hidden></p>
-        <button type="submit" class="primary wide">${fromAccount ? "שמרי" : "שמרי והמשיכי"}</button>
-      </form>
-      <button type="button" class="link-btn" id="age-later">${fromAccount ? "חזרה לחשבון" : "אולי אחר כך"}</button>
-    </section>
-  `;
-  const form = document.getElementById("age-form");
-  bindAgeField(form);
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const age = readAge(new FormData(form).get("age"));
-    if (!age) return showAuthError(AUTH_ERRORS.age_required);
-    runAuth(form.querySelector("[type=submit]"), async () => {
-      account.user = await window.Auth.setAge(age);
-      if (form.isConnected) back();
-    });
-  });
-  document.getElementById("age-later").addEventListener("click", () => {
-    if (!fromAccount) {
-      account.user.askAge = false;
-      window.Auth.ageLater().catch(() => {}); // not saved: asked again on the next visit
-    }
-    back();
-  });
-}
-
 function showAccount() {
   const profile = getActiveProfile();
   if (!AUTH_ENABLED || !profile || !account.user) {
@@ -1167,7 +850,7 @@ function showAccount() {
         <h1>החשבון שלי</h1>
         <p class="muted">כל ההיסטוריה והגרפים נשמרים בחשבון שלך, כך שאפשר להמשיך בדיוק מאיפה שעצרת מכל מכשיר.</p>
       </div>
-      ${tai("cheer", rounds.length ? `כבר ${rounds.length} סבבים מאחורייך - קצב מעולה.` : "הכול מוכן, רק מחכה לסבב הראשון. נתחיל?", { size: "s" })}
+      ${tai("cheer", rounds.length ? `כבר ${rounds.length} סבבים מאחורייך, קצב מעולה.` : "הכול מוכן, רק מחכה לסבב הראשון. נתחיל?", { size: "s" })}
     </section>
 
     <div class="badges account-badges">
@@ -1194,7 +877,6 @@ function showAccount() {
       <div><dt>סבבי תרגול</dt><dd class="mono">${rounds.length - exams.length}</dd></div>
       <div><dt>מבחנים מלאים</dt><dd class="mono">${exams.length}</dd></div>
       <div><dt>תרגול אחרון</dt><dd>${rounds.length ? formatShortDate(rounds[rounds.length - 1].at) : "-"}</dd></div>
-      <div><dt>גיל</dt><dd>${account.user.age ? `<span class="mono">${account.user.age}</span> · ` : ""}<button type="button" class="link-btn" id="age-btn">${account.user.age ? "עדכון" : "הוספה"}</button></dd></div>
     </dl>
 
     <div class="actions">
@@ -1202,28 +884,14 @@ function showAccount() {
       <button type="button" class="ghost" id="signout-btn">התנתקות</button>
     </div>
   `;
-  document.getElementById("age-btn").addEventListener("click", () => showAge(showAccount));
-  document.getElementById("signout-btn").addEventListener("click", async () => {
-    const ok = await askConfirm({
-      title: "להתנתק מהחשבון?",
-      text: "אפשר להתחבר שוב אחר כך עם אותו מייל.",
-      confirmLabel: "התנתקות",
-    });
-    if (ok) window.Auth?.signOut();
+  document.getElementById("signout-btn").addEventListener("click", () => {
+    if (window.confirm("בטוחה שאת רוצה להתנתק מהחשבון?")) window.Auth?.signOut();
   });
 }
 
 /* ---------- sample exam (no sign-up) ---------- */
 
 const DEMO_PER_SECTION = 5;
-
-// A taste only: one topic for each kind of thinking in the real exam (numbers, inference,
-// attention, space, shapes, words), none of which needs a document to read first.
-const DEMO_SECTION_IDS = ["numbers", "diagram", "pairs", "cubes", "matrix", "analogies"];
-
-function demoSections() {
-  return SECTIONS.filter((section) => DEMO_SECTION_IDS.includes(section.id));
-}
 
 // The same questions every time: level 1, spread evenly over each bank.
 function demoQuestions(sectionId) {
@@ -1253,14 +921,14 @@ function demoSeconds(sectionId) {
 }
 
 function demoCardHtml() {
-  const sections = demoSections();
-  const total = sections.reduce((sum, section) => sum + demoSeconds(section.id), 0);
+  const total = SECTIONS.reduce((sum, section) => sum + demoSeconds(section.id), 0);
   return `
     <section class="sheet demo-card">
+      <p class="kicker">בלי הרשמה</p>
       <h2>מבחן לדוגמה</h2>
-      <p class="demo-text">טעימה קצרה עם טיימר, כמו במבחן האמיתי. יש כאן רק חלק מהנושאים שבאתר, והתוצאה לא נשמרת.</p>
-      <p class="demo-facts">${sections.length} מתוך ${SECTIONS.length} נושאים · ${DEMO_PER_SECTION} שאלות קבועות בכל נושא · כ־${Math.round(total / 60)} דקות.</p>
-      <button type="button" class="ghost" id="demo-btn">למבחן לדוגמה</button>
+      <p class="muted">${SECTIONS.length} נושאים · ${DEMO_PER_SECTION} שאלות קבועות בכל נושא · כ־${Math.round(total / 60)} דקות.</p>
+      <p class="muted">טעימה קצרה מכל החלקים, עם טיימר כמו במבחן האמיתי. התוצאה לא נשמרת.</p>
+      <button type="button" class="primary" id="demo-btn">למבחן לדוגמה</button>
     </section>
   `;
 }
@@ -1271,17 +939,15 @@ function showDemoIntro() {
   setScreen("exam-intro");
   setTimeTrack(false);
   setTopSide("");
-  const sections = demoSections();
-  const others = SECTIONS.filter((section) => !sections.includes(section));
-  const total = sections.reduce((sum, section) => sum + demoSeconds(section.id), 0);
+  const total = SECTIONS.reduce((sum, section) => sum + demoSeconds(section.id), 0);
   app.innerHTML = `
     <button type="button" class="back-link" id="back-entry">→ חזרה</button>
     <section class="sheet exam-intro">
       <p class="kicker">בלי הרשמה</p>
       <h1>מבחן לדוגמה</h1>
-      <p class="muted">${sections.length} נושאים ברצף, ${DEMO_PER_SECTION} שאלות בכל נושא. השאלות קבועות, כדי שתוכלי לחזור ולהשוות תוצאות, ולכל חלק יש שעון משלו.</p>
+      <p class="muted">כל הנושאים ברצף, ${DEMO_PER_SECTION} שאלות בכל נושא. השאלות קבועות, כדי שתוכלי לחזור ולהשוות תוצאות, ולכל חלק יש שעון משלו.</p>
       <ol class="exam-steps">
-        ${sections.map((section, index) => `
+        ${SECTIONS.map((section, index) => `
           <li>
             <span class="mono step-num">${String(index + 1).padStart(2, "0")}</span>
             <span class="step-title">${section.title}</span>
@@ -1292,11 +958,10 @@ function showDemoIntro() {
         <li class="total">
           <span></span>
           <span class="step-title">סה״כ</span>
-          <span class="step-meta"><span class="mono">${DEMO_PER_SECTION * sections.length}</span> שאלות</span>
+          <span class="step-meta"><span class="mono">${DEMO_PER_SECTION * SECTIONS.length}</span> שאלות</span>
           <span class="mono step-time">${formatClock(total)}</span>
         </li>
       </ol>
-      <p class="demo-more"><strong>זו רק טעימה.</strong> באתר יש ${SECTIONS.length} נושאים, וכאן נכנסו רק ${sections.length} מהם. בתרגול המלא מחכים לך גם: ${others.map((section) => section.title).join(", ")}.</p>
       <div class="actions">
         <button type="button" class="primary" id="start-demo">להתחיל</button>
       </div>
@@ -1312,7 +977,7 @@ function startDemoExam() {
     level: "easy",
     demo: true,
     index: 0,
-    sectionIds: demoSections().map((section) => section.id),
+    sectionIds: SECTIONS.map((section) => section.id),
     results: [],
   };
   beginExamSection();
@@ -1333,8 +998,8 @@ function finishDemoExam() {
   const weakest = exam.results.slice().sort((a, b) => a.percent - b.percent)[0];
   const weakTitle = SECTIONS.find((section) => section.id === weakest?.sectionId)?.title;
   const text = percent >= PASS_PERCENT
-    ? `אחלה פתיחה! זו הייתה רק טעימה. ${signedIn ? "בתרגול המלא" : "עם חשבון"} מחכים לך כל הנושאים שבאתר, וגם גרפים אישיים.`
-    : `טעימה ראשונה מוצלחת. ${weakTitle ? `הייתי מתחילה דווקא מ„${weakTitle}”.` : ""} ${signedIn ? "בתרגול המלא" : "עם חשבון"} מחכים לך כל הנושאים שבאתר, וכל סבב נשמר.`;
+    ? "אחלה פתיחה! עם חשבון תוכלי לתרגל כל נושא לעומק ולראות איך את מתקדמת בגרפים."
+    : `טעימה ראשונה מוצלחת. ${weakTitle ? `הייתי מתחילה דווקא מ„${weakTitle}”.` : ""} עם חשבון כל סבב נשמר אוטומטית.`;
 
   app.innerHTML = `
     <section class="results-top">
@@ -1417,16 +1082,10 @@ function showProfiles() {
     });
   });
   app.querySelectorAll("[data-delete-profile]").forEach((button) => {
-    button.addEventListener("click", async () => {
+    button.addEventListener("click", () => {
       const profile = profiles.find((item) => item.id === button.dataset.deleteProfile);
       if (!profile) return;
-      const ok = await askConfirm({
-        title: `למחוק את הפרופיל „${profile.name}”?`,
-        text: "כל ההיסטוריה שלו תימחק, ואי אפשר לשחזר את זה אחר כך.",
-        confirmLabel: "מחיקה",
-        danger: true,
-      });
-      if (!ok) return;
+      if (!window.confirm(`למחוק את הפרופיל „${profile.name}” ואת כל ההיסטוריה שלו? אי אפשר לשחזר את זה אחר כך.`)) return;
       deleteProfile(profile.id);
       showProfiles();
     });
@@ -1486,7 +1145,7 @@ function showHome() {
   const history = loadHistory();
   const suggestion = homeSuggestion(history);
   const lastExam = [...history].reverse().find((row) => row.kind === "exam");
-  const examSeconds = SECTIONS.reduce((sum, section) => sum + roundToMinute(EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS), 0);
+  const examSeconds = SECTIONS.reduce((sum, section) => sum + (EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS), 0);
   const topicsDone = SECTIONS.filter((section) => sectionBest(section.id, history)).length;
 
   app.innerHTML = `
@@ -1495,7 +1154,7 @@ function showHome() {
         <h1>שלום, ${escapeXml(profile.name)}.</h1>
         <p class="greet-sub">על מה בא לך להתאמן <em>היום</em>?</p>
       </div>
-      ${tai("pencil", suggestion.text, { action: suggestionAction(suggestion) })}
+      ${tai("pencil", suggestion.text)}
     </section>
 
     <section class="exam-card">
@@ -1524,9 +1183,6 @@ function showHome() {
 
   app.querySelectorAll("[data-section]").forEach((button) => {
     button.addEventListener("click", () => showSectionLevels(button.dataset.section));
-  });
-  document.getElementById("tai-go")?.addEventListener("click", () => {
-    if (suggestion.sectionId) showSectionLevels(suggestion.sectionId);
   });
   document.getElementById("exam-btn").addEventListener("click", showExamIntro);
 }
@@ -1594,7 +1250,7 @@ function showSectionLevels(sectionId) {
           <button type="button" class="level-card ${best ? "done" : ""}" data-level="${level.id}">
             <span class="level-card-top"><strong>${section.levelTitles?.[level.id] || practiceSizeLabel(section, level.id)}</strong></span>
             ${section.levelTitles ? `<span class="level-note">${practiceSizeLabel(section, level.id)} · ${section.levelNotes[level.id]}</span>` : ""}
-            <span class="level-meta">${formatMinutesLabel(sectionSeconds(section, level.id))}</span>
+            <span class="level-meta"><span class="mono">${formatClock(sectionSeconds(section, level.id))}</span></span>
             <span class="level-stats">${best
               ? `שיא <b class="mono">${best.percent}%</b> · אחרון <b class="mono">${latest.percent}%</b> · ${attempts} סבבים`
               : "עוד לא ניסית את הסבב הזה"}</span>
@@ -1606,10 +1262,9 @@ function showSectionLevels(sectionId) {
 
     <label class="check">
       <input type="checkbox" id="skip-examples" />
-      <span>${practicedBefore ? "כבר מכירה את הנושא - נדלג על הדוגמאות" : "אם את כבר מכירה את הנושא, אפשר לדלג ישר לשאלות"}</span>
+      <span>${practicedBefore ? "כבר מכירה את הנושא, נדלג על הדוגמאות" : "אם את כבר מכירה את הנושא, אפשר לדלג ישר לשאלות"}</span>
     </label>
-    ${section.hasManual ? `<p class="note">לפני הדוגמאות קוראים כאן מסמך חוקים קצר - והוא יישאר פתוח לידך לאורך כל הדרך.</p>` : ""}
-    ${categoryGuideHtml(section)}
+    ${section.hasManual ? `<p class="note">לפני הדוגמאות קוראים כאן מסמך חוקים קצר, והוא יישאר פתוח לידך לאורך כל הדרך.</p>` : ""}
   `;
 
   const skipBox = document.getElementById("skip-examples");
@@ -1625,7 +1280,6 @@ function showSectionLevels(sectionId) {
     });
   });
   document.getElementById("back-home").addEventListener("click", showHome);
-  bindCategoryGuide();
 }
 
 /* ---------- full exam ---------- */
@@ -1636,7 +1290,7 @@ function showExamIntro() {
   setScreen("exam-intro");
   setTimeTrack(false);
   setProfileTop();
-  const totalSeconds = SECTIONS.reduce((sum, section) => sum + roundToMinute(EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS), 0);
+  const totalSeconds = SECTIONS.reduce((sum, section) => sum + (EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS), 0);
   const exams = loadHistory().filter((row) => row.kind === "exam");
   app.innerHTML = `
     <button type="button" class="back-link" id="back-home">→ חזרה</button>
@@ -1650,14 +1304,14 @@ function showExamIntro() {
             <span class="mono step-num">${String(index + 1).padStart(2, "0")}</span>
             <span class="step-title">${section.title}</span>
             <span class="step-meta"><span class="mono">${examQuestionCount(section)}</span> שאלות</span>
-            <span class="step-time">${formatMinutesLabel(roundToMinute(EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS))}</span>
+            <span class="mono step-time">${formatClock(EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS)}</span>
           </li>
         `).join("")}
         <li class="total">
           <span></span>
           <span class="step-title">סה״כ</span>
           <span class="step-meta"><span class="mono">${SECTIONS.reduce((sum, section) => sum + examQuestionCount(section), 0)}</span> שאלות</span>
-          <span class="step-time">${formatMinutesLabel(totalSeconds)}</span>
+          <span class="mono step-time">${formatClock(totalSeconds)}</span>
         </li>
       </ol>
       ${exams.length ? `<p class="muted">שיא <span class="mono">${Math.max(...exams.map((row) => row.percent))}%</span> · אחרון <span class="mono">${exams[exams.length - 1].percent}%</span> · ${exams.length} מבחנים</p>` : ""}
@@ -1728,7 +1382,7 @@ function renderExamManual() {
     <section class="q-screen">
       ${examStrip()}
       <p class="q-instruction">במבחן המלא קוראים את המסמך ומיד מתחילים את השעון, בלי דוגמאות. המסמך יישאר פתוח לעיון לאורך השאלות.</p>
-      ${renderNabiyaManual()}
+      ${renderRulesManual()}
       <div class="q-footer">
         <span></span>
         <button type="button" class="primary" id="exam-manual-next">קדימה לחלק המתוזמן</button>
@@ -1940,16 +1594,11 @@ function showProgress() {
   app.querySelectorAll(".cat-row[data-section]").forEach((button) => {
     button.addEventListener("click", () => showSectionLevels(button.dataset.section));
   });
-  document.getElementById("clear-history").addEventListener("click", async () => {
-    const ok = await askConfirm({
-      title: "למחוק את היסטוריית התרגול?",
-      text: "כל הסבבים של הפרופיל הפעיל יימחקו, ואי אפשר לבטל את זה.",
-      confirmLabel: "מחיקה",
-      danger: true,
-    });
-    if (!ok) return;
-    saveHistory([]);
-    showProgress();
+  document.getElementById("clear-history").addEventListener("click", () => {
+    if (window.confirm("למחוק את כל היסטוריית התרגול מהפרופיל הפעיל? אי אפשר לבטל את זה.")) {
+      saveHistory([]);
+      showProgress();
+    }
   });
 }
 
@@ -2087,7 +1736,7 @@ function renderManualIntro() {
     <section class="q-screen">
       ${stageTrailHtml("manual")}
       <p class="q-instruction">קראי את המסמך עד הסוף. ${state.skipExamples ? "אחר כך ממשיכים ישר לשאלות עם שעון." : `אחר כך ${practiceExampleCount(section)} דוגמאות רגועות בלי שעון, ורק אז השאלות.`} שווה לשרבט לעצמך על דף: את חלקי המערכת, הגדלים, סדר הבדיקות וארבעת מצבי הלוח.</p>
-      ${renderNabiyaManual()}
+      ${renderRulesManual()}
       <div class="q-footer">
         <button type="button" class="link-btn" id="back-home">חזרה לקטגוריות</button>
         <button type="button" class="primary" id="manual-continue">${state.skipExamples ? "המשך לשאלות" : "המשך לדוגמאות"}</button>
@@ -2101,12 +1750,12 @@ function renderManualIntro() {
   document.getElementById("back-home").addEventListener("click", showHome);
 }
 
-function renderNabiyaManual() {
+function renderRulesManual() {
   return `
     <article class="manual">
       <header class="manual-head">
-        <h2>מפרט תפעול - מערכת השקייה</h2>
-        <p>תחנת מינון והשקיה אוטומטית לשתילים בחממה. לא צריך שום ידע מוקדם - כל הכללים מופיעים כאן.</p>
+        <h2>מפרט תפעול: מערכת השקייה</h2>
+        <p>תחנת מינון והשקיה אוטומטית לשתילים בחממה. לא צריך שום ידע מוקדם, כל הכללים מופיעים כאן.</p>
       </header>
 
       <figure class="manual-figure">
@@ -2117,7 +1766,7 @@ function renderNabiyaManual() {
       <section class="manual-block">
         <h3>1. חלקי המערכת</h3>
         <ul>
-          <li><strong>צינורות הזנה:</strong> שלושה - מים, דשן, מגן. אפשר לפתוח או לסגור כל אחד.</li>
+          <li><strong>צינורות הזנה:</strong> שלושה: מים, דשן, מגן. אפשר לפתוח או לסגור כל אחד.</li>
           <li><strong>מעבד מינון:</strong> מקבל מתכון של חמישה ערכים ומערבב לפיהם.</li>
           <li><strong>משטח שתילה:</strong> רשת של 4 שורות × 6 עמודות = <strong>24 תאים</strong>.</li>
           <li><strong>לוח חיווי:</strong> מראה מה קרה בריצה אחרי שכל הבדיקות הסתיימו.</li>
@@ -2131,20 +1780,19 @@ function renderNabiyaManual() {
           <li>כל ערך חייב להיות מספר שלם ≥ 0.</li>
           <li>סכום חמשת הערכים חייב להיות ≤ 100.</li>
           <li>מה שנשאר עד 100 נחשב <strong>אוויר</strong> (לא נחשב רכיב פעיל).</li>
-          <li>חנקן, זרחן ואשלגן מגיעים מ<strong>צינור הדשן</strong> המשותף; המעבד מפריד לפי המתכון.</li>
-          <li>מים מגיעים מצינור המים; מגן מצינור המגן.</li>
+          <li>חנקן, זרחן ואשלגן מגיעים מ<strong>צינור הדשן</strong> המשותף, והמעבד מפריד ביניהם לפי המתכון.</li>
+          <li>מים מגיעים מצינור המים, ומגן מצינור המגן.</li>
         </ul>
       </section>
 
       <section class="manual-block">
         <h3>3. סדר הבדיקות (חשוב!)</h3>
         <ol>
-          <li><strong>תקינות מתכון:</strong> אם ערך שלילי, לא שלם, או שהסכום גדול מ־100 → <em>שגיאה</em> ועוצרים כאן.</li>
-          <li><strong>צינורות:</strong> אם רכיב נדרש גדול מ־0 והצינור שמזין אותו סגור → <em>תקיעה</em>.</li>
-          <li><strong>מקום במשטח:</strong> אם השתיל דורש יותר תאים ממה שפנוי במשטח → <em>תקיעה</em>.</li>
+          <li><strong>תקינות מתכון:</strong> אם ערך שלילי, לא שלם, או שהסכום גדול מ־100 ← <em>שגיאה</em>, ועוצרים כאן.</li>
+          <li><strong>צינורות:</strong> אם רכיב נדרש גדול מ־0 והצינור שמזין אותו סגור ← <em>תקיעה</em>.</li>
+          <li><strong>מקום במשטח:</strong> אם השתיל דורש יותר תאים ממה שפנוי במשטח ← <em>תקיעה</em>.</li>
         </ol>
-        <p>אם המתכון לא תקין, בכלל לא בודקים צינורות או מקום - מקבלים ישר שגיאה.</p>
-        <p>בדיקת המקום סופרת רק <strong>כמה</strong> תאים פנויים. לא משנה איפה הם, או מה צורת השתיל.</p>
+        <p>אם המתכון לא תקין, בכלל לא בודקים צינורות או מקום, ומקבלים ישר שגיאה.</p>
       </section>
 
       <section class="manual-block">
@@ -2162,32 +1810,15 @@ function renderNabiyaManual() {
         <ul>
           <li>גודל שתיל = מספר התאים שהוא תופס (למשל <span dir="ltr">2×4 = 8</span> תאים).</li>
           <li>שינוי יחס הבלוקים (למשל מ־<span dir="ltr">2×4</span> ל־<span dir="ltr">4×2</span>) משנה רק את <strong>סידור</strong> התאים במשטח.</li>
-          <li>כל עוד מכפלת השורות והעמודות לא משתנה - <strong>מספר התאים לא משתנה</strong>.</li>
-          <li>יחס הבלוקים <strong>לא משפיע</strong> על ערכי המתכון שבמעבד - המתכון נקבע בנפרד.</li>
-        </ul>
-      </section>
-
-      <section class="manual-block">
-        <h3>6. אחרי הריצה</h3>
-        <ul>
-          <li><strong>תקין או אזהרה:</strong> השתיל נשתל, והתאים שלו נשארים תפוסים גם לשתילים הבאים.</li>
-          <li><strong>שגיאה או תקיעה:</strong> השתיל לא נשתל ולא תופס מקום. ממשיכים לשתיל הבא.</li>
-        </ul>
-      </section>
-
-      <section class="manual-block">
-        <h3>7. פתק מהחממה</h3>
-        <p>בחלק מהשאלות מחכה לך פתק צהוב עם עדכון של אותו היום.</p>
-        <ul>
-          <li>הפתק תקף <strong>רק לשאלה שבה הוא מופיע</strong>. בשאלה הבאה חוזרים לכללים הרגילים.</li>
-          <li>כשהפתק סותר את המסמך, <strong>הפתק קובע</strong>. כל שאר הכללים נשארים כמו שהם.</li>
-          <li>לא כל פתק משנה את התשובה. לפעמים הוא סתם עדכון.</li>
+          <li>כל עוד מכפלת השורות והעמודות לא משתנה, <strong>מספר התאים לא משתנה</strong>.</li>
+          <li>יחס הבלוקים <strong>לא משפיע</strong> על ערכי המתכון שבמעבד. המתכון נקבע בנפרד.</li>
+          <li>שתיל שנכנס למשטח נשאר בו, והתאים שלו נחשבים תפוסים לשתיל הבא.</li>
         </ul>
       </section>
 
       <section class="manual-block tip">
         <h3>מה שווה לרשום על דף</h3>
-        <p>4 חלקים · 5 ערכים · סכום עד 100 · סדר הבדיקות · 4 מצבי לוח · משטח של 24 תאים · סידור הבלוקים לא משנה את המתכון · פתק תקף לשאלה אחת.</p>
+        <p>4 חלקים · 5 ערכים · סכום עד 100 · סדר הבדיקות · 4 מצבי לוח · משטח של 24 תאים · סידור הבלוקים לא משנה את המתכון.</p>
       </section>
     </article>
   `;
@@ -2203,7 +1834,7 @@ function questionHeadHtml(section) {
       <button type="button" class="ghost small" id="toggle-manual" aria-expanded="${state.manualOpen}">${state.manualOpen ? "הסתרת המסמך" : "פתיחת המסמך"}</button>
     </div>
     <div class="manual-drawer" id="manual-drawer" ${state.manualOpen ? "" : "hidden"}>
-      ${renderNabiyaManual()}
+      ${renderRulesManual()}
     </div>
   `;
 }
@@ -2252,6 +1883,7 @@ function renderExample() {
     <section class="q-screen q-fit">
       <div class="q-meta">
         ${stageTrailHtml("examples")}
+        <p class="stage-note"><strong>זה רק תרגול חימום, לא נכנס לציון.</strong> בלי שעון ובלי לחץ. סמני תשובה כדי לראות את ההסבר, ונמשיך הלאה.</p>
       </div>
       <div class="q-sheet">
         ${questionHeadHtml(section)}
@@ -2347,7 +1979,7 @@ function renderGate() {
       </dl>
       <ul class="gate-tips">
         <li>סמני תשובה בכל שאלה. אפשר לחזור ולשנות דרך הנקודות למעלה, עד ההגשה.</li>
-        <li class="desk-only">מקשים <kbd>1</kbd>–<kbd>4</kbd> בחרי תשובה, והחיצים יעבירו אותך בין השאלות.</li>
+        <li class="desk-only">מקשים <kbd>1</kbd>-<kbd>4</kbd> בחרי תשובה, והחיצים יעבירו אותך בין השאלות.</li>
         ${section.hasManual ? "<li>המסמך יישאר זמין לך בכל רגע דרך הכפתור „פתיחת המסמך”.</li>" : ""}
       </ul>
       <button type="button" class="primary wide" id="start-test">מתחילים · השעון רץ</button>
@@ -2427,7 +2059,7 @@ function renderTest() {
       <div class="q-meta">
         ${stageTrailHtml("questions")}
         ${dotsHtml()}
-        ${state.exam ? "" : `<p class="stage-note">עכשיו עם שעון. סמני תשובה - תמיד אפשר לחזור ולתקן עד ההגשה.</p>`}
+        ${state.exam ? "" : `<p class="stage-note">עכשיו עם שעון. סמני תשובה, תמיד אפשר לחזור ולתקן עד ההגשה.</p>`}
       </div>
       <div class="q-sheet">
         ${questionHeadHtml(section)}
@@ -2455,20 +2087,9 @@ function renderTest() {
     if (state.answers.some((answer) => answer === null)) return;
     finishTest();
   });
-  document.getElementById("finish-btn")?.addEventListener("click", async () => {
+  document.getElementById("finish-btn")?.addEventListener("click", () => {
     const left = state.answers.filter((answer) => answer === null).length;
-    if (left) {
-      const paused = pauseTimer();
-      const ok = await askConfirm({
-        title: "לסיים בכל זאת?",
-        text: `נשארו ${left} שאלות בלי תשובה.`,
-        confirmLabel: "סיום",
-      });
-      if (!ok) {
-        if (paused) startTimer();
-        return;
-      }
-    }
+    if (left && !window.confirm(`נשארו לך ${left} שאלות בלי תשובה. לסיים בכל זאת?`)) return;
     finishTest();
   });
 }
@@ -2706,8 +2327,7 @@ function reviewSnippet(sectionId, question) {
   }
   if (sectionId === "matrix") return `<div class="review-figure">${renderMatrixGrid(question)}</div>`;
   if (sectionId === "grid") return `<div class="review-figure">${renderNumberGrid(question, true)}</div>`;
-  if (sectionId === "nabiya") return `<div class="review-figure station-review">${stationFigure(question)}</div>`;
-  if (sectionId === "ratios") return `<p>${isolateMath(question.prompt)}</p>`;
+  if (sectionId === "nabiya" || sectionId === "ratios") return `<p>${isolateMath(question.prompt)}</p>`;
   return `
     <div class="review-figure">${renderDiagram(question.diagram)}</div>
     <div class="question-flow">${renderPrompt(question.prompt)}</div>
@@ -2897,8 +2517,10 @@ function renderBody(sectionId, question, selected = null) {
   }
 
   if (sectionId === "nabiya") {
-    const short = question.choices.every((choice) => choice.length <= 12);
-    return stackQuestion(stationFigure(question), choiceList(question.choices, selected, short ? "omr-line" : "omr-text"));
+    return stackQuestion(
+      `<p class="prompt">${isolateMath(question.prompt)}</p>`,
+      choiceList(question.choices, selected, "omr-text"),
+    );
   }
 
   return stackQuestion(
@@ -2912,36 +2534,6 @@ function renderBody(sectionId, question, selected = null) {
     </div>`,
     choiceList(question.choices, selected, "omr-line omr-flow", diagramChoiceHtml),
   );
-}
-
-// The irrigation station as it stands now: the recipe, the three pipes and the tray.
-function stationHtml({ recipe, closed = [], taken = 0, plant }) {
-  const value = (number) => (number === null ? "?" : String(number).replace("-", "−"));
-  return `
-    <div class="station">
-      <dl class="st-recipe">
-        ${STATION_PARTS.map((part, index) => `<div class="${recipe[index] === null ? "open" : ""}"><dt>${part}</dt><dd><bdi dir="ltr">${value(recipe[index])}</bdi></dd></div>`).join("")}
-      </dl>
-      <ul class="st-pipes">
-        ${["מים", "דשן", "מגן"].map((pipe) => {
-          const shut = closed.includes(pipe);
-          return `<li class="${shut ? "shut" : ""}"><span>צינור ה${pipe}</span><b>${shut ? "סגור" : "פתוח"}</b></li>`;
-        }).join("")}
-      </ul>
-      <div class="st-tray">
-        <span class="st-cells" aria-hidden="true">${Array.from({ length: STATION_CELLS }, (_, index) => `<i class="${index < taken ? "on" : ""}"></i>`).join("")}</span>
-        <p><span>תאים תפוסים: <b>${taken}</b></span><span>שתיל חדש: <b><bdi dir="ltr">${plant[0]}×${plant[1]}</bdi></b></span></p>
-      </div>
-    </div>
-  `;
-}
-
-function stationFigure(question) {
-  return `
-    ${question.note ? `<div class="station-note" role="note"><p class="st-note-title">פתק מהחממה <small>רק בשאלה הזו</small></p><p>${isolateMath(question.note)}</p></div>` : ""}
-    ${question.station ? stationHtml(question.station) : ""}
-    <p class="prompt">${isolateMath(question.prompt)}</p>
-  `;
 }
 
 // Answer sheet rows (OMR): a lettered bubble and the value.
@@ -3209,28 +2801,72 @@ function diagramChoiceHtml(choice) {
   return `<span class="token-seq" aria-label="${shapes.map((shape) => FLOW_SHAPE_NAMES[shape]).join(" ואז ")}">${shapes.map(tokenSvg).join('<span class="flow-arrow">→</span>')}</span>`;
 }
 
+function shapeElement(kind, size, fill, sides = 0, width = 2.2) {
+  const stroke = `stroke="#1c1b19" stroke-width="${width}" stroke-linejoin="round"`;
+  if (kind === "circle") return `<circle cx="32" cy="32" r="${size / 2.4}" fill="${fill}" ${stroke}/>`;
+  if (kind === "square") {
+    const side = size * 0.7;
+    return `<rect x="${32 - side / 2}" y="${32 - side / 2}" width="${side}" height="${side}" fill="${fill}" ${stroke}/>`;
+  }
+  if (kind === "triangle") {
+    return `<polygon points="32,${32 - size / 2.4} ${32 + size / 2.3},${32 + size / 2.6} ${32 - size / 2.3},${32 + size / 2.6}" fill="${fill}" ${stroke}/>`;
+  }
+  if (kind === "pentagon") return `<polygon points="${regularPolygon(5, size / 2.5)}" fill="${fill}" ${stroke}/>`;
+  if (kind === "hexagon") return `<polygon points="${regularPolygon(6, size / 2.5)}" fill="${fill}" ${stroke}/>`;
+  if (kind === "polygon") return `<polygon points="${regularPolygon(sides, size / 2.4)}" fill="${fill}" ${stroke}/>`;
+  if (kind === "star") return `<polygon points="${starPoints(5, size / 2.2, size / 5)}" fill="${fill}" ${stroke}/>`;
+  if (kind === "cross") {
+    const a = size * 0.4;
+    const b = size * 0.14;
+    const pts = [[-b, -a], [b, -a], [b, -b], [a, -b], [a, b], [b, b], [b, a], [-b, a], [-b, b], [-a, b], [-a, -b], [-b, -b]];
+    return `<polygon points="${pts.map(([x, y]) => `${32 + x},${32 + y}`).join(" ")}" fill="${fill}" ${stroke}/>`;
+  }
+  if (kind === "arrow") return `<polygon points="12,26 36,26 36,18 52,32 36,46 36,38 12,38" fill="#1c1b19" stroke="#1c1b19" stroke-width="1.5"/>`;
+  return "";
+}
+
+// Sectors are numbered clockwise from the top.
+function wheelElement(size, sectors, shade, fill, shade2 = []) {
+  const r = size / 2.4;
+  const at = (i) => {
+    const angle = (-90 + (i * 360) / sectors) * (Math.PI / 180);
+    return `${32 + r * Math.cos(angle)},${32 + r * Math.sin(angle)}`;
+  };
+  const sector = (i, color) => `<path d="M32,32 L${at(i)} A${r},${r} 0 0 1 ${at(i + 1)} Z" fill="${color}"/>`;
+  const filled = shade.map((i) => sector(i, fill)).join("") + shade2.map((i) => sector(i, "#e0573a")).join("");
+  const spokes = Array.from({ length: sectors }, (_, i) => `<line x1="32" y1="32" x2="${at(i).split(",")[0]}" y2="${at(i).split(",")[1]}" stroke="#1c1b19" stroke-width="1.6"/>`).join("");
+  return `<circle cx="32" cy="32" r="${r}" fill="#ffffff"/>${filled}${spokes}<circle cx="32" cy="32" r="${r}" fill="none" stroke="#1c1b19" stroke-width="2.2"/>`;
+}
+
+const GROUP_LAYOUT = {
+  1: [[32, 32]],
+  2: [[21, 32], [43, 32]],
+  3: [[32, 20], [21, 42], [43, 42]],
+  4: [[21, 21], [43, 21], [21, 43], [43, 43]],
+  5: [[19, 19], [45, 19], [32, 32], [19, 45], [45, 45]],
+  6: [[18, 23], [32, 23], [46, 23], [18, 41], [32, 41], [46, 41]],
+  7: [[18, 18], [32, 18], [46, 18], [18, 32], [32, 32], [46, 32], [32, 46]],
+  8: [[18, 18], [32, 18], [46, 18], [18, 32], [46, 32], [18, 46], [32, 46], [46, 46]],
+  9: [[18, 18], [32, 18], [46, 18], [18, 32], [32, 32], [46, 32], [18, 46], [32, 46], [46, 46]],
+};
+
 function shapeSvg(shape) {
   const size = shape.size || 46;
   const fill = shape.fill || "#1c1b19";
-  const stroke = "#1c1b19";
   const rotate = shape.rotate || 0;
-  const dots = shape.dots || 0;
+  const dots = shape.inner ? 0 : shape.dots || 0;
   let inner = "";
 
-  if (shape.kind === "circle") {
-    inner = `<circle cx="32" cy="32" r="${size / 2.4}" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>`;
-  } else if (shape.kind === "square") {
-    const side = size * 0.7;
-    inner = `<rect x="${32 - side / 2}" y="${32 - side / 2}" width="${side}" height="${side}" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>`;
-  } else if (shape.kind === "triangle") {
-    inner = `<polygon points="32,${32 - size / 2.4} ${32 + size / 2.3},${32 + size / 2.6} ${32 - size / 2.3},${32 + size / 2.6}" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>`;
-  } else if (shape.kind === "pentagon") {
-    inner = `<polygon points="${regularPolygon(5, size / 2.5)}" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>`;
-  } else if (shape.kind === "hexagon") {
-    inner = `<polygon points="${regularPolygon(6, size / 2.5)}" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>`;
-  } else if (shape.kind === "arrow") {
-    inner = `<polygon points="12,26 36,26 36,18 52,32 36,46 36,38 12,38" fill="#1c1b19" stroke="${stroke}" stroke-width="1.5"/>`;
+  if (shape.kind === "group") {
+    const unit = shape.count > 6 ? 13 : 16;
+    inner = (GROUP_LAYOUT[shape.count] || []).map(([x, y]) =>
+      `<g transform="translate(${x - 32} ${y - 32})">${shapeElement(shape.unit, unit, fill, shape.sides, 1.6)}</g>`).join("");
+  } else if (shape.kind === "wheel") {
+    inner = wheelElement(size, shape.sectors || 4, shape.shade || [], fill, shape.shade2);
+  } else {
+    inner = shapeElement(shape.kind, size, fill, shape.sides);
   }
+  if (shape.inner) inner += shapeElement(shape.inner.kind, size * 0.46, shape.inner.fill || "#ffffff", shape.inner.sides, 1.8);
 
   const dotFill = fill === "#ffffff" ? "#1c1b19" : "#ffffff";
   const positions = [
@@ -3244,7 +2880,23 @@ function shapeSvg(shape) {
     `<circle cx="${x}" cy="${y}" r="2.4" fill="${dotFill}" />`
   ).join("");
 
-  return `<svg width="64" height="64" viewBox="0 0 64 64"><g transform="rotate(${rotate} 32 32)">${inner}${dotsSvg}</g></svg>`;
+  let orbit = "";
+  if (Number.isInteger(shape.orbit)) {
+    const angle = (-90 + shape.orbit * 45) * (Math.PI / 180);
+    orbit = `<circle cx="${32 + 27.5 * Math.cos(angle)}" cy="${32 + 27.5 * Math.sin(angle)}" r="3.6" fill="#e0573a" stroke="#1c1b19" stroke-width="1"/>`;
+  }
+
+  return `<svg width="64" height="64" viewBox="0 0 64 64"><g transform="rotate(${rotate} 32 32)">${inner}${dotsSvg}</g>${orbit}</svg>`;
+}
+
+function starPoints(points, outer, inner) {
+  const out = [];
+  for (let i = 0; i < points * 2; i += 1) {
+    const r = i % 2 === 0 ? outer : inner;
+    const angle = (-Math.PI / 2) + (i * Math.PI) / points;
+    out.push(`${32 + r * Math.cos(angle)},${32 + r * Math.sin(angle)}`);
+  }
+  return out.join(" ");
 }
 
 function regularPolygon(sides, radius) {

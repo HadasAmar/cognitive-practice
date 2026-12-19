@@ -31,7 +31,7 @@ QUESTIONS.solids = [
       "assets/solids/body-e02-3.svg"
     ],
     "answer": 3,
-    "explain": "הפריסה נסגרת לפירמידה מחומשת נמוכה - מחומש אחד וחמישה משולשים.",
+    "explain": "הפריסה נסגרת לפירמידה מחומשת נמוכה: מחומש אחד וחמישה משולשים.",
     "key": "solids:e02:pyr5-flat"
   },
   {
@@ -96,7 +96,7 @@ QUESTIONS.solids = [
       "assets/solids/body-e07-3.svg"
     ],
     "answer": 2,
-    "explain": "מהפריסה הזו מקבלים גביש מחומש - עשרה משולשים שמתחברים יחד.",
+    "explain": "מהפריסה הזו מקבלים גביש מחומש: עשרה משולשים שמתחברים יחד.",
     "key": "solids:e07:bipy5"
   },
   {
@@ -148,7 +148,7 @@ QUESTIONS.solids = [
       "assets/solids/body-e11-3.svg"
     ],
     "answer": 0,
-    "explain": "הפריסה הזו נסגרת לפירמידה משושה - משושה אחד ושישה משולשים.",
+    "explain": "הפריסה הזו נסגרת לפירמידה משושה: משושה אחד ושישה משולשים.",
     "key": "solids:e11:pyr6"
   },
   {
@@ -200,7 +200,7 @@ QUESTIONS.solids = [
       "assets/solids/body-e15-3.svg"
     ],
     "answer": 3,
-    "explain": "אחרי הקיפול מקבלים גביש מחומש - עשרה משולשים.",
+    "explain": "אחרי הקיפול מקבלים גביש מחומש: עשרה משולשים.",
     "key": "solids:e15:bipy5"
   },
   {
@@ -304,7 +304,7 @@ QUESTIONS.solids = [
       "assets/solids/body-h07-3.svg"
     ],
     "answer": 3,
-    "explain": "אחרי הקיפול מתקבל עשרימון מוארך - עשרים משולשים.",
+    "explain": "אחרי הקיפול מתקבל עשרימון מוארך: עשרים משולשים.",
     "key": "solids:h07:ico-tall"
   },
   {
@@ -369,7 +369,7 @@ QUESTIONS.solids = [
       "assets/solids/body-h12-3.svg"
     ],
     "answer": 1,
-    "explain": "זו פריסה של פירמידה מחומשת מלופפת - מחומש אחד וחמישה־עשר משולשים.",
+    "explain": "זו פריסה של פירמידה מחומשת מלופפת: מחומש אחד וחמישה־עשר משולשים.",
     "key": "solids:h12:gyro"
   },
   {
@@ -421,7 +421,7 @@ QUESTIONS.solids = [
       "assets/solids/body-h16-3.svg"
     ],
     "answer": 0,
-    "explain": "מהקיפול מתקבלת אנטי־מנסרה משושה - שני משושים ושנים־עשר משולשים.",
+    "explain": "מהקיפול מתקבלת אנטי־מנסרה משושה: שני משושים ושנים־עשר משולשים.",
     "key": "solids:h16:anti6"
   }
 ];

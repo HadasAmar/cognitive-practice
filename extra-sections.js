@@ -1,12 +1,12 @@
 // Generated sections: cube nets (mental folding), shape matrices and number grids.
-// Both banks are deterministic, and every answer is computed - never hand-written.
+// Both banks are deterministic, and every answer is computed, never hand-written.
 
 SECTIONS.push(
   {
     id: "cubes",
     title: "פריסות קובייה",
     blurb: "מקפלים את הפריסה בראש ומגלים איזו קובייה אפשר לקבל.",
-    instruction: "דמייני שאת מקפלת את הפריסה לקובייה כשהציורים פונים החוצה. בכל אפשרות רואים שלוש פאות, אבל רק אחת באמת אפשרית - שימי לב לפאות נגדיות, לסדר סביב הפינה ולכיוון הסימנים.",
+    instruction: "דמייני שאת מקפלת את הפריסה לקובייה כשהציורים פונים החוצה. בכל אפשרות רואים שלוש פאות, אבל רק אחת באמת אפשרית. שימי לב לפאות נגדיות, לסדר סביב הפינה ולכיוון הסימנים.",
     seconds: 160,
   },
   {
@@ -20,7 +20,7 @@ SECTIONS.push(
     id: "grid",
     title: "לוח מספרים",
     blurb: "לוח של מספרים מעורבבים. איזה מספר נעלם?",
-    instruction: "כל המספרים בטווח שכתוב למעלה נמצאים בלוח בערבוביה - חוץ מאחד. נסי לתפוס אותו כמה שיותר מהר.",
+    instruction: "כל המספרים בטווח שכתוב למעלה נמצאים בלוח בערבוביה, חוץ מאחד. נסי לתפוס אותו כמה שיותר מהר.",
     seconds: 140,
   },
 );
@@ -37,7 +37,7 @@ SECTIONS.push(
     id: "speed-numbers",
     title: "זריזות ודיוק במספרים",
     blurb: "שני מספרים ארוכים זה מול זה. זהים לגמרי, או שיש הבדל?",
-    instruction: "השווי בין שני המספרים, ספרה אחרי ספרה - גם הבדל של ספרה אחת הופך אותם לשונים. יש לך שתי דקות לכל הסבב.",
+    instruction: "השווי בין שני המספרים, ספרה אחרי ספרה. גם הבדל של ספרה אחת הופך אותם לשונים. יש לך שתי דקות לכל הסבב.",
     seconds: 120,
     fixedTime: true,
     session: {
@@ -55,7 +55,7 @@ SECTIONS.push({
   id: "instructions",
   title: "הבנת הוראות",
   blurb: "שורת מילים, שני חישובים קצרים, ומוצאים את התא הנכון בטבלה.",
-  instruction: "חשבי את שני ההפרשים לפי ההוראה, ובחרי את השורה של התא המתאים בטבלה.",
+  instruction: "המילה הראשונה מימין נמצאת בקצה הימני, והטורים בטבלה ממוספרים מימין לשמאל. קודם חשבי את שני ההפרשים, ורק אחר כך חפשי בטבלה את אות השורה.",
   seconds: 480,
   levelTitles: { easy: "מילים קצרות", hard: "מילים ארוכות" },
   levelNotes: { easy: "טבלה של 5 טורים", hard: "טבלה של 7 טורים" },
@@ -761,7 +761,7 @@ function buildGridQuestion(rand, level) {
     choices,
     answer: String(missing),
     key: `grid:${lo}:${numbers.join(",")}`,
-    explain: `כל המספרים מ־${lo} עד ${hi} מופיעים בלוח - חוץ מ־${missing}.`,
+    explain: `כל המספרים מ־${lo} עד ${hi} מופיעים בלוח, חוץ מ־${missing}.`,
   };
 }
 
@@ -968,7 +968,7 @@ function buildDiagramQuestions(rand, level) {
       choices: shuffle(listed).concat(FLOW_NONE),
       answer: hide ? FLOW_NONE : input,
       key: `diagram:${dkey}:b`,
-      explain: `לפי התרשים: ${legend(seq)}. ${trail(seq, input)}${hide ? ` - אבל המחרוזת ${input} בכלל לא מופיעה באפשרויות` : ""}.`,
+      explain: `לפי התרשים: ${legend(seq)}. ${trail(seq, input)}${hide ? `, אבל המחרוזת ${input} בכלל לא מופיעה באפשרויות` : ""}.`,
     });
     break;
   }
@@ -995,7 +995,7 @@ function buildDiagramQuestions(rand, level) {
       choices: shuffle(listed).concat(FLOW_NONE),
       answer: hide ? FLOW_NONE : flowSeqChoice(seq),
       key: `diagram:${dkey}:s`,
-      explain: `לפי התרשים: ${legend(seq)}. ${trail(seq, word)} - כלומר ${names}${hide ? ", שלא מופיע באפשרויות" : ""}.`,
+      explain: `לפי התרשים: ${legend(seq)}. ${trail(seq, word)}, כלומר ${names}${hide ? ", שלא מופיע באפשרויות" : ""}.`,
     });
     break;
   }
@@ -1200,9 +1200,9 @@ function buildDiagramQuestions(rand, level) {
     // Opposite differences (2 and -2) would read as equal, so such a question is dropped.
     if (left !== 0 && left === -right) return null;
 
-    const prompt = `אם ההפרש בין מספר האותיות של המילה ${ORD[b]} מימין לבין המילה ${ORD[a]} מימין שווה להפרש בין המילה ${ORD[d]} מימין לבין המילה ${ORD[c]} מימין - בחרי באפשרות שבה המילה «${trueWord}» מופיעה ${place(truePlace)}. אחרת, בחרי באפשרות שבה «${falseWord}» מופיעה ${place(falsePlace)}.`;
+    const prompt = `אם ההפרש בין מספר האותיות של המילה ${ORD[b]} מימין לבין המילה ${ORD[a]} מימין שווה להפרש בין המילה ${ORD[d]} מימין לבין המילה ${ORD[c]} מימין, בחרי באפשרות שבה המילה «${trueWord}» מופיעה ${place(truePlace)}. אחרת, בחרי באפשרות שבה «${falseWord}» מופיעה ${place(falsePlace)}.`;
     const listed = words.map((word, index) => `${word} (${len[index]})`).join(" · ");
-    const explain = `מימין לשמאל: ${listed}. ${len[b - 1]} פחות ${len[a - 1]} = ${left}, ו־${len[d - 1]} פחות ${len[c - 1]} = ${right}. ${yes ? "ההפרשים שווים" : "ההפרשים לא שווים"}, אז מחפשים את «${targetWord}» במשבצת ${targetCol + 1} מימין - היא נמצאת בשורה ${ROWS[answerRow]}.`;
+    const explain = `מימין לשמאל: ${listed}. ${len[b - 1]} פחות ${len[a - 1]} = ${left}, ו־${len[d - 1]} פחות ${len[c - 1]} = ${right}. ${yes ? "ההפרשים שווים" : "ההפרשים לא שווים"}, אז מחפשים את «${targetWord}» במשבצת ${targetCol + 1} מימין, והיא נמצאת בשורה ${ROWS[answerRow]}.`;
     const key = `instructions:${level}:${words.join(",")}:${prompt}:${JSON.stringify(grid)}`;
     return {
       level,
@@ -1232,5 +1232,1026 @@ function buildDiagramQuestions(rand, level) {
       else no += 1;
       QUESTIONS.instructions.push(question);
     }
+  });
+}());
+
+// ---------------------------------------------------------------- syntax
+
+(function buildSyntaxBank() {
+  const rand = makeSeededRandom(20261221);
+  const ABC = "אבגדהוזחטיכלמנסעפצקרשת";
+  const FINALS = { "ך": "כ", "ם": "מ", "ן": "נ", "ף": "פ", "ץ": "צ" };
+  // Letters without a final form, so "contains" and "how many times" are never ambiguous.
+  const PLAIN = "אבגדהוזחטילסעקרשת";
+  const ORD = ["", "הראשונה", "השנייה", "השלישית", "הרביעית", "החמישית", "השישית", "השביעית"];
+  const POOLS = [
+    ["כלב", "חתול", "סוס", "פרה", "כבשה", "ארנב", "זאב", "דוב", "נמר", "אריה", "פיל", "גמל", "שועל", "תנין", "ינשוף", "דולפין", "קנגורו", "תוכי", "עכבר", "חמור", "תרנגול", "ברווז", "פרפר", "דבורה", "לטאה"],
+    ["תפוח", "בננה", "אגס", "תות", "אבטיח", "לימון", "ענבים", "שזיף", "אפרסק", "מנגו", "רימון", "תמר", "תאנה", "קיווי", "אננס", "מלון", "דובדבן", "אשכולית", "משמש", "פומלה"],
+    ["ירושלים", "חיפה", "נתניה", "אשקלון", "טבריה", "אילת", "אשדוד", "רחובות", "חולון", "צפת", "עכו", "נצרת", "הרצליה", "רעננה", "דימונה", "עפולה", "כרמיאל", "מודיעין", "נהריה", "ערד", "יבנה", "לוד", "רמלה"],
+    ["שולחן", "כיסא", "ארון", "מדף", "מיטה", "ספה", "מנורה", "שטיח", "וילון", "מקרר", "תנור", "כרית", "שמיכה", "מראה", "מגירה", "כוס", "צלחת", "סיר", "מזלג", "סכין"],
+    ["מחברת", "עיפרון", "מחק", "סרגל", "תיק", "מחדד", "טוש", "לוח", "מורה", "כיתה", "הפסקה", "מבחן", "שיעור", "צלצול", "תלמיד", "ספרייה", "מחוגה", "קלמר"],
+    ["רופא", "טבח", "נגר", "שוטר", "טייס", "צייר", "זמר", "נהג", "אחות", "חשמלאי", "מהנדס", "שחקן", "סופר", "צלם", "דייג", "גנן", "אופה", "ספרן", "רוקח", "כבאי"],
+    ["שמש", "ירח", "כוכב", "ענן", "גשם", "רוח", "שלג", "ברק", "רעם", "קשת", "נהר", "עמק", "מדבר", "יער", "אגם", "מערה", "סלע", "חול", "גבעה", "מפל"],
+    ["אדום", "כחול", "ירוק", "צהוב", "סגול", "כתום", "לבן", "שחור", "ורוד", "אפור", "חום", "תכלת", "זהב", "כסף", "בורדו", "טורקיז"],
+    ["לחם", "חלב", "גבינה", "ביצה", "יוגורט", "אורז", "פסטה", "מרק", "סלט", "עוגה", "עוגייה", "שוקולד", "דבש", "חמאה", "קציצה", "פיתה", "חומוס", "טחינה", "פלאפל", "שניצל"],
+    ["ראש", "רגל", "אוזן", "עין", "בטן", "כתף", "ברך", "מרפק", "אצבע", "לחי", "שפה", "צוואר", "סנטר", "מצח", "ציפורן", "קרסול", "גבה", "שורש"],
+    ["אוטובוס", "רכבת", "מטוס", "אונייה", "אופניים", "מכונית", "משאית", "מונית", "קורקינט", "אופנוע", "סירה", "מסוק", "טרקטור", "רכבל", "צוללת", "קטנוע"],
+    ["גיטרה", "פסנתר", "תוף", "חליל", "כינור", "חצוצרה", "נבל", "מפוחית", "עוגב", "סקסופון", "משולש", "קלרינט", "מנדולינה", "אקורדיון"],
+  ];
+  // Lists that keep their natural order.
+  const RUNS = [
+    ["תשרי", "חשוון", "כסלו", "טבת", "שבט", "אדר", "ניסן", "אייר", "סיוון", "תמוז", "אב", "אלול"],
+    ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"],
+    ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"],
+  ];
+
+  const pick = (list) => list[Math.floor(rand() * list.length)];
+  const chars = (word) => [...word];
+  const size = (word) => chars(word).length;
+  const base = (ch) => FINALS[ch] || ch;
+  function shuffle(list) {
+    const copy = list.slice();
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rand() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+  function options(answer, candidates, fill) {
+    const out = [String(answer)];
+    for (const c of [...candidates, ...fill]) {
+      if (out.length === 4) break;
+      if (c === undefined || c === null || c === "") continue;
+      if (!out.includes(String(c))) out.push(String(c));
+    }
+    return out.length === 4 ? shuffle(out) : null;
+  }
+  const letterOptions = (answer, candidates) => options(answer, candidates, shuffle([...ABC]));
+  const numberOptions = (answer, candidates = [], max = Infinity) =>
+    options(answer, [...candidates, answer + 1, answer - 1, answer + 2, answer - 2, answer + 3, answer - 3].filter((n) => n >= 0 && n <= max), []);
+  const wordOptions = (answer, list, prefer = []) => options(answer, [...prefer, ...shuffle(list)], []);
+
+  function makeList(level) {
+    const n = level === "hard" ? 6 + Math.floor(rand() * 2) : 5 + Math.floor(rand() * 2);
+    if (rand() < 0.2) {
+      const run = pick(RUNS);
+      const start = Math.floor(rand() * (run.length - n + 1));
+      return run.slice(start, start + n);
+    }
+    return shuffle(pick(POOLS)).slice(0, n);
+  }
+
+  const dirWord = (side) => (side === "R" ? "מימין" : "משמאל");
+  const letterAt = (word, p, side) => {
+    const l = chars(word);
+    return side === "R" ? l[p - 1] : l[l.length - p];
+  };
+  const letterRef = (p, side) => `האות ${ORD[p]} ${dirWord(side)}`;
+  function letterSpec(word, level) {
+    const p = 1 + Math.floor(rand() * Math.min(size(word), level === "hard" ? 5 : 4));
+    return { p, side: rand() < 0.5 ? "R" : "L" };
+  }
+  function letterWalk(word, p, side) {
+    const l = chars(word);
+    const seq = (side === "R" ? l : l.reverse()).slice(0, p);
+    return `ב„${word}” ${dirWord(side)}: ${seq.join(", ")}. ${letterRef(p, side)} היא ${letterAt(word, p, side)}.`;
+  }
+  // Wrong answers a careless reader would give: the other direction, the next letter, the same spot in a nearby word.
+  function letterTraps(list, k, p, side) {
+    const word = list[k - 1];
+    const other = side === "R" ? "L" : "R";
+    return [
+      letterAt(word, p, other),
+      letterAt(word, p + 1, side),
+      letterAt(word, p - 1, side),
+      list[k] && letterAt(list[k], p, side),
+      list[k - 2] && letterAt(list[k - 2], p, side),
+    ];
+  }
+  const randomIndex = (list) => 1 + Math.floor(rand() * list.length);
+  function uniqueExtreme(list, longest) {
+    const lens = list.map(size);
+    const target = longest ? Math.max(...lens) : Math.min(...lens);
+    const hits = lens.map((value, i) => (value === target ? i : -1)).filter((i) => i >= 0);
+    return hits.length === 1 ? hits[0] + 1 : 0;
+  }
+  const lengthsText = (list) => list.map((word) => `${word} (${size(word)})`).join(", ");
+  function ask(list, k, level) {
+    const word = list[k - 1];
+    const { p, side } = letterSpec(word, level);
+    return { word, p, side, answer: letterAt(word, p, side), ref: letterRef(p, side), traps: letterTraps(list, k, p, side) };
+  }
+
+  const EASY = {
+    position(list, level) {
+      const k = randomIndex(list);
+      const q = ask(list, k, level);
+      return {
+        prompt: `מהי ${q.ref} של המילה ${ORD[k]}?`,
+        choices: letterOptions(q.answer, q.traps),
+        answer: q.answer,
+        explain: `המילה ${ORD[k]} היא „${q.word}”. ${letterWalk(q.word, q.p, q.side)}`,
+      };
+    },
+    fromEnd(list, level) {
+      const m = 2 + Math.floor(rand() * 2);
+      const k = list.length - m + 1;
+      const q = ask(list, k, level);
+      const fromStart = list[m - 1] && letterAt(list[m - 1], q.p, q.side);
+      return {
+        prompt: `מהי ${q.ref} של המילה ${ORD[m]} מהסוף?`,
+        choices: letterOptions(q.answer, [fromStart, ...q.traps]),
+        answer: q.answer,
+        explain: `המילה ${ORD[m]} מהסוף היא „${q.word}” (במקום ${k} ברשימה). ${letterWalk(q.word, q.p, q.side)}`,
+      };
+    },
+    reversed(list) {
+      const n = list.length;
+      const k = 1 + Math.floor(rand() * n);
+      const answer = list[n - k];
+      if (list[k - 1] === answer) return null;
+      return {
+        prompt: `אם קוראים את הרשימה משמאל לימין, איזו מילה נקראת ${ORD[k]}?`,
+        choices: wordOptions(answer, list, [list[k - 1], list[n - k - 1], list[n - k + 1]]),
+        answer,
+        explain: `משמאל לימין הסדר הפוך: ${list.slice().reverse().join(", ")}. המילה ${ORD[k]} בסדר הזה היא „${answer}”.`,
+      };
+    },
+    contains(list) {
+      const x = pick([...PLAIN]);
+      const with_ = list.filter((word) => word.includes(x));
+      if (with_.length < 1 || with_.length > list.length - 1) return null;
+      const total = list.reduce((sum, word) => sum + chars(word).filter((ch) => ch === x).length, 0);
+      return {
+        prompt: `בכמה מהמילים ברשימה מופיעה האות ${x}?`,
+        choices: numberOptions(with_.length, [total], list.length),
+        answer: String(with_.length),
+        explain: `האות ${x} מופיעה ב: ${with_.join(", ")}. סך הכול ${with_.length === 1 ? "מילה אחת" : `${with_.length} מילים`}.`,
+      };
+    },
+    byLength(list) {
+      const lens = list.map(size);
+      const L = pick(lens);
+      const more = rand() < 0.5;
+      const hits = list.filter((word) => (more ? size(word) > L : size(word) === L));
+      if (more && hits.length === 0) return null;
+      const near = list.filter((word) => size(word) >= L).length;
+      return {
+        prompt: more ? `בכמה מילים ברשימה יש יותר מ־${L} אותיות?` : `בכמה מילים ברשימה יש בדיוק ${L} אותיות?`,
+        choices: numberOptions(hits.length, [near], list.length),
+        answer: String(hits.length),
+        explain: `מספר האותיות: ${lengthsText(list)}. ${more ? `יותר מ־${L}` : `בדיוק ${L}`}: ${hits.join(", ")}.`,
+      };
+    },
+    whereExtreme(list) {
+      const longest = rand() < 0.5;
+      const k = uniqueExtreme(list, longest);
+      if (!k) return null;
+      return {
+        prompt: `באיזה מקום ברשימה, כשסופרים מימין, נמצאת המילה ${longest ? "הארוכה" : "הקצרה"} ביותר?`,
+        choices: numberOptions(k, [list.length - k + 1], list.length),
+        answer: String(k),
+        explain: `מספר האותיות: ${lengthsText(list)}. המילה ${longest ? "הארוכה" : "הקצרה"} ביותר היא „${list[k - 1]}”, במקום ${k}.`,
+      };
+    },
+    extremeLetter(list, level) {
+      const longest = rand() < 0.6;
+      const k = uniqueExtreme(list, longest);
+      if (!k) return null;
+      const q = ask(list, k, level);
+      return {
+        prompt: `מהי ${q.ref} של המילה ${longest ? "הארוכה" : "הקצרה"} ביותר ברשימה?`,
+        choices: letterOptions(q.answer, q.traps),
+        answer: q.answer,
+        explain: `המילה ${longest ? "הארוכה" : "הקצרה"} ביותר היא „${q.word}” (${size(q.word)} אותיות). ${letterWalk(q.word, q.p, q.side)}`,
+      };
+    },
+  };
+
+  // Two branches: the answer of the branch not taken is always one of the options.
+  function conditional(list, level, condition, conditionText) {
+    const n = list.length;
+    const [c, d] = shuffle(Array.from({ length: n }, (_, i) => i + 1)).slice(0, 2);
+    const yes = ask(list, c, level);
+    const no = ask(list, d, level);
+    if (yes.answer === no.answer) return null;
+    const taken = condition.holds ? yes : no;
+    const takenIndex = condition.holds ? c : d;
+    return {
+      prompt: `אם ${conditionText}, כתבו את ${yes.ref} של המילה ${ORD[c]}. אחרת, כתבו את ${no.ref} של המילה ${ORD[d]}.`,
+      choices: letterOptions(taken.answer, [condition.holds ? no.answer : yes.answer, ...taken.traps]),
+      answer: taken.answer,
+      explain: `${condition.why}, אז התנאי ${condition.holds ? "מתקיים" : "לא מתקיים"} ועוברים למילה ${ORD[takenIndex]}. ${letterWalk(taken.word, taken.p, taken.side)}`,
+    };
+  }
+  const twoIndexes = (list) => shuffle(Array.from({ length: list.length }, (_, i) => i + 1)).slice(0, 2);
+
+  const HARD = {
+    ifLonger(list, level) {
+      const [a, b] = twoIndexes(list);
+      const la = size(list[a - 1]);
+      const lb = size(list[b - 1]);
+      if (la === lb) return null;
+      return conditional(list, level, {
+        holds: la > lb,
+        why: `ב„${list[a - 1]}” יש ${la} אותיות וב„${list[b - 1]}” יש ${lb}`,
+      }, `במילה ${ORD[a]} יש יותר אותיות מאשר במילה ${ORD[b]}`);
+    },
+    ifContains(list, level) {
+      const a = randomIndex(list);
+      const word = list[a - 1];
+      const inside = [...PLAIN].filter((ch) => word.includes(ch));
+      const outside = [...PLAIN].filter((ch) => !word.includes(ch) && list.some((w) => w.includes(ch)));
+      const holds = rand() < 0.5;
+      const x = pick(holds ? inside : outside);
+      if (!x) return null;
+      return conditional(list, level, {
+        holds,
+        why: holds ? `ב„${word}” יש את האות ${x}` : `ב„${word}” אין את האות ${x}`,
+      }, `המילה ${ORD[a]} מכילה את האות ${x}`);
+    },
+    ifEven(list, level) {
+      const a = randomIndex(list);
+      const la = size(list[a - 1]);
+      return conditional(list, level, {
+        holds: la % 2 === 0,
+        why: `ב„${list[a - 1]}” יש ${la} אותיות (${la % 2 === 0 ? "זוגי" : "אי־זוגי"})`,
+      }, `מספר האותיות במילה ${ORD[a]} זוגי`);
+    },
+    ifBoth(list, level) {
+      const [a, b, c] = shuffle(Array.from({ length: list.length }, (_, i) => i + 1)).slice(0, 3);
+      const [la, lb, lc] = [a, b, c].map((k) => size(list[k - 1]));
+      if (la === lb || la === lc) return null;
+      const holds = la > lb && la > lc;
+      return conditional(list, level, {
+        holds,
+        why: `ב„${list[a - 1]}” יש ${la} אותיות, ב„${list[b - 1]}” ${lb} וב„${list[c - 1]}” ${lc}`,
+      }, `המילה ${ORD[a]} ארוכה יותר גם מהמילה ${ORD[b]} וגם מהמילה ${ORD[c]}`);
+    },
+    ifStartsSame(list, level) {
+      const [a, b] = twoIndexes(list);
+      const fa = chars(list[a - 1])[0];
+      const fb = chars(list[b - 1])[0];
+      return conditional(list, level, {
+        holds: fa === fb,
+        why: `„${list[a - 1]}” מתחילה ב־${fa} ו„${list[b - 1]}” מתחילה ב־${fb}`,
+      }, `המילה ${ORD[a]} והמילה ${ORD[b]} מתחילות באותה אות`);
+    },
+    afterExtreme(list, level) {
+      const longest = rand() < 0.5;
+      const k = uniqueExtreme(list, longest);
+      const after = rand() < 0.5;
+      const target = after ? k + 1 : k - 1;
+      if (!k || target < 1 || target > list.length) return null;
+      const q = ask(list, target, level);
+      const own = letterAt(list[k - 1], q.p, q.side);
+      return {
+        prompt: `מהי ${q.ref} של המילה שמיד ${after ? "אחרי" : "לפני"} המילה ה${longest ? "ארוכה" : "קצרה"} ביותר?`,
+        choices: letterOptions(q.answer, [own, ...q.traps]),
+        answer: q.answer,
+        explain: `המילה ה${longest ? "ארוכה" : "קצרה"} ביותר היא „${list[k - 1]}”, ומיד ${after ? "אחריה" : "לפניה"} באה „${q.word}”. ${letterWalk(q.word, q.p, q.side)}`,
+      };
+    },
+    combine(list) {
+      const [a, b] = twoIndexes(list);
+      const first = chars(list[a - 1])[0];
+      const last = chars(list[b - 1]).slice(-1)[0];
+      if (FINALS[last] || first === last) return null;
+      const answer = first + last;
+      const firstB = chars(list[b - 1])[0];
+      const lastA = chars(list[a - 1]).slice(-1)[0];
+      return {
+        prompt: `חברו את האות הראשונה של המילה ${ORD[a]} לאות האחרונה של המילה ${ORD[b]}, בסדר הזה. איזה צירוף מתקבל?`,
+        choices: options(answer, [last + first, firstB + lastA, first + firstB, lastA + last].filter((s) => !FINALS[s[0]]), []),
+        answer,
+        explain: `האות הראשונה של „${list[a - 1]}” היא ${first}, והאות האחרונה של „${list[b - 1]}” היא ${last}. יחד: ${answer}.`,
+      };
+    },
+    spread(list) {
+      const lens = list.map(size);
+      const max = Math.max(...lens);
+      const min = Math.min(...lens);
+      if (max === min) return null;
+      return {
+        prompt: "מה ההפרש בין מספר האותיות במילה הארוכה ביותר לבין מספר האותיות במילה הקצרה ביותר?",
+        choices: numberOptions(max - min, [max, min]),
+        answer: String(max - min),
+        explain: `מספר האותיות: ${lengthsText(list)}. ${max} פחות ${min} = ${max - min}.`,
+      };
+    },
+    total(list) {
+      const m = 2 + Math.floor(rand() * 2);
+      const words = list.slice(0, m);
+      const sum = words.reduce((acc, word) => acc + size(word), 0);
+      const extra = size(list[m]);
+      return {
+        prompt: `כמה אותיות יש בסך הכול ב־${m} המילים הראשונות ברשימה?`,
+        choices: numberOptions(sum, [sum + extra]),
+        answer: String(sum),
+        explain: `${words.map((word) => `${word} (${size(word)})`).join(" + ")} = ${sum}.`,
+      };
+    },
+    countToIndex(list, level) {
+      const a = randomIndex(list);
+      const t = size(list[a - 1]);
+      if (t > list.length || t === a) return null;
+      const target = list[t - 1];
+      const answer = chars(target)[0];
+      return {
+        prompt: `ספרו כמה אותיות יש במילה ${ORD[a]}. מהי האות הראשונה מימין של המילה שנמצאת ברשימה במקום הזה?`,
+        choices: letterOptions(answer, [chars(list[a - 1])[0], list[t] && chars(list[t])[0], list[t - 2] && chars(list[t - 2])[0], chars(target)[1]]),
+        answer,
+        explain: `ב„${list[a - 1]}” יש ${t} אותיות. במקום ${t} ברשימה נמצאת „${target}”, והאות הראשונה שלה מימין היא ${answer}.`,
+      };
+    },
+    alphabet(list) {
+      const firstSeen = rand() < 0.5;
+      const firsts = list.map((word) => base(chars(word)[0]));
+      const order = firsts.map((ch) => ABC.indexOf(ch));
+      const target = firstSeen ? Math.min(...order) : Math.max(...order);
+      const hits = order.filter((value) => value === target).length;
+      if (hits !== 1) return null;
+      const answer = list[order.indexOf(target)];
+      return {
+        prompt: `איזו מילה מהרשימה תופיע ${firstSeen ? "ראשונה" : "אחרונה"} אם נסדר את כל המילים לפי סדר האלף־בית?`,
+        choices: wordOptions(answer, list.filter((word) => word !== answer)),
+        answer,
+        explain: `האותיות הראשונות: ${list.map((word) => `${word} (${chars(word)[0]})`).join(", ")}. ${firstSeen ? "הכי מוקדמת" : "הכי מאוחרת"} באלף־בית היא ${ABC[target]}, ולכן „${answer}”.`,
+      };
+    },
+    nextLetter(list) {
+      const a = randomIndex(list);
+      const first = chars(list[a - 1])[0];
+      const at = ABC.indexOf(first);
+      const after = rand() < 0.6;
+      const idx = after ? at + 1 : at - 1;
+      if (at < 0 || idx < 0 || idx >= ABC.length) return null;
+      const answer = ABC[idx];
+      return {
+        prompt: `מהי האות שבאה מיד ${after ? "אחרי" : "לפני"} האות הראשונה של המילה ${ORD[a]}, לפי סדר האלף־בית?`,
+        choices: letterOptions(answer, [first, ABC[after ? at - 1 : at + 1], ABC[after ? at + 2 : at - 2]]),
+        answer,
+        explain: `המילה ${ORD[a]} היא „${list[a - 1]}” והיא מתחילה ב־${first}. באלף־בית, מיד ${after ? "אחרי" : "לפני"} ${first} באה ${answer}.`,
+      };
+    },
+    countLetter(list) {
+      const x = pick([...PLAIN]);
+      const per = list.map((word) => chars(word).filter((ch) => ch === x).length);
+      const total = per.reduce((acc, value) => acc + value, 0);
+      const words = per.filter((value) => value > 0).length;
+      if (total < 2 || total === words) return null;
+      return {
+        prompt: `כמה פעמים בסך הכול מופיעה האות ${x} בכל המילים שברשימה?`,
+        choices: numberOptions(total, [words]),
+        answer: String(total),
+        explain: `${list.filter((_, i) => per[i]).map((word, i) => `${word} (${per.filter((v) => v)[i]})`).join(", ")}. סך הכול ${total} פעמים.`,
+      };
+    },
+  };
+
+  const TARGET = 60;
+  [["easy", EASY], ["hard", HARD]].forEach(([level, kinds]) => {
+    const names = Object.keys(kinds);
+    const cap = Math.ceil(TARGET / names.length) + 1;
+    const made = Object.fromEntries(names.map((name) => [name, 0]));
+    const keys = new Set();
+    let added = 0;
+    for (let i = 0; i < 6000 && added < TARGET; i += 1) {
+      const name = names[i % names.length];
+      if (made[name] >= cap) continue;
+      const list = makeList(level);
+      const q = kinds[name](list, level);
+      if (!q || !q.choices || !q.choices.includes(String(q.answer))) continue;
+      const key = `syntax:${level}:${list.join(",")}:${q.prompt}`;
+      if (keys.has(key)) continue;
+      keys.add(key);
+      made[name] += 1;
+      added += 1;
+      QUESTIONS.syntax.push({ level, list, prompt: q.prompt, choices: q.choices, answer: String(q.answer), explain: q.explain, key, kind: name });
+    }
+  });
+}());
+
+// ---------------------------------------------------------------- shape series
+
+(function buildShapeBank() {
+  const rand = makeSeededRandom(20261222);
+  const BLACK = "#1c1b19";
+  const WHITE = "#ffffff";
+  const ORANGE = "#e0573a";
+  const COLOR = { [BLACK]: "שחור", [WHITE]: "לבן", [ORANGE]: "כתום" };
+  const KIND = { circle: "עיגול", square: "ריבוע", triangle: "משולש", pentagon: "מחומש", hexagon: "משושה", star: "כוכב", cross: "צלב" };
+  const UNITS = { circle: "עיגולים", square: "ריבועים", triangle: "משולשים", star: "כוכבים" };
+
+  const pick = (list) => list[Math.floor(rand() * list.length)];
+  const int = (lo, hi) => lo + Math.floor(rand() * (hi - lo + 1));
+  const mod = (n, m) => ((n % m) + m) % m;
+  const range = (n) => Array.from({ length: n }, (_, i) => i);
+  function shuffle(list) {
+    const copy = list.slice();
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rand() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+  const distinct = (count, list) => shuffle(list).slice(0, count);
+  function canon(value) {
+    if (Array.isArray(value)) return `[${value.map(canon).join(",")}]`;
+    if (value && typeof value === "object") {
+      return `{${Object.keys(value).filter((k) => value[k] !== undefined).sort().map((k) => `${k}:${canon(value[k])}`).join(",")}}`;
+    }
+    return JSON.stringify(value);
+  }
+  const steps = (k, one, many) => (k === 1 ? one : `${k} ${many}`);
+  const sorted = (list) => list.slice().sort((a, b) => a - b);
+
+  // The pattern is shown at least twice, and every wrong option breaks exactly one rule.
+  const EASY = {
+    orbit() {
+      const kind = pick(["circle", "square", "hexagon", "pentagon", "star"]);
+      const k = pick([1, 2, 3]);
+      const s = int(0, 7);
+      const alternate = rand() < 0.6;
+      const fills = alternate ? shuffle([BLACK, WHITE]) : [pick([BLACK, WHITE])];
+      const frame = (i) => ({ kind, size: 40, fill: fills[i % fills.length], orbit: mod(s + i * k, 8) });
+      const n = 5;
+      const answer = frame(n);
+      return {
+        sequence: range(n).map(frame),
+        answer,
+        wrong: [
+          { ...answer, orbit: mod(answer.orbit + 1, 8) },
+          { ...answer, orbit: mod(s - n * k, 8) },
+          alternate ? { ...answer, fill: fills[(n + 1) % 2] } : { ...answer, orbit: mod(answer.orbit - 1, 8) },
+        ],
+        explain: `הנקודה הכתומה זזה ${steps(k, "מקום אחד", "מקומות")} עם כיוון השעון בכל צעד${alternate ? ", והמילוי של הצורה מתחלף בין שחור ללבן" : ", והצורה עצמה לא משתנה"}.`,
+      };
+    },
+    wheel() {
+      const sectors = pick([4, 6, 8]);
+      const step = sectors === 4 ? 1 : pick([1, 2]);
+      const dir = rand() < 0.6 ? 1 : -1;
+      const wide = sectors > 4 && rand() < 0.5;
+      const s = int(0, sectors - 1);
+      const fill = pick([BLACK, ORANGE]);
+      const block = (a) => sorted(wide ? [a, mod(a + 1, sectors)] : [a]);
+      const frame = (i) => ({ kind: "wheel", sectors, fill, shade: block(mod(s + dir * step * i, sectors)) });
+      const n = 5;
+      const answer = frame(n);
+      return {
+        sequence: range(n).map(frame),
+        answer,
+        wrong: [
+          { ...answer, shade: block(mod(s - dir * step * n, sectors)) },
+          { ...answer, shade: block(mod(s + dir * (step + 1) * n, sectors)) },
+          frame(n - 1),
+        ],
+        explain: `השטח הצבוע מסתובב ${step === 1 ? "בפלח אחד" : `ב־${step} פלחים`} ${dir === 1 ? "עם" : "נגד"} כיוון השעון בכל צעד.`,
+      };
+    },
+    sides() {
+      const up = rand() < 0.6;
+      const start = up ? pick([3, 4]) : 8;
+      const d = up ? 1 : -1;
+      const cycle = rand() < 0.5 ? distinct(2, [BLACK, WHITE, ORANGE]) : distinct(3, [BLACK, WHITE, ORANGE]);
+      const frame = (i) => ({ kind: "polygon", sides: start + d * i, fill: cycle[i % cycle.length] });
+      const n = 4;
+      const answer = frame(n);
+      return {
+        sequence: range(n).map(frame),
+        answer,
+        wrong: [
+          { ...answer, sides: answer.sides + d },
+          { ...answer, sides: answer.sides - d },
+          { ...answer, fill: cycle[(n + 1) % cycle.length] },
+        ],
+        explain: `בכל צעד ${up ? "נוספת" : "יורדת"} צלע אחת, והצבעים חוזרים במחזור של ${cycle.length}: ${cycle.map((c) => COLOR[c]).join(", ")}.`,
+      };
+    },
+    count() {
+      const unit = pick(Object.keys(UNITS));
+      const up = rand() < 0.6;
+      const n = pick([4, 5]);
+      const start = up ? int(1, 9 - n - 1) : int(n + 2, 9);
+      const d = up ? 1 : -1;
+      const alternate = rand() < 0.5;
+      const fills = alternate ? shuffle([BLACK, WHITE]) : [pick([BLACK, ORANGE])];
+      const frame = (i) => ({ kind: "group", unit, count: start + d * i, fill: fills[i % fills.length] });
+      const answer = frame(n);
+      const otherUnit = pick(Object.keys(UNITS).filter((u) => u !== unit));
+      return {
+        sequence: range(n).map(frame),
+        answer,
+        wrong: [
+          { ...answer, count: answer.count + d },
+          { ...answer, count: answer.count - d },
+          alternate ? { ...answer, fill: fills[(n + 1) % 2] } : { ...answer, unit: otherUnit },
+        ],
+        explain: `בכל צעד ${up ? "נוספת" : "יורדת"} צורה אחת${alternate ? ", והמילוי מתחלף בין שחור ללבן" : ""}. לכן בשלב הבא יש ${answer.count} ${UNITS[unit]}.`,
+      };
+    },
+    swap() {
+      const [a, b, c] = distinct(3, ["circle", "square", "triangle", "hexagon", "star"]);
+      const innerFill = pick([BLACK, ORANGE]);
+      const outerFill = WHITE;
+      const frame = (i) => (i % 2 === 0
+        ? { kind: a, fill: outerFill, inner: { kind: b, fill: innerFill } }
+        : { kind: b, fill: outerFill, inner: { kind: a, fill: innerFill } });
+      const n = 5;
+      const answer = frame(n);
+      return {
+        sequence: range(n).map(frame),
+        answer,
+        wrong: [
+          frame(n - 1),
+          { ...answer, inner: { kind: c, fill: innerFill } },
+          { ...answer, inner: { kind: a, fill: innerFill === BLACK ? ORANGE : BLACK } },
+        ],
+        explain: `ה${KIND[a]} וה${KIND[b]} מחליפים מקום בכל צעד: פעם אחת בחוץ ופעם אחת בפנים. לכן עכשיו ה${KIND[b]} בחוץ וה${KIND[a]} בפנים.`,
+      };
+    },
+    mirror() {
+      const long = rand() < 0.5;
+      const kinds = distinct(long ? 4 : 3, ["circle", "square", "triangle", "hexagon", "star", "cross", "pentagon"]);
+      const items = kinds.map((kind) => ({ kind, fill: pick([BLACK, WHITE, ORANGE]) }));
+      const half = items.slice(0, items.length);
+      const sequence = half.concat(half.slice(1).reverse()).slice(0, half.length * 2 - 1);
+      const answer = items[0];
+      const repeat = items[1];
+      return {
+        sequence,
+        answer,
+        wrong: [
+          repeat,
+          { ...answer, fill: answer.fill === WHITE ? BLACK : WHITE },
+          items[items.length - 1],
+        ],
+        explain: "הסדרה בנויה כמו מראה: אחרי הצורה שבאמצע הצורות חוזרות בסדר הפוך, ולכן הצורה האחרונה היא כמו הראשונה.",
+      };
+    },
+  };
+
+  const HARD = {
+    orbitGrow() {
+      const kinds = distinct(3, ["circle", "square", "hexagon", "pentagon", "star"]);
+      const s = int(0, 7);
+      const fill = pick([BLACK, WHITE]);
+      const pos = (i) => mod(s + (i * (i + 1)) / 2, 8);
+      const frame = (i) => ({ kind: kinds[i % 3], size: 40, fill, orbit: pos(i) });
+      const n = 5;
+      const answer = frame(n);
+      return {
+        sequence: range(n).map(frame),
+        answer,
+        wrong: [
+          { ...answer, orbit: mod(pos(n - 1) + n - 1, 8) },
+          { ...answer, orbit: mod(pos(n) + 1, 8) },
+          { ...answer, kind: kinds[(n + 1) % 3] },
+        ],
+        explain: `הנקודה הכתומה מתקדמת עם כיוון השעון, ובכל צעד במקום אחד יותר: 1, 2, 3, 4, ועכשיו 5. במקביל הצורות חוזרות במחזור של שלוש (${kinds.map((k) => KIND[k]).join(", ")}).`,
+      };
+    },
+    twoWheel() {
+      const a0 = int(0, 7);
+      const b0 = int(0, 7);
+      const da = pick([1, -1]);
+      const db = pick([2, -2, 3, -3]);
+      const n = 5;
+      const A = (i) => mod(a0 + da * i, 8);
+      const Bp = (i) => mod(b0 + db * i, 8);
+      if (range(n + 1).some((i) => A(i) === Bp(i))) return null;
+      const frame = (i) => ({ kind: "wheel", sectors: 8, fill: BLACK, shade: [A(i)], shade2: [Bp(i)] });
+      const answer = frame(n);
+      const dirText = (d) => `${steps(Math.abs(d), "בפלח אחד", "פלחים")} ${d > 0 ? "עם" : "נגד"} כיוון השעון`.replace(/^(\d)/, "ב־$1");
+      return {
+        sequence: range(n).map(frame),
+        answer,
+        wrong: [
+          { ...answer, shade2: [mod(b0 - db * n, 8)] },
+          { ...answer, shade: [mod(a0 - da * n, 8)] },
+          { ...answer, shade: [Bp(n)], shade2: [A(n)] },
+        ],
+        explain: `שני פלחים זזים בנפרד: השחור ${dirText(da)}, והכתום ${dirText(db)}.`,
+      };
+    },
+    balance() {
+      const start = pick([3, 4]);
+      const total = start + pick([4, 5]);
+      const fills = shuffle([BLACK, ORANGE]);
+      const frame = (i) => ({ kind: "polygon", sides: start + i, dots: total - start - i, fill: fills[i % 2] });
+      const n = 4;
+      const answer = frame(n);
+      return {
+        sequence: range(n).map(frame),
+        answer,
+        wrong: [
+          { ...answer, dots: answer.dots + 1 },
+          { ...answer, sides: answer.sides + 1 },
+          { ...answer, fill: fills[(n + 1) % 2] },
+        ],
+        explain: `בכל צעד נוספת צלע ויורדת נקודה, כך שצלעות ועוד נקודות הם תמיד ${total}. הצבע מתחלף בכל צעד. לכן הבאה היא בעלת ${answer.sides} צלעות ${answer.dots ? `עם ${steps(answer.dots, "נקודה אחת", "נקודות")}` : "ובלי נקודות"}.`,
+      };
+    },
+    countPattern() {
+      const unit = pick(Object.keys(UNITS));
+      const mode = pick(["fib", "weave", "weave"]);
+      const fill = pick([BLACK, ORANGE]);
+      if (mode === "fib") {
+        const counts = rand() < 0.5 ? [1, 1, 2, 3, 5] : [1, 2, 3, 5];
+        const answer = { kind: "group", unit, count: 8, fill };
+        return {
+          sequence: counts.map((count) => ({ kind: "group", unit, count, fill })),
+          answer,
+          wrong: [{ ...answer, count: 7 }, { ...answer, count: 6 }, { ...answer, count: 9 }],
+          explain: `כל מספר צורות הוא סכום שני הקודמים לו: ${counts.join(", ")}, ולכן הבא הוא 3 + 5 = 8.`,
+        };
+      }
+      const a = int(1, 3);
+      const b = int(6, 9);
+      const units = distinct(2, Object.keys(UNITS));
+      const frame = (i) => (i % 2 === 0
+        ? { kind: "group", unit: units[0], count: a + i / 2, fill }
+        : { kind: "group", unit: units[1], count: b - (i - 1) / 2, fill });
+      const n = 5;
+      const answer = frame(n);
+      return {
+        sequence: range(n).map(frame),
+        answer,
+        wrong: [
+          { ...answer, count: answer.count + 1 },
+          { ...answer, count: answer.count - 1 },
+          { ...frame(n + 1), unit: units[0] },
+        ],
+        explain: `שתי סדרות שזורות: ב${UNITS[units[0]]} נוספת צורה בכל פעם (${a}, ${a + 1}, ${a + 2}), וב${UNITS[units[1]]} יורדת צורה (${b}, ${b - 1}, ומכאן ${b - 2}).`,
+      };
+    },
+    nested() {
+      const kinds = distinct(3, ["circle", "square", "triangle", "hexagon", "star"]);
+      const fills = shuffle([BLACK, ORANGE]);
+      const frame = (i) => ({ kind: kinds[i % 3], fill: WHITE, inner: { kind: kinds[(i + 2) % 3], fill: fills[i % 2] } });
+      const n = 5;
+      const answer = frame(n);
+      return {
+        sequence: range(n).map(frame),
+        answer,
+        wrong: [
+          { ...answer, inner: { kind: kinds[(n + 1) % 3], fill: answer.inner.fill } },
+          { ...answer, inner: { kind: answer.inner.kind, fill: fills[(n + 1) % 2] } },
+          { ...answer, kind: answer.inner.kind, inner: { kind: answer.kind, fill: answer.inner.fill } },
+        ],
+        explain: `הצורה החיצונית עוברת במחזור של שלוש (${kinds.map((k) => KIND[k]).join(", ")}), והצורה הפנימית היא תמיד הצורה החיצונית מהשלב הקודם. הצבע של הצורה הפנימית מתחלף בכל צעד.`,
+      };
+    },
+    spin() {
+      const base = pick([30, 45]);
+      const start = pick([0, 90, 180, 270]);
+      const angle = (i) => mod(start + (base * i * (i + 1)) / 2, 360);
+      const frame = (i) => ({ kind: "arrow", rotate: angle(i), dots: i % 2 });
+      const n = 5;
+      const answer = frame(n);
+      return {
+        sequence: range(n).map(frame),
+        answer,
+        wrong: [
+          { ...answer, rotate: mod(angle(n - 1) + base * (n - 1), 360) },
+          { ...answer, rotate: mod(answer.rotate + base, 360) },
+          { ...answer, dots: 1 - answer.dots },
+        ],
+        explain: `החץ מסתובב עם כיוון השעון, והסיבוב גדל בכל צעד: ${base}, ${base * 2}, ${base * 3}, ${base * 4}, ועכשיו ${base * 5} מעלות. במקביל הנקודה מופיעה רק בכל צעד שני.`,
+      };
+    },
+    weave() {
+      const rot = pick([90, -90]);
+      const kind = pick(["triangle", "arrow"]);
+      const fill = pick([BLACK, ORANGE]);
+      const other = pick(["circle", "square", "hexagon"]);
+      const s = int(0, 7);
+      const k = pick([1, 2]);
+      const start = pick([0, 90, 180, 270]);
+      const frame = (i) => (i % 2 === 0
+        ? { kind, fill, rotate: mod(start + rot * (i / 2), 360) }
+        : { kind: other, size: 40, fill: WHITE, orbit: mod(s + k * ((i - 1) / 2), 8) });
+      const n = 6;
+      const answer = frame(n);
+      return {
+        sequence: range(n).map(frame),
+        answer,
+        wrong: [
+          frame(n + 1),
+          { ...answer, rotate: mod(answer.rotate - rot, 360) },
+          { ...answer, rotate: mod(answer.rotate + rot, 360) },
+        ],
+        explain: `שתי סדרות שזורות: במקומות האי־זוגיים ה${KIND[kind] || "חץ"} מסתובב ברבע סיבוב ${rot > 0 ? "עם" : "נגד"} כיוון השעון, ובמקומות הזוגיים הנקודה הכתומה זזה ${steps(k, "מקום אחד", "מקומות")}. השלב הבא שייך לסדרה הראשונה.`,
+      };
+    },
+    rhythm() {
+      const kinds = distinct(2, ["circle", "square", "hexagon", "star", "pentagon"]);
+      const colors = shuffle([BLACK, WHITE, ORANGE]);
+      const s = int(0, 7);
+      const frame = (i) => ({ kind: kinds[i % 2], size: 40, fill: colors[i % 3], orbit: mod(s + i, 8) });
+      const n = 6;
+      const answer = frame(n);
+      return {
+        sequence: range(n).map(frame),
+        answer,
+        wrong: [
+          { ...answer, fill: colors[(n + 1) % 3] },
+          { ...answer, kind: kinds[(n + 1) % 2] },
+          { ...answer, orbit: mod(answer.orbit - 1, 8) },
+        ],
+        explain: `שלושה חוקים במקביל: הצורות מתחלפות במחזור של 2, הצבעים במחזור של 3 (${colors.map((c) => COLOR[c]).join(", ")}), והנקודה הכתומה זזה מקום אחד עם כיוון השעון.`,
+      };
+    },
+  };
+
+  // Hand-written items always had the answer first; spread it over the four options.
+  QUESTIONS.shapes.forEach((question) => {
+    const correct = question.choices[question.answer];
+    question.choices = shuffle(question.choices);
+    question.answer = question.choices.indexOf(correct);
+  });
+
+  const TARGET = 48;
+  [["easy", EASY], ["hard", HARD]].forEach(([level, kinds]) => {
+    const names = Object.keys(kinds);
+    const cap = Math.ceil(TARGET / names.length) + 2;
+    const made = Object.fromEntries(names.map((name) => [name, 0]));
+    const keys = new Set();
+    let added = 0;
+    for (let i = 0; i < 20000 && added < TARGET; i += 1) {
+      const name = names[Math.floor(i / 40) % names.length];
+      if (made[name] >= Math.min(cap, Math.floor(i / (40 * names.length)) + 1)) continue;
+      const q = kinds[name]();
+      if (!q) continue;
+      const all = [q.answer, ...q.wrong];
+      if (new Set(all.map(canon)).size !== 4) continue;
+      const key = `shapes:${canon(q.sequence)}`;
+      if (keys.has(key)) continue;
+      keys.add(key);
+      made[name] += 1;
+      added += 1;
+      const choices = shuffle(all);
+      QUESTIONS.shapes.push({ level, sequence: q.sequence, choices, answer: choices.indexOf(q.answer), explain: q.explain, key, kind: name });
+    }
+  });
+}());
+
+// ---------------------------------------------------------------- irrigation station (rules document)
+
+(function buildIrrigationBank() {
+  const rand = makeSeededRandom(20261225);
+  const STATUS = ["תקין", "אזהרה", "שגיאה", "תקיעה"];
+  const PARTS = ["מים", "חנקן", "זרחן", "אשלגן", "מגן"];
+  const PIPES = ["מים", "דשן", "מגן"];
+  const PIPE_PARTS = { "מים": [0], "דשן": [1, 2, 3], "מגן": [4] };
+  const TRAY = 24;
+  const int = (lo, hi) => lo + Math.floor(rand() * (hi - lo + 1));
+  const pick = (list) => list[Math.floor(rand() * list.length)];
+  function shuffle(list) {
+    const copy = list.slice();
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rand() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+  const num = (x) => (x < 0 ? `−${-x}` : String(x));
+  const total = (rec) => rec.reduce((a, b) => a + b, 0);
+  const recipeText = (rec) => rec.map((x, i) => `${PARTS[i]} ${num(x)}`).join(", ");
+  const sumText = (rec) => `${rec.map(num).join(" + ")} = ${num(total(rec))}`;
+  const needs = (rec, pipe) => PIPE_PARTS[pipe].some((i) => rec[i] > 0);
+  function pipesText(closed) {
+    if (!closed.length) return "כל הצינורות פתוחים.";
+    if (closed.length === 1) return `צינור ה${closed[0]} סגור.`;
+    return `צינורות ה${closed[0]} וה${closed[1]} סגורים.`;
+  }
+
+  // Splits `sum` into positive whole parts on the chosen places; the other places stay 0.
+  function recipe(sum, zeros, step) {
+    const rec = [0, 0, 0, 0, 0];
+    let left = sum / step;
+    const places = shuffle([0, 1, 2, 3, 4]).slice(0, Math.min(5 - zeros, left));
+    places.forEach((place, i) => {
+      const rest = places.length - i - 1;
+      const part = i === places.length - 1 ? left : int(1, Math.max(1, left - rest));
+      rec[place] = part * step;
+      left -= part;
+    });
+    return rec;
+  }
+
+  // Runs the checks in the order of the document and stops at the first one that fails.
+  function run(v) {
+    const rec = v.rec;
+    const sum = total(rec);
+    const notes = [];
+    const negative = rec.findIndex((x) => x < 0);
+    if (negative >= 0) return { status: "שגיאה", why: `${PARTS[negative]} ${num(rec[negative])} הוא ערך שלילי, וזה אסור: שגיאה. בדיקת המתכון באה ראשונה, אז לא ממשיכים לצינורות ולמשטח.` };
+    const broken = rec.findIndex((x) => !Number.isInteger(x));
+    if (broken >= 0) return { status: "שגיאה", why: `${PARTS[broken]} ${rec[broken]} הוא לא מספר שלם: שגיאה. בדיקת המתכון באה ראשונה, אז לא ממשיכים לצינורות ולמשטח.` };
+    if (sum > 100) return { status: "שגיאה", why: `הסכום הוא ${sumText(rec)}, מעל 100: שגיאה. בדיקת המתכון באה ראשונה, אז לא ממשיכים לצינורות ולמשטח.` };
+    notes.push(`הסכום הוא ${sumText(rec)}, אז המתכון תקין.`);
+    for (const pipe of v.closed) {
+      const used = PIPE_PARTS[pipe].map((i) => `${PARTS[i]} ${rec[i]}`).join(", ");
+      if (needs(rec, pipe)) return { status: "תקיעה", why: `${notes.join(" ")} צינור ה${pipe} סגור, והמתכון צריך ממנו (${used}): תקיעה.` };
+      notes.push(`צינור ה${pipe} סגור, אבל המתכון לא צריך ממנו כלום (${used}), אז זה לא מפריע.`);
+    }
+    const free = TRAY - v.used;
+    const need = v.plant[0] * v.plant[1];
+    if (need > free) return { status: "תקיעה", why: `${notes.join(" ")} השתיל ${v.plant[0]}×${v.plant[1]} תופס ${need} תאים, ופנויים רק ${TRAY} − ${v.used} = ${free}: תקיעה.` };
+    notes.push(`השתיל תופס ${need} תאים, ופנויים ${free}, אז יש מקום.`);
+    if (sum < 40) return { status: "אזהרה", why: `${notes.join(" ")} הסכום ${sum} קטן מ־40: אזהרה (המערכת רצה בכל זאת).` };
+    return { status: "תקין", why: `${notes.join(" ")} הסכום ${sum} הוא 40 ומעלה: תקין.` };
+  }
+
+  // How many things in the scenario are there to trip over.
+  function traps(v) {
+    const sum = total(v.rec);
+    let count = 0;
+    if (v.rec.some((x) => x < 0 || !Number.isInteger(x)) || sum > 100) count += 1;
+    count += v.closed.length;
+    const free = TRAY - v.used;
+    const need = v.plant[0] * v.plant[1];
+    if (need > free) count += 1;
+    if (need === free || need === free + 1) count += 1;
+    if ([39, 40, 100, 101].includes(sum)) count += 1;
+    if (v.closed.includes("דשן") && [1, 2, 3].filter((i) => v.rec[i] > 0).length === 1) count += 1;
+    return count;
+  }
+
+  function plantFor(cells) {
+    const pairs = [];
+    for (let r = 1; r <= 4; r += 1) for (let c = 1; c <= 6; c += 1) if (r * c === cells) pairs.push([r, c]);
+    return pairs.length ? pick(pairs) : null;
+  }
+
+  function scenario(level) {
+    const hard = level === "hard";
+    const step = hard ? 1 : 5;
+    const sum = hard
+      ? pick([int(15, 39), int(40, 99), int(40, 99), 100, 40, 39, int(101, 106)])
+      : pick([5 * int(4, 7), 5 * int(8, 20), 5 * int(8, 20), 5 * int(21, 22)]);
+    const rec = recipe(sum, hard ? pick([0, 1, 1, 2, 3]) : pick([0, 0, 1, 2]), step);
+    if (hard && sum <= 100 && rand() < 0.2) {
+      const i = rec.findIndex((x) => x > 0);
+      if (rand() < 0.5) rec[i] = -int(1, 9);
+      else rec[i] += 0.5;
+    }
+    const closed = [];
+    PIPES.forEach((pipe) => {
+      const chance = needs(rec, pipe) ? (hard ? 0.25 : 0.12) : (hard ? 0.65 : 0.3);
+      if (rand() < chance && closed.length < 2) closed.push(pipe);
+    });
+    const used = hard ? int(0, 20) : int(0, 14);
+    let plant = [int(1, 4), int(1, 5)];
+    if (hard && rand() < 0.45) plant = plantFor(TRAY - used + pick([0, 0, 1])) || plant;
+    return { rec, closed, used, plant };
+  }
+
+  function describe(v) {
+    return `${recipeText(v.rec)}. ${pipesText(v.closed)} במשטח ${v.used} תאים תפוסים, והשתיל החדש בגודל ${v.plant[0]}×${v.plant[1]}.`;
+  }
+
+  function options(answer, candidates) {
+    const out = [String(answer)];
+    for (const c of candidates) {
+      if (out.length === 4) break;
+      if (Number.isInteger(c) && c >= 0 && !out.includes(String(c))) out.push(String(c));
+    }
+    for (let step = 1; out.length < 4; step += 1) {
+      [answer + step, answer - step].forEach((c) => { if (out.length < 4 && c >= 0 && !out.includes(String(c))) out.push(String(c)); });
+    }
+    return shuffle(out);
+  }
+
+  // A valid recipe with every pipe it needs open.
+  function cleanRecipe(lo, hi, zeros = int(0, 2)) {
+    return recipe(int(lo, hi), zeros, 1);
+  }
+
+  const makers = {
+    status(level) {
+      const v = scenario(level);
+      if (level === "hard" && traps(v) < 2) return null;
+      const r = run(v);
+      return { prompt: `${describe(v)} מה יוצג בלוח?`, choices: STATUS.slice(), answer: r.status, explain: r.why, tag: r.status };
+    },
+    air() {
+      const rec = recipe(5 * int(8, 19), pick([0, 1]), 5);
+      const sum = total(rec);
+      return {
+        prompt: `${recipeText(rec)}. כמה אחוזי אוויר יש במתכון?`,
+        choices: options(100 - sum, [sum, 100 - sum + 5, 100 - sum - 5]),
+        answer: String(100 - sum),
+        explain: `הסכום הוא ${sumText(rec)}. מה שנשאר עד 100 הוא אוויר: 100 − ${sum} = ${100 - sum}.`,
+      };
+    },
+    cells() {
+      const used = int(0, 14);
+      const plant = [int(1, 4), int(1, 5)];
+      const need = plant[0] * plant[1];
+      const left = TRAY - used - need;
+      if (left < 0) return null;
+      return {
+        prompt: `במשטח ${used} תאים תפוסים. נכנס שתיל בגודל ${plant[0]}×${plant[1]}. כמה תאים יישארו פנויים?`,
+        choices: options(left, [TRAY - need, TRAY - used, TRAY - used - plant[0] - plant[1]]),
+        answer: String(left),
+        explain: `במשטח ${TRAY} תאים, ${used} תפוסים, אז ${TRAY - used} פנויים. השתיל תופס ${plant[0]} × ${plant[1]} = ${need} תאים, ונשארים ${TRAY - used} − ${need} = ${left}.`,
+      };
+    },
+    missing() {
+      const rec = cleanRecipe(40, 95, 0);
+      const air = 100 - total(rec);
+      const others = total(rec.slice(0, 4));
+      return {
+        prompt: `${recipeText(rec.slice(0, 4))}, ומגן לא ידוע. במתכון יש ${air}% אוויר. כמה מגן יש במתכון?`,
+        choices: options(rec[4], [100 - others, others, air, rec[4] + air]),
+        answer: String(rec[4]),
+        explain: `בלי האוויר, הרכיבים מגיעים ל־100 − ${air} = ${100 - air}. ארבעת הערכים הידועים: ${others}. אז מגן = ${100 - air} − ${others} = ${rec[4]}.`,
+      };
+    },
+    maxShield() {
+      const rec = cleanRecipe(45, 92, int(0, 1));
+      const others = total(rec.slice(0, 4));
+      if (others >= 100 || others < 30) return null;
+      const answer = 100 - others;
+      return {
+        prompt: `${recipeText(rec.slice(0, 4))}. מה ערך המגן הגדול ביותר שאפשר להזין בלי לקבל שגיאה?`,
+        choices: options(answer, [answer - 1, answer + 1, others, Math.max(0, 40 - others)]),
+        answer: String(answer),
+        explain: `הסכום חייב להיות 100 לכל היותר. ארבעת הערכים הם ${others}, אז מגן יכול להיות עד 100 − ${others} = ${answer}.`,
+      };
+    },
+    minAdd() {
+      const rec = recipe(int(12, 38), int(0, 2), 1);
+      const sum = total(rec);
+      const answer = 40 - sum;
+      return {
+        prompt: `${recipeText(rec)}. כל הצינורות פתוחים ויש מקום במשטח. כמה אחוזים לכל הפחות צריך להוסיף למים כדי שהלוח לא יציג אזהרה?`,
+        choices: options(answer, [answer + 1, 100 - sum, answer - 1, sum]),
+        answer: String(answer),
+        explain: `הסכום הוא ${sumText(rec)}. אזהרה מופיעה כשהסכום קטן מ־40, אז צריך להגיע בדיוק ל־40: 40 − ${sum} = ${answer}.`,
+      };
+    },
+    closable() {
+      const rec = recipe(int(40, 100), pick([1, 2, 2, 3, 3]), 1);
+      const free = PIPES.filter((pipe) => !needs(rec, pipe));
+      const notes = PIPES.map((pipe) => {
+        const used = PIPE_PARTS[pipe].map((i) => `${PARTS[i]} ${rec[i]}`).join(", ");
+        return needs(rec, pipe) ? `צינור ה${pipe} נחוץ (${used}).` : `צינור ה${pipe} לא נחוץ (${used}).`;
+      });
+      return {
+        prompt: `${recipeText(rec)}. יש מקום במשטח. כמה מבין שלושת הצינורות אפשר לסגור בלי לגרום לתקיעה?`,
+        choices: ["0", "1", "2", "3"],
+        answer: String(free.length),
+        explain: `${notes.join(" ")} צינור שסגור לא מפריע רק אם כל הרכיבים שהוא מזין הם 0. אפשר לסגור ${free.length}.`,
+        tag: String(free.length),
+      };
+    },
+    twoPlants() {
+      const rec = cleanRecipe(25, 100);
+      const sum = total(rec);
+      const used = int(0, 12);
+      const first = [int(1, 4), int(1, 4)];
+      const second = [int(1, 4), int(2, 5)];
+      const a = first[0] * first[1];
+      const b = second[0] * second[1];
+      const free = TRAY - used;
+      if (a > free) return null;
+      const fits = b <= free - a;
+      const answer = fits ? (sum < 40 ? "אזהרה" : "תקין") : "תקיעה";
+      return {
+        prompt: `${recipeText(rec)}. כל הצינורות פתוחים. במשטח ${used} תאים תפוסים. קודם נכנס שתיל ${first[0]}×${first[1]}, ואחריו שתיל ${second[0]}×${second[1]}. מה יוצג בלוח בריצה של השתיל השני?`,
+        choices: STATUS.slice(),
+        answer,
+        explain: `המתכון תקין (סכום ${sum}). פנויים ${free} תאים, השתיל הראשון תופס ${a} ונשארים ${free - a}. השתיל השני תופס ${b}: ${fits ? `יש מקום, והסכום ${sum} ${sum < 40 ? "קטן מ־40: אזהרה" : "הוא 40 ומעלה: תקין"}.` : "אין מספיק מקום: תקיעה."}`,
+        tag: answer,
+      };
+    },
+  };
+
+  const PLAN = {
+    easy: { status: 14, air: 6, cells: 6 },
+    hard: { status: 24, missing: 5, maxShield: 4, minAdd: 4, closable: 5, twoPlants: 6 },
+  };
+  Object.entries(PLAN).forEach(([level, plan]) => {
+    const keys = new Set();
+    Object.entries(plan).forEach(([kind, target]) => {
+      const tags = {};
+      const spread = kind === "status" ? 4 : kind === "twoPlants" ? 3 : 4;
+      let made = 0;
+      for (let i = 0; i < 8000 && made < target; i += 1) {
+        const q = makers[kind](level);
+        if (!q || !q.choices.includes(q.answer) || new Set(q.choices).size !== q.choices.length) continue;
+        if (q.tag && (tags[q.tag] || 0) >= Math.ceil(target / spread)) continue;
+        const key = `irrigation:${level}:${q.prompt}`;
+        if (keys.has(key)) continue;
+        keys.add(key);
+        if (q.tag) tags[q.tag] = (tags[q.tag] || 0) + 1;
+        made += 1;
+        QUESTIONS.nabiya.push({ level, prompt: q.prompt, choices: q.choices, answer: q.answer, explain: q.explain, key, kind });
+      }
+    });
   });
 }());

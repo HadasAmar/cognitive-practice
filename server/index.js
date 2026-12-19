@@ -1,7 +1,7 @@
 // The site's server: serves the pages and the /api for accounts, history and the contact form (MongoDB).
 //   npm start     → builds the public site (tools/build.js → dist/: one minified, obfuscated script) and serves it
 //   npm run dev   → DEV=1: serves the source files as they are, for development and tests
-// Settings come from .env. Never served: .env, server/, tools/, node_modules/ (and admin/ only to an admin) - and, outside DEV, the source scripts.
+// Settings come from .env. Never served: .env, server/, tools/, node_modules/ (and admin/ only to an admin), and, outside DEV, the source scripts.
 const fs = require("fs");
 const path = require("path");
 const express = require("express");
@@ -18,7 +18,7 @@ const DIST = path.join(ROOT, "dist");
 const PORT = Number(process.env.PORT) || 8765;
 const DEV = process.env.DEV === "1";
 // In DEV only these source files are public; otherwise only the build in dist/ is.
-const DEV_FILES = ["styles.css", "footer.css", "pages.css", "share.css", "contact.js", "share.js", "app.js", "store.js", "questions.js", "irrigation.js", "extra-sections.js", "solids.js", "analogies.js", "ratios.js", "auth.js"];
+const DEV_FILES = ["styles.css", "footer.css", "pages.css", "share.css", "contact.js", "share.js", "app.js", "store.js", "questions.js", "extra-sections.js", "solids.js", "analogies.js", "ratios.js", "auth.js"];
 
 // What the browser may load, and from where. Google is here for the sign-in button and the fonts.
 const CSP = [
