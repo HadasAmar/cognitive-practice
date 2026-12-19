@@ -2357,6 +2357,9 @@ main:focus { outline: none; }
 @media (min-width: 761px) and (max-width: 980px) {
   .q-sheet .q-body { padding-inline: 24px; }
   .q-sheet .omr-flow .omr { flex-direction: column; gap: 8px; padding: 10px 6px; }
+  .q-sheet .sequence { gap: 8px; }
+  .q-sheet .seq-item { min-width: 68px; }
+  .q-sheet .shape-frame, .q-sheet .shapes .seq-q { width: 78px; min-width: 78px; height: 78px; }
 }
 
 /* Phones: the same order on the paper itself, in tighter steps. */
@@ -2392,6 +2395,15 @@ main:focus { outline: none; }
   .q-sheet .q-nav { flex-wrap: nowrap; gap: 8px; }
   .q-sheet .q-nav .ghost, .q-sheet .q-nav .primary { flex: 1 1 auto; padding: 0 8px; font-size: 0.95rem; white-space: nowrap; }
   .q-sheet .q-footer .link-btn { align-self: center; font-size: 0.88rem; }
+}
+
+@media (max-width: 370px) {
+  .q-sheet .q-nav { gap: 6px; }
+  .q-sheet .q-nav .ghost, .q-sheet .q-nav .primary { padding: 0 4px; font-size: 0.84rem; }
+  .q-sheet .sequence { gap: 2px; }
+  .q-sheet .seq-item { min-width: 36px; height: 42px; padding: 0 3px; font-size: 0.92rem; }
+  .q-sheet .shape-frame, .q-sheet .shapes .seq-q { width: 37px; min-width: 37px; height: 44px; }
+  .q-sheet .shape-frame svg { width: 32px; height: 32px; }
 }
 
 /* Desktop: the sheet fits in the window, and the page itself does not scroll. */
