@@ -39,4 +39,8 @@ body.focus .site-footer { display: none; }
   .site-footer nav { margin: 0; gap: 2px 12px; justify-content: center; }
   .site-footer .rights { padding-inline-start: 12px; }
 }
+/* On a phone the menu is also fixed to the bottom: it sits on top of the strip, not under it. */
+@media (max-width: 760px) {
+  body:has(.site-footer) .nav { bottom: calc(var(--footer-h) + env(safe-area-inset-bottom)); padding-bottom: 8px; }
+}
 @media print { .site-footer { display: none; } }
