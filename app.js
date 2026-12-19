@@ -86,6 +86,7 @@ function stageTrailHtml(current) {
   if (section?.hasManual) steps.push({ id: "manual", title: "מסמך" });
   if (!state.skipExamples) steps.push({ id: "examples", title: "דוגמאות" });
   steps.push({ id: "questions", title: "שאלות" });
+  if (steps.length < 2) return ""; // a single step is no trail
   const currentIndex = Math.max(0, steps.findIndex((step) => step.id === current));
   return `
     <ol class="stage-trail" aria-label="שלבי הסבב">
@@ -1819,10 +1820,13 @@ function renderNabiyaManual() {
   `;
 }
 
-function manualToggleHtml() {
-  if (!currentSection()?.hasManual) return "";
+// The top of the question sheet: the instruction, and the way to open the rules document when there is one.
+function questionHeadHtml(section) {
+  const instruction = `<p class="q-instruction">${isolateMath(section.instruction)}</p>`;
+  if (!section.hasManual) return `<div class="q-head">${instruction}</div>`;
   return `
-    <div class="manual-tools">
+    <div class="q-head">
+      ${instruction}
       <button type="button" class="ghost small" id="toggle-manual" aria-expanded="${state.manualOpen}">${state.manualOpen ? "הסתרת המסמך" : "פתיחת המסמך"}</button>
     </div>
     <div class="manual-drawer" id="manual-drawer" ${state.manualOpen ? "" : "hidden"}>
@@ -1873,15 +1877,18 @@ function renderExample() {
 
   app.innerHTML = `
     <section class="q-screen q-fit">
-      ${stageTrailHtml("examples")}
-      <p class="stage-note"><strong>זו דוגמה, לא שאלה לציון.</strong> אין שעון, והתשובה לא נכנסת לציון. סמני תשובה כדי לראות הסבר, ואז ממשיכים.</p>
-      <p class="q-instruction">${isolateMath(section.instruction)}</p>
-      ${manualToggleHtml()}
-      <div class="q-body">${renderBody(section.id, question)}</div>
-      <div id="feedback" class="feedback" hidden></div>
-      <div class="q-footer">
-        <button type="button" class="link-btn" id="skip-examples">דילוג על הדוגמאות</button>
-        <button type="button" class="primary" id="example-next" disabled>קודם סמני תשובה</button>
+      <div class="q-meta">
+        ${stageTrailHtml("examples")}
+        <p class="stage-note"><strong>זו דוגמה, לא שאלה לציון.</strong> אין שעון, והתשובה לא נכנסת לציון. סמני תשובה כדי לראות הסבר, ואז ממשיכים.</p>
+      </div>
+      <div class="q-sheet">
+        ${questionHeadHtml(section)}
+        <div class="q-body">${renderBody(section.id, question)}</div>
+        <div id="feedback" class="feedback" hidden></div>
+        <div class="q-footer">
+          <button type="button" class="link-btn" id="skip-examples">דילוג על הדוגמאות</button>
+          <button type="button" class="primary" id="example-next" disabled>קודם סמני תשובה</button>
+        </div>
       </div>
     </section>
   `;
@@ -1929,8 +1936,8 @@ function bindExampleChoices(question, last) {
         : `<strong>כמעט.</strong> התשובה הנכונה היא ${displayAnswer(question)}. ${explain}`;
 
       // The explanation takes room on a low screen: keep the marked answers in view.
-      const stack = app.querySelector(".q-stack");
-      if (stack) stack.scrollTop = stack.scrollHeight;
+      const body = app.querySelector(".q-body");
+      if (body) body.scrollTop = body.scrollHeight;
 
       const next = document.getElementById("example-next");
       next.disabled = false;
@@ -2045,19 +2052,22 @@ function renderTest() {
 
   app.innerHTML = `
     <section class="q-screen q-fit">
-      ${state.exam ? "" : stageTrailHtml("questions")}
-      ${dotsHtml()}
-      ${state.exam ? "" : `<p class="stage-note">שלב השאלות · עם שעון. סמני תשובה, ואפשר לחזור ולתקן עד ההגשה.</p>`}
-      <p class="q-instruction">${isolateMath(section.instruction)}</p>
-      ${manualToggleHtml()}
-      <div class="q-body">${renderBody(section.id, question, selected)}</div>
-      <div class="q-footer">
-        <div class="q-nav">
-          <button type="button" class="ghost" id="prev-btn" ${state.testIndex === 0 ? "disabled" : ""}>→ הקודמת</button>
-          ${isLast ? "" : `<button type="button" class="ghost" id="next-btn">הבאה ←</button>`}
-          <button type="button" class="primary" id="submit-btn" ${unanswered ? "disabled" : ""}>${unanswered ? `הגשה · נשארו ${unanswered}` : "הגשה"}</button>
+      <div class="q-meta">
+        ${stageTrailHtml("questions")}
+        ${dotsHtml()}
+        ${state.exam ? "" : `<p class="stage-note">שלב השאלות · עם שעון. סמני תשובה, ואפשר לחזור ולתקן עד ההגשה.</p>`}
+      </div>
+      <div class="q-sheet">
+        ${questionHeadHtml(section)}
+        <div class="q-body">${renderBody(section.id, question, selected)}</div>
+        <div class="q-footer">
+          <div class="q-nav">
+            <button type="button" class="ghost" id="prev-btn" ${state.testIndex === 0 ? "disabled" : ""}>→ הקודמת</button>
+            ${isLast ? "" : `<button type="button" class="ghost" id="next-btn">הבאה ←</button>`}
+            <button type="button" class="primary" id="submit-btn" ${unanswered ? "disabled" : ""}>${unanswered ? `הגשה · נשארו ${unanswered}` : "הגשה"}</button>
+          </div>
+          ${unanswered === 0 ? "" : `<button type="button" class="link-btn" id="finish-btn">סיום מוקדם</button>`}
         </div>
-        ${unanswered === 0 ? "" : `<button type="button" class="link-btn" id="finish-btn">סיום מוקדם</button>`}
       </div>
     </section>
   `;
@@ -2409,13 +2419,9 @@ function instructionFigure(question) {
   `;
 }
 
-// The question on top and all the answers under it. Two-column screens use splitQuestion.
+// The question on top and all the answers under it.
 function stackQuestion(figure, answers) {
   return `<div class="q-stack"><div class="q-figure">${figure}</div><div class="q-answers">${answers}</div></div>`;
-}
-
-function splitQuestion(figure, answers) {
-  return `<div class="q-split"><div class="q-figure">${figure}</div><div class="q-answers">${answers}</div></div>`;
 }
 
 function renderBody(sectionId, question, selected = null) {
@@ -2460,10 +2466,10 @@ function renderBody(sectionId, question, selected = null) {
   }
 
   if (sectionId === "boxes") {
-    return splitQuestion(
+    return stackQuestion(
       `<div class="boxes-figure" id="boxes-figure">${renderCubes(question)}</div>
       <p class="prompt">בכמה תיבות התיבה האדומה נוגעת בפאה שלמה? <span class="prompt-note">צלע או פינה לא נחשבות</span></p>`,
-      choiceList(["0", "1", "2", "3", "4", "5"], selected, "omr-grid"),
+      choiceList(["0", "1", "2", "3", "4", "5"], selected, "omr-line"),
     );
   }
 
@@ -2507,13 +2513,13 @@ function renderBody(sectionId, question, selected = null) {
   }
 
   if (sectionId === "nabiya") {
-    return splitQuestion(
+    return stackQuestion(
       `<p class="prompt">${isolateMath(question.prompt)}</p>`,
-      choiceList(question.choices, selected),
+      choiceList(question.choices, selected, "omr-text"),
     );
   }
 
-  return splitQuestion(
+  return stackQuestion(
     `<div class="diagram-wrap">
       <p class="flow-label">תרשים</p>
       ${renderDiagram(question.diagram)}
@@ -2522,7 +2528,7 @@ function renderBody(sectionId, question, selected = null) {
       <p class="flow-label">שאלה</p>
       <div class="question-flow">${renderPrompt(question.prompt)}</div>
     </div>`,
-    choiceList(question.choices, selected, "", diagramChoiceHtml),
+    choiceList(question.choices, selected, "omr-line omr-flow", diagramChoiceHtml),
   );
 }
 

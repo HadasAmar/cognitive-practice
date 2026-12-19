@@ -1181,7 +1181,7 @@ main:focus { outline: none; }
   gap: 10px;
 }
 
-.omr-row,
+.omr-text,
 .omr-shapes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .omr-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
@@ -1467,8 +1467,6 @@ main:focus { outline: none; }
 }
 
 /* manual (nabiya) */
-
-.manual-tools { margin: 0 0 14px; }
 
 .manual-drawer {
   margin-bottom: 20px;
@@ -2243,194 +2241,168 @@ main:focus { outline: none; }
 .account-facts dt { color: var(--muted); font-size: 0.85rem; margin-bottom: 4px; }
 .account-facts dd { margin: 0; font-size: 1.2rem; }
 
-/* Desktop question screens: the figure stays on the right, the answers on the left, and the page itself does not scroll. */
-@media (min-width: 981px) {
-  body.focus:has(.q-fit) {
-    height: 100vh;
+/* ---------- the question sheet ----------
+   One white page: the instruction on top, then the question, its answers under it, and the buttons. */
+
+.q-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.q-head .ghost { flex-shrink: 0; }
+
+@media (min-width: 761px) {
+  body.focus:has(.q-fit) main { max-width: 1024px; padding: 28px 32px 32px; }
+
+  .q-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 24px;
+    margin-bottom: 14px;
+    padding: 0 4px;
+  }
+  .q-meta .stage-trail, .q-meta .dots, .q-meta .stage-note { margin: 0; }
+  .q-meta .stage-note { margin-inline-start: auto; padding: 0; background: none; color: var(--muted); font-size: 0.9rem; }
+  .q-meta .stage-note strong { color: var(--ink); }
+
+  .q-sheet {
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
+    background: var(--white);
+    border: 1.5px solid var(--line);
+    border-radius: var(--r-lg);
   }
 
-  body.focus:has(.q-fit) main {
-    max-width: 1240px;
-    height: calc(100vh - var(--top-h) - 3px);
-    min-height: 0;
-    padding: 10px 28px 12px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
+  .q-sheet .q-head {
+    flex-shrink: 0;
+    padding: 14px 32px;
+    background: var(--sticky);
   }
+  .q-sheet .q-instruction { margin: 0; color: var(--ink-2); font-size: 1rem; line-height: 1.5; }
 
-  body.focus:has(.q-fit) .q-screen {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    padding-top: 0;
-  }
+  .q-sheet .manual-drawer { margin: 0; border: 0; border-bottom: 1.5px solid var(--line); border-radius: 0; }
 
-  body.focus:has(.q-fit) .stage-trail { margin-bottom: 6px; }
-  body.focus:has(.q-fit) .stage-note {
-    margin-bottom: 6px;
-    padding: 6px 10px;
-    font-size: 0.82rem;
-  }
-  body.focus:has(.q-fit) .dots { margin-bottom: 8px; gap: 5px; }
-  body.focus:has(.q-fit) .q-instruction {
-    margin-bottom: 8px;
-    font-size: 0.88rem;
-    line-height: 1.35;
-  }
-  body.focus:has(.q-fit) .manual-tools { margin-bottom: 8px; }
-  body.focus:has(.q-fit) .manual-drawer:not([hidden]) {
-    flex: 0 1 auto;
-    max-height: 26vh;
-    margin-bottom: 8px;
-  }
-
-  body.focus:has(.q-fit) .q-body {
-    flex: 1;
-    min-height: 0;
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-  }
-
-  body.focus:has(.q-fit) .q-split {
-    flex: 1;
-    min-height: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
-    gap: 12px 22px;
-    align-items: stretch;
-  }
-
-  /* Question on top, answers under it, in the middle of the screen. */
-  body.focus:has(.q-fit) .q-stack {
-    flex: 1;
-    min-height: 0;
+  .q-sheet .q-body {
+    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
     justify-content: safe center;
-    gap: clamp(8px, 2.4vh, 24px);
-    width: min(100%, 860px);
-    margin: 0 auto;
-    overflow: auto;
+    margin: 0;
+    padding: 28px 48px;
   }
-  body.focus:has(.q-fit) .q-stack .q-figure,
-  body.focus:has(.q-fit) .q-stack .q-answers { display: block; flex-shrink: 0; }
+  .q-stack { display: flex; flex-direction: column; flex-shrink: 0; gap: 28px; }
+  .q-stack .q-figure { display: flex; flex-direction: column; align-items: center; gap: 20px; min-width: 0; }
+  .q-stack .q-figure > * { margin: 0; max-width: 100%; }
 
-  body.focus:has(.q-fit) .q-figure,
-  body.focus:has(.q-fit) .q-answers {
-    min-width: 0;
-    min-height: 0;
+  .q-sheet .prompt { max-width: 46rem; font-size: 1.35rem; line-height: 1.6; text-align: center; text-wrap: balance; }
+
+  /* On the white page a drawing needs no box of its own. */
+  .q-sheet .figure-card { padding: 0; border: 0; background: none; }
+  .q-sheet .figure-card:has(.solid-net) { padding: 8px 28px; border-radius: var(--r); background: var(--paper); }
+
+  .q-sheet .omr-list { gap: 14px; }
+  .q-sheet .omr { min-height: 68px; font-size: 1.25rem; }
+  .q-sheet .omr-text .omr { padding: 12px 20px; font-size: 1.12rem; line-height: 1.45; }
+  .q-sheet .omr-shapes .omr { flex-direction: column; justify-content: center; gap: 10px; padding: 14px 10px; }
+  .q-sheet .omr-words .omr { flex-direction: row; gap: 12px; padding: 10px; }
+
+  .q-sheet .sequence { gap: 14px; }
+  .q-sheet .seq-item { min-width: 80px; height: 76px; font-size: 1.65rem; }
+  .q-sheet .shape-frame, .q-sheet .shapes .seq-q { width: 92px; height: 92px; }
+  .q-sheet .shape-frame svg { width: 76px; height: 76px; }
+  .q-sheet .seq-arrow { font-size: 1.15rem; }
+
+  .q-sheet .pair { width: 100%; gap: 14px; }
+  .q-sheet .pair-box { min-height: 112px; font-size: 1.85rem; background: var(--paper); }
+  .q-sheet .analogy-stem { gap: 14px; padding: 16px 36px; font-size: 1.7rem; }
+  .q-sheet .chips { justify-content: center; gap: 10px; }
+  .q-sheet .chip { padding: 10px 18px; font-size: 1.25rem; }
+
+  .q-sheet .diagram-wrap { width: 100%; }
+  .q-sheet .diagram-wrap .flow-label { display: none; }
+  .q-sheet .diagram { padding: 0; border: 0; }
+  .q-sheet .diagram-svg { max-height: 280px; }
+  .q-sheet .question-flow-card { display: flex; align-items: center; gap: 18px; padding: 12px 24px; background: var(--paper); }
+  .q-sheet .question-flow-card .flow-label { margin: 0; }
+  .q-sheet .question-flow { font-size: 1.35rem; }
+
+  .q-stack:has(.inst-grid) { gap: 18px; }
+  .q-stack:has(.inst-grid) .q-figure { gap: 14px; }
+  .q-sheet .inst-words .chip { padding-block: 6px; font-size: 1.15rem; }
+  .q-sheet .inst-words { justify-content: center; }
+  .q-sheet .inst-steps, .q-sheet .q-figure .cmp-wrap { width: 100%; }
+  .q-sheet .inst-steps { padding: 2px 20px; background: var(--paper); line-height: 1.5; }
+  .q-sheet .inst-steps p { padding: 8px 0; }
+  .q-sheet .inst-grid td { height: 33px; padding-block: 1px; }
+  .q-sheet .inst-grid thead th { height: 30px; }
+  .q-sheet .inst-grid th { padding-block: 2px; }
+  .q-sheet .omr-rows .omr { min-height: 56px; }
+
+  .q-sheet .cube-net, .q-sheet .solid-net { width: auto; max-width: 100%; height: clamp(200px, 27vh, 300px); object-fit: contain; }
+  .q-sheet .omr-cubes .omr { gap: 6px; padding: 10px; }
+  .q-sheet .omr-solids .solid-view { width: 118px; height: 100px; object-fit: contain; }
+  .q-sheet .cubes { width: min(100%, 400px); max-height: 300px; }
+  .q-sheet .boxes-figure { width: 100%; }
+  .q-sheet .omr-matrix .matrix-cell { width: 76px; height: 76px; }
+
+  .q-sheet .feedback { flex-shrink: 0; margin: 0 32px 20px; background: var(--paper); }
+
+  .q-sheet .q-footer { flex-shrink: 0; margin: 0; padding: 16px 32px; }
+}
+
+/* Desktop: the sheet fits in the window, and the page itself does not scroll. */
+@media (min-width: 981px) {
+  body.focus:has(.q-fit) { height: 100vh; overflow: hidden; }
+
+  body.focus:has(.q-fit) main {
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    height: calc(100vh - var(--top-h) - 3px);
+    min-height: 0;
+    padding-block: clamp(12px, 4.5vh, 48px) clamp(12px, 3vh, 32px);
+    overflow: hidden;
   }
 
-  body.focus:has(.q-fit) .q-answers .omr-list {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-
-  body.focus:has(.q-fit) .q-answers .omr {
-    min-height: 48px;
-    padding: 8px 12px;
-    font-size: 1.02rem;
-  }
-
-  body.focus:has(.q-fit) .q-answers .omr-cubes,
-  body.focus:has(.q-fit) .q-answers .omr-matrix,
-  body.focus:has(.q-fit) .q-answers .omr-solids,
-  body.focus:has(.q-fit) .q-answers .omr-shapes {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  body.focus:has(.q-fit) .q-answers .omr-shapes .omr { min-height: 72px; }
-  body.focus:has(.q-fit) .q-answers .omr-cubes .omr,
-  body.focus:has(.q-fit) .q-answers .omr-solids .omr {
-    flex-direction: column;
-    justify-content: center;
-    gap: 6px;
-    padding: 8px;
-  }
-
-  body.focus:has(.q-fit) .q-stack .q-answers .omr-line { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 12px; }
-  body.focus:has(.q-fit) .q-stack .q-answers .omr-line .omr { min-height: 56px; }
-  body.focus:has(.q-fit) .q-stack .prompt { margin-bottom: 4px; font-size: 1.15rem; }
-  body.focus:has(.q-fit) .q-stack .sequence { margin: 0 auto 12px; }
-  body.focus:has(.q-fit) .q-stack .chips { justify-content: center; margin-bottom: 14px; }
-  body.focus:has(.q-fit) .q-stack .cmp-wrap { margin-bottom: 0; }
-  body.focus:has(.q-fit) .q-stack .solid-net { max-height: min(34vh, 340px); }
-  body.focus:has(.q-fit) .q-stack .cube-net { width: auto; max-width: 100%; height: min(34vh, 300px); }
-
-  body.focus:has(.q-fit) .prompt {
-    font-size: 1.05rem;
-    line-height: 1.45;
-    margin-bottom: 10px;
-  }
-
-  body.focus:has(.q-fit) .figure-card { margin-bottom: 8px; padding: 10px; }
-  body.focus:has(.q-fit) .solid-net {
-    width: auto;
-    max-width: 100%;
-    max-height: min(48vh, 400px);
-    object-fit: contain;
-  }
-  body.focus:has(.q-fit) .solid-view { width: 104px; }
-  body.focus:has(.q-fit) .cube-net { width: min(100%, 280px); }
-  body.focus:has(.q-fit) .cubes { width: min(100%, 340px); max-height: 46vh; margin-bottom: 8px; }
-  body.focus:has(.q-fit) .diagram-wrap { margin-bottom: 8px; }
-  body.focus:has(.q-fit) .diagram { padding: 8px; }
-  body.focus:has(.q-fit) .diagram-svg { max-height: min(36vh, 280px); }
-  body.focus:has(.q-fit) .question-flow-card { margin-bottom: 0; padding: 10px 12px; }
-  body.focus:has(.q-fit) .analogy-stem { margin: 0 auto 12px; font-size: 1.18rem; padding: 10px 18px; }
-  body.focus:has(.q-fit) .chips { margin-bottom: 10px; }
-  body.focus:has(.q-fit) .pair { margin-bottom: 0; }
-  body.focus:has(.q-fit) .sequence { margin: 0 auto; }
-  body.focus:has(.q-fit) .inst-words { margin-bottom: 8px; }
-  body.focus:has(.q-fit) .inst-grid td { min-width: 44px; height: 34px; }
-  body.focus:has(.q-fit) .inst-grid thead th { height: 30px; }
-  body.focus:has(.q-fit) .matrix-grid { grid-template-columns: repeat(3, 72px); }
-  body.focus:has(.q-fit) .matrix-cell { width: 72px; height: 72px; }
-  body.focus:has(.q-fit) .omr-matrix .matrix-cell { width: 72px; height: 72px; }
-
-  body.focus:has(.q-fit) .inst-steps { margin-bottom: 10px; font-size: 1rem; line-height: 1.5; }
-  body.focus:has(.q-fit) .inst-steps p { padding: 8px 0; }
-  body.focus:has(.q-fit) .cmp th { padding: 4px 8px; }
-  body.focus:has(.q-fit) .cmp td { padding: 1px 8px; }
-
-  body.focus:has(.q-fit) .feedback {
-    flex-shrink: 0;
-    max-height: 18vh;
-    overflow: auto;
-    margin-top: 8px;
-  }
-
-  body.focus:has(.q-fit) .q-footer {
-    flex-shrink: 0;
-    margin-top: 8px;
-    padding-top: 8px;
-  }
+  body.focus:has(.q-fit) .q-screen { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0; }
+  body.focus:has(.q-fit) .q-meta { flex-shrink: 0; }
+  body.focus:has(.q-fit) .q-sheet { flex: 0 1 auto; min-height: min(100%, 66vh); }
+  body.focus:has(.q-fit) .q-body { min-height: 0; overflow: auto; }
+  body.focus:has(.q-fit) .manual-drawer { flex: 0 1 auto; max-height: 34vh; }
+  body.focus:has(.q-fit) .feedback { max-height: 20vh; overflow: auto; }
 }
 
-/* Low desktop windows (a small laptop): the letter moves beside the drawing and everything tightens. */
+/* Low desktop windows (a small laptop): everything tightens. */
 @media (min-width: 981px) and (max-height: 820px) {
-  body.focus:has(.q-fit) .q-stack { gap: 8px; }
-  body.focus:has(.q-fit) .q-stack .q-answers .omr-cubes .omr { flex-direction: row; gap: 10px; padding: 6px 8px; }
-  body.focus:has(.q-fit) .q-stack .q-answers .omr-line .omr { min-height: 46px; }
-  body.focus:has(.q-fit) .q-stack .figure-card { margin-bottom: 6px; padding: 8px; }
-  body.focus:has(.q-fit) .q-stack .cube-net,
-  body.focus:has(.q-fit) .q-stack .solid-net { height: 30vh; }
-  body.focus:has(.q-fit) .q-stack .prompt { margin-bottom: 0; }
-  body.focus:has(.q-fit) .inst-words { margin-bottom: 6px; }
-  body.focus:has(.q-fit) .q-stack .inst-words .chip { padding-block: 5px; }
-  body.focus:has(.q-fit) .inst-steps { margin-bottom: 6px; font-size: 0.95rem; line-height: 1.4; }
-  body.focus:has(.q-fit) .inst-steps p { padding: 5px 0; }
-  body.focus:has(.q-fit) .inst-grid td { height: 30px; }
+  .q-meta { margin-bottom: 10px; }
+  .q-sheet .q-head { padding-block: 8px; }
+  .q-sheet .q-instruction { font-size: 0.92rem; line-height: 1.4; }
+  .q-sheet .q-body { padding-block: 16px; }
+  .q-sheet .q-footer { padding-block: 10px; }
+  .q-stack { gap: 18px; }
+  .q-stack .q-figure { gap: 12px; }
+  .q-sheet .prompt { font-size: 1.2rem; line-height: 1.5; }
+  .q-sheet .omr { min-height: 56px; }
+  .q-sheet .omr-cubes .omr { flex-direction: row; padding: 6px 8px; }
+  .q-sheet .omr-matrix .omr { flex-direction: row; padding: 8px; }
+  .q-sheet .matrix-grid { grid-template-columns: repeat(3, 72px); }
+  .q-sheet .matrix-grid .matrix-cell { width: 72px; height: 72px; }
+  .q-sheet .omr-matrix .matrix-cell { width: 64px; height: 64px; }
+  .q-sheet .cube-net, .q-sheet .solid-net { height: 28vh; }
+  .q-sheet .diagram-svg, .q-sheet .cubes { max-height: 30vh; }
+  .q-sheet .omr-solids .solid-view { width: 96px; height: 78px; }
+  .q-stack:has(.inst-grid) { gap: 10px; }
+  .q-stack:has(.inst-grid) .q-figure { gap: 8px; }
+  .q-sheet .inst-words .chip { padding-block: 4px; font-size: 1.05rem; }
+  .q-sheet .omr-rows .omr { min-height: 46px; }
+  .q-sheet .inst-steps { font-size: 0.95rem; line-height: 1.4; }
+  .q-sheet .inst-steps p { padding: 5px 0; }
+  .q-sheet .inst-grid td { height: 28px; }
+  .q-sheet .inst-grid thead th { height: 26px; }
+  .q-sheet .feedback { margin-bottom: 10px; padding: 8px 14px; }
 }
-
-.q-split, .q-stack { display: block; }
 
 /* =========================================================
    responsive

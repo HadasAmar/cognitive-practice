@@ -152,7 +152,7 @@
           </div>` : ""}
           <span class="when">${timeLabel(message.createdAt)}${message.handled ? " · טופלה" : ""}</span>
         </header>
-        <p class="message-text" dir="auto">${esc(message.message)}</p>
+        <p class="message-text">${esc(message.message)}</p>
         <div class="row-actions">
           ${message.email && !message.handled ? `<a class="primary small" href="mailto:${esc(encodeURIComponent(message.email).replace("%40", "@"))}?subject=${subject}">מענה במייל</a>` : ""}
           <button type="button" class="ghost small" data-handled="${!message.handled}">${message.handled ? "החזרה לפתוחות" : "סימון כטופלה"}</button>

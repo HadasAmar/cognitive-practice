@@ -5,7 +5,7 @@
 .admin h2 { font-size: 1.2rem; margin-bottom: 14px; }
 .admin h2 small { margin-inline-start: 8px; color: var(--muted); font: 400 0.9rem var(--f-body); }
 .admin h2.sub { margin: 4px 0 -6px; }
-.admin a { color: inherit; }
+:where(.admin) a { color: inherit; }
 .admin table a, .admin .join-row a, .admin .who a { font-weight: 700; text-decoration: none; }
 .admin table a:hover, .admin .join-row a:hover, .admin .who a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
@@ -90,14 +90,21 @@ a.tile:hover { border-color: var(--ink); }
 .admin td.mono { direction: ltr; text-align: right; font-weight: 700; font-size: 0.95rem; }
 .table-card { padding-block: 10px; }
 .who small { display: block; color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+.admin td.score { width: 30%; }
 .score .mono { display: inline-block; width: 54px; }
-.score .meter { display: inline-block; width: min(180px, 50%); vertical-align: middle; }
+.score .meter { display: inline-block; width: calc(100% - 70px); max-width: 200px; vertical-align: middle; }
 
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .filters input, .filters select { height: 46px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--white); color: inherit; font: inherit; }
 .filters input { flex: 0 1 320px; min-width: 0; }
 .filters input::placeholder { color: var(--muted); }
-.filters select { margin-inline-start: auto; cursor: pointer; }
+.filters select {
+  margin-inline-start: auto;
+  padding-inline-end: 40px;
+  appearance: none;
+  background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231c1b19' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") left 12px center / 18px no-repeat;
+  cursor: pointer;
+}
 .filters input:hover, .filters select:hover { border-color: var(--ink); }
 #users-list { display: grid; gap: 16px; }
 .pager { display: flex; align-items: center; gap: 12px; color: var(--muted); }
@@ -163,6 +170,6 @@ a.tile:hover { border-color: var(--ink); }
   .admin .stack td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); }
   .admin .stack td.who { flex: 1 1 60%; min-width: 0; }
   .admin .stack td.score { display: flex; flex: 1 0 100%; align-items: center; gap: 10px; }
-  .score .meter { flex: 1; width: auto; }
+  .score .meter { flex: 1; width: auto; max-width: none; }
 }
 @media (max-width: 380px) { .admin-tag { display: none; } .filters .seg button { padding-inline: 9px; } }
