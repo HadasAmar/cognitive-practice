@@ -446,7 +446,7 @@
         <a class="back" href="#/users">→ לכל המשתמשות</a>
         <h1>${esc(user.name || user.email)}</h1>
         <p class="user-meta">${userTags(user)} <bdi>${esc(user.email)}</bdi></p>
-        <p class="muted">${user.age ? `בת ${user.age} · ` : ""}הצטרפה: ${dayLabel(user.createdAt)}${signIn ? ` · נכנסת עם ${signIn}` : ""} · ${user.devices ? `מחוברת ב־${count(user.devices, "מכשיר אחד", "מכשירים")}` : "לא מחוברת כרגע"}</p>
+        <p class="muted">${user.age ? `גיל: ${user.age} · ` : ""}הצטרפה: ${dayLabel(user.createdAt)}${signIn ? ` · נכנסת עם ${signIn}` : ""} · ${user.devices ? `מחוברת ב־${count(user.devices, "מכשיר אחד", "מכשירים")}` : "לא מחוברת כרגע"}</p>
       </div></div>
       <div class="user-cols">
         <div class="user-main">

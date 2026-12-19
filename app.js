@@ -587,7 +587,7 @@ function authCardHtml(view) {
     <div class="or-line"><span>או עם כתובת מייל</span></div>
     <form class="auth-form" id="auth-form" data-view="${view}" novalidate>
       ${signup ? `<label class="field"><span>שם מלא</span><input name="name" autocomplete="name" maxlength="40" placeholder="שם פרטי ושם משפחה" required /></label>
-      ${ageField("בת כמה את?")}` : ""}
+      ${ageField("מה הגיל שלך?")}` : ""}
       <label class="field"><span>מייל</span><input type="email" name="email" autocomplete="email" dir="ltr" required /></label>
       <label class="field"><span>סיסמה</span>${passwordInput(`name="password" autocomplete="${signup ? "new-password" : "current-password"}" dir="ltr" minlength="${signup ? 8 : 1}" required`)}${signup ? `<small>לפחות 8 תווים</small>` : ""}</label>
       <p class="auth-error" id="auth-error" role="alert" hidden></p>
@@ -870,9 +870,9 @@ function showAge(back = showHome) {
   app.innerHTML = `
     <section class="sheet verify-card">
       ${tai("pencil", fromAccount ? "השתנה משהו? מעדכנות וממשיכות." : "עוד שאלה אחת קטנה, ומתחילות לתרגל.", { size: "s" })}
-      <h1>בת כמה את?</h1>
+      <h1>מה הגיל שלך?</h1>
       <form class="auth-form" id="age-form" novalidate>
-        ${ageField("הגיל שלך", account.user?.age || "")}
+        ${ageField("גיל", account.user?.age || "")}
         <p class="auth-error" id="auth-error" role="alert" hidden></p>
         <button type="submit" class="primary wide">${fromAccount ? "שמרי" : "שמרי והמשיכי"}</button>
       </form>
