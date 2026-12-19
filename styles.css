@@ -2419,6 +2419,7 @@ main:focus { outline: none; }
 
 .demo-card { display: flex; flex-direction: column; padding-top: 28px; background: #fbf8f1; border-color: #dfd2bf; }
 .demo-card h2 { font-size: 2rem; line-height: 1.25; }
+.demo-card .primary { margin-top: 22px; }
 .demo-text { margin-top: 10px; color: #564d43; text-wrap: pretty; }
 .demo-facts { margin-top: 18px; padding: 8px 14px; background: #f0e9dd; border-radius: 9px; color: #51463b; text-wrap: balance; }
 .demo-card .ghost { margin-top: 20px; border-color: #51463b; }
