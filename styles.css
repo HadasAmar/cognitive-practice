@@ -511,6 +511,111 @@ main:focus { outline: none; }
   line-height: 1.25;
 }
 
+.tai-figure {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.tai-mark {
+  position: absolute;
+  top: 6px;
+  left: 4px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--white);
+  font-family: var(--f-head);
+  font-size: 1.05rem;
+  box-shadow: var(--hard);
+}
+
+.tai-go {
+  display: inline-flex;
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.tai-guide {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: rgba(28, 27, 25, 0.38);
+}
+
+.tai-guide-card {
+  width: min(640px, 100%);
+  max-height: min(86vh, 720px);
+  overflow: auto;
+  padding: 22px 22px 20px;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-lg);
+  box-shadow: var(--hard);
+}
+
+.tai-guide .tai { margin-bottom: 8px; }
+.tai-guide .tai-bubble { max-width: none; flex: 1; }
+
+.tai-guide-copy h2 { margin-bottom: 12px; }
+.tai-guide-copy h3 {
+  margin: 14px 0 6px;
+  font-size: 1rem;
+}
+.tai-guide-copy ul {
+  margin: 0;
+  padding-inline-start: 1.2em;
+  color: var(--ink);
+}
+.tai-guide-copy li + li { margin-top: 4px; }
+.tai-guide-copy p { margin: 0 0 18px; }
+
+.tai-pop .tai-img {
+  animation: tai-pop 0.45s ease-out;
+}
+
+.tai-pop .tai-mark {
+  animation: tai-mark 0.5s 0.12s both;
+}
+
+.tai-pop .tai-bubble {
+  animation: tai-bubble 0.4s 0.08s both;
+}
+
+@keyframes tai-pop {
+  from { transform: translateY(16px) scale(0.86); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes tai-mark {
+  from { transform: scale(0.2) rotate(-18deg); opacity: 0; }
+  70% { transform: scale(1.12) rotate(6deg); opacity: 1; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes tai-bubble {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tai-pop .tai-img,
+  .tai-pop .tai-mark,
+  .tai-pop .tai-bubble { animation: none; }
+}
+
 /* ---------- home ---------- */
 
 .greet-sub {
