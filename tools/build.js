@@ -1,6 +1,6 @@
 // The public build of the site: every script from index.html (in order) in one file, minified (terser) and
 // obfuscated (javascript-obfuscator), without comments or source maps.
-//   npm run build   →   dist/: index.html, app.<hash>.js, the stylesheets and contact.js
+//   npm run build   →   dist/: index.html, app.<hash>.js, the stylesheets, contact.js and share.js
 // dist/ is what the server serves (unless DEV=1). The source scripts are never published.
 // Note: code that runs in a browser can always be read by someone determined. This makes copying it slow and
 // unrewarding; it is not a lock. The real protection is on the server (passwords, sessions, rate limits, headers).
@@ -12,7 +12,7 @@ const JavaScriptObfuscator = require("javascript-obfuscator");
 
 const ROOT = path.join(__dirname, "..");
 const DIST = path.join(ROOT, "dist");
-const STYLES = ["styles.css", "footer.css", "pages.css"];
+const STYLES = ["styles.css", "footer.css", "pages.css", "share.css"];
 
 async function main() {
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
@@ -59,8 +59,11 @@ async function main() {
   fs.writeFileSync(path.join(DIST, "index.html"), page);
 
   for (const file of STYLES) fs.copyFileSync(path.join(ROOT, file), path.join(DIST, file));
-  const contact = await minify(fs.readFileSync(path.join(ROOT, "contact.js"), "utf8"), { format: { comments: false } });
-  fs.writeFileSync(path.join(DIST, "contact.js"), contact.code);
+  // The information pages load these on their own (share.js is also inside the site's one script).
+  for (const file of ["contact.js", "share.js"]) {
+    const page = await minify(fs.readFileSync(path.join(ROOT, file), "utf8"), { format: { comments: false } });
+    fs.writeFileSync(path.join(DIST, file), page.code);
+  }
 
   const kb = (n) => `${Math.round(n / 1024)}KB`;
   console.log(`build: ${files.join(", ")} → dist/app.${hash}.js (${kb(source.length)} → ${kb(code.length)})`);

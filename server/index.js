@@ -17,7 +17,7 @@ const DIST = path.join(ROOT, "dist");
 const PORT = Number(process.env.PORT) || 8765;
 const DEV = process.env.DEV === "1";
 // In DEV only these source files are public; otherwise only the build in dist/ is.
-const DEV_FILES = ["styles.css", "footer.css", "pages.css", "contact.js", "app.js", "store.js", "questions.js", "extra-sections.js", "auth.js"];
+const DEV_FILES = ["styles.css", "footer.css", "pages.css", "share.css", "contact.js", "share.js", "app.js", "store.js", "questions.js", "extra-sections.js", "solids.js", "analogies.js", "ratios.js", "auth.js"];
 
 // What the browser may load, and from where. Google is here for the sign-in button and the fonts.
 const CSP = [

@@ -808,8 +808,8 @@ const QUESTIONS = {
 };
 
 const LEVELS = [
-  { id: "easy", title: "רמה 1", bars: 1 },
-  { id: "hard", title: "רמה 2", bars: 2 },
+  { id: "easy", title: "סבב קצר", bars: 1 },
+  { id: "hard", title: "סבב ארוך", bars: 2 },
 ];
 
 const DRAW = {

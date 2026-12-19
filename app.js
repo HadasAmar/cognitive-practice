@@ -26,6 +26,7 @@ const TIPS = [
   "נתקעת על שאלה? תדלגי. תוכלי לחזור אליה בקלות דרך הנקודות למעלה.",
   "בתיבות: סופרים רק פאות שנוגעות במלואן. פינה או צלע משותפת לא נחשבות.",
   "בתחביר: לפני שמתחילים לספור, שימי לב מאיזה צד סופרים — מימין או משמאל.",
+  "ביחס בין כמויות: קודם חשבי את הסכום הישן, ורק אחר כך כפלי את החלק ששאלו עליו.",
   "דקה של נשימה עמוקה לפני מבחן מלא תוסיף לך יותר מעוד סבב בלחץ.",
 ];
 
@@ -43,10 +44,10 @@ const state = {
   manualOpen: false,
   savedAttempt: false,
   skipExamples: false,
+  examplesSeen: false,
   lastResult: null,
   session: { examples: [], test: [] },
   exam: null,
-  progressLevel: "easy",
 };
 
 /* ---------- helpers ---------- */
@@ -69,16 +70,50 @@ function sectionSeconds(section = currentSection(), level = state.level) {
   return base;
 }
 
-function levelTitle(levelId = state.level) {
-  return LEVELS.find((level) => level.id === levelId)?.title || levelId;
+function practiceSizeLabel(section, levelId) {
+  const count = sessionDraw(section.id, levelId, "practice").test;
+  return section.sheet ? `${count} זוגות` : `${count} שאלות`;
 }
 
-function levelBarsHtml(levelIdOrBars, label = "") {
-  const bars = typeof levelIdOrBars === "number"
-    ? levelIdOrBars
-    : (LEVELS.find((level) => level.id === levelIdOrBars)?.bars || 1);
-  const marks = [1, 2].map((n) => `<i class="${n <= bars ? "on" : ""}"></i>`).join("");
-  return `<span class="level-bars" aria-label="${label || (bars === 1 ? "פס אחד" : "שני פסים")}">${marks}</span>`;
+function practiceExampleCount(section = currentSection()) {
+  return sessionDraw(section.id, state.level || "easy", "practice").examples;
+}
+
+function stageTrailHtml(current) {
+  if (state.exam) return "";
+  const section = currentSection();
+  const steps = [];
+  if (section?.hasManual) steps.push({ id: "manual", title: "מסמך" });
+  if (!state.skipExamples) steps.push({ id: "examples", title: "דוגמאות" });
+  steps.push({ id: "questions", title: "שאלות" });
+  const currentIndex = Math.max(0, steps.findIndex((step) => step.id === current));
+  return `
+    <ol class="stage-trail" aria-label="שלבי הסבב">
+      ${steps.map((step, index) => {
+        const status = index < currentIndex ? "done" : index === currentIndex ? "now" : "";
+        return `<li class="${status}"><span class="stage-num">${index + 1}</span><span>${step.title}</span></li>`;
+      }).join("")}
+    </ol>
+  `;
+}
+
+function pathCardHtml(section) {
+  const examples = sessionDraw(section.id, "easy", "practice").examples;
+  const steps = [];
+  if (section.hasManual) steps.push("קוראים מסמך קצר");
+  steps.push(section.sheet ? `${examples} דוגמאות של זוג אחד` : `${examples} דוגמאות בלי שעון`);
+  steps.push(section.sheet ? "כל הזוגות יחד, עם שעון" : "שאלות עם שעון");
+  return `
+    <section class="path-card">
+      <p class="path-kicker">איך הסבב עובד</p>
+      <ol class="path-steps">
+        ${steps.map((label, index) => `<li><span class="stage-num">${index + 1}</span>${label}</li>`).join("")}
+      </ol>
+      <p>${section.sheet
+        ? "קודם מתרגלים זוג אחרי זוג בלי שעון. רק אחר כך מופיעים כל הזוגות יחד, והסימונים נכנסים לציון."
+        : "קודם מתרגלים בלי שעון ורואים הסבר. רק אחר כך מתחילות השאלות שנכנסות לציון."}</p>
+    </section>
+  `;
 }
 
 function formatMinutesLabel(seconds) {
@@ -105,8 +140,9 @@ function isolateMath(text) {
   return String(text ?? "").replace(/\d+(?:\s*[×+\-=]\s*\d+)+%?/g, (match) => `<span dir="ltr" class="math">${match}</span>`);
 }
 
+// Rounds of a topic that was removed from the site stay in the account, but are not shown.
 function isPracticeRow(row) {
-  return !row.kind || row.kind === "practice";
+  return (!row.kind || row.kind === "practice") && SECTIONS.some((section) => section.id === row.sectionId);
 }
 
 function sectionBest(sectionId, history = loadHistory(), level = null) {
@@ -140,10 +176,6 @@ function exampleQuestions() {
 
 function testQuestions() {
   return state.session.test || [];
-}
-
-function levelBadge() {
-  return `${levelBarsHtml(state.level)} <span>${levelTitle()}</span>`;
 }
 
 function pickTip() {
@@ -224,10 +256,9 @@ function setTimeTrack(active) {
 function focusLabel() {
   const section = currentSection();
   if (!section) return "";
-  const tail = state.exam
-    ? `${state.exam.demo ? "מבחן לדוגמה" : "מבחן"} · חלק ${state.exam.index + 1}/${state.exam.sectionIds.length}`
-    : levelTitle();
-  return `${section.title} · ${tail}`;
+  if (!state.exam) return section.title;
+  const kind = state.exam.demo ? "מבחן לדוגמה" : "מבחן";
+  return `${section.title} · ${kind} · חלק ${state.exam.index + 1}/${state.exam.sectionIds.length}`;
 }
 
 function timerHtml() {
@@ -311,7 +342,7 @@ function resultMessage({ percent, prevBest, skipped, total }) {
   if (percent >= 85) {
     return {
       pose: "cheer",
-      text: state.level === "easy" ? "חדות מרשימה! אולי הגיע הזמן לעלות לרמה 2?" : "חדות מרשימה. בדיוק ככה מגיעים מוכנות למבחן.",
+      text: "חדות מרשימה. בדיוק ככה מגיעים מוכנות למבחן.",
     };
   }
   if (percent >= PASS_PERCENT) return { pose: "cheer", text: "אחלה סבב! עוד אחד כזה, ואפשר לקחת הפסקה בראש שקט." };
@@ -907,7 +938,7 @@ function showDemoIntro() {
     <section class="sheet exam-intro">
       <p class="kicker">בלי הרשמה</p>
       <h1>מבחן לדוגמה</h1>
-      <p class="muted">כל הנושאים ברצף, ${DEMO_PER_SECTION} שאלות בכל נושא, ברמה 1. השאלות קבועות, כדי שתוכלי לחזור ולהשוות תוצאות, ולכל חלק יש שעון משלו.</p>
+      <p class="muted">כל הנושאים ברצף, ${DEMO_PER_SECTION} שאלות בכל נושא. השאלות קבועות, כדי שתוכלי לחזור ולהשוות תוצאות, ולכל חלק יש שעון משלו.</p>
       <ol class="exam-steps">
         ${SECTIONS.map((section, index) => `
           <li>
@@ -1108,8 +1139,7 @@ function showHome() {
   const suggestion = homeSuggestion(history);
   const lastExam = [...history].reverse().find((row) => row.kind === "exam");
   const examSeconds = SECTIONS.reduce((sum, section) => sum + (EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS), 0);
-  const levelsDone = SECTIONS.reduce((sum, section) =>
-    sum + LEVELS.filter((level) => sectionBest(section.id, history, level.id)).length, 0);
+  const topicsDone = SECTIONS.filter((section) => sectionBest(section.id, history)).length;
 
   app.innerHTML = `
     <section class="page-head home-head">
@@ -1131,8 +1161,9 @@ function showHome() {
 
     <div class="row-head">
       <h2 class="h-sec">קטגוריות</h2>
-      <span class="muted"><span class="mono">${levelsDone}/${SECTIONS.length * LEVELS.length}</span> רמות תורגלו</span>
+      <span class="muted"><span class="mono">${topicsDone}/${SECTIONS.length}</span> נושאים תורגלו</span>
     </div>
+    <p class="path-home">בכל נושא: קודם דוגמאות, אחר כך שאלות עם שעון.</p>
     <div class="cat-grid">
       ${SECTIONS.map((section, index) => categoryCard(section, index, history, suggestion.sectionId)).join("")}
       <aside class="sticky" aria-label="טיפ">
@@ -1150,17 +1181,10 @@ function showHome() {
 }
 
 function categoryCard(section, index, history, suggestedId) {
-  const done = LEVELS.some((level) => sectionBest(section.id, history, level.id));
-  const pills = LEVELS.map((level) => {
-    const best = sectionBest(section.id, history, level.id);
-    return `
-      <span class="lvl-pill ${best ? "done" : ""}" title="${level.title}${best ? ` · שיא ${best.percent}%` : " · עדיין לא תורגל"}">
-        ${levelBarsHtml(level.bars)}
-        <span>${level.title}</span>
-        ${best ? `<span class="mono">${best.percent}%</span>` : ""}
-      </span>
-    `;
-  }).join("");
+  const best = sectionBest(section.id, history);
+  const latest = sectionLatest(section.id, history);
+  const done = Boolean(best);
+  const percent = done ? best.percent : 0;
   return `
     <button type="button" class="cat-card ${done ? "done" : ""}" data-section="${section.id}">
       <span class="cat-band">
@@ -1171,7 +1195,13 @@ function categoryCard(section, index, history, suggestedId) {
         ${section.id === suggestedId ? `<span class="cat-flag">כיוון להיום</span>` : ""}
         <strong class="cat-title">${section.title}</strong>
         <span class="cat-blurb">${isolateMath(section.blurb)}</span>
-        <span class="cat-levels">${pills}</span>
+        <span class="cat-progress ${done ? "done" : ""}">
+          <span class="cat-progress-top">
+            <span>${done ? `שיא · אחרון ${latest.percent}%` : "עוד לא תורגל"}</span>
+            <span class="mono">${done ? `${percent}%` : "—"}</span>
+          </span>
+          <span class="meter" aria-hidden="true"><i style="width:${percent}%"></i></span>
+        </span>
       </span>
     </button>
   `;
@@ -1202,38 +1232,44 @@ function showSectionLevels(sectionId) {
       </div>
     </section>
 
+    ${pathCardHtml(section)}
+
     <div class="level-cards">
       ${LEVELS.map((level) => {
         const best = sectionBest(section.id, history, level.id);
         const latest = sectionLatest(section.id, history, level.id);
         const attempts = sectionAttempts(section.id, history, level.id);
-        const draw = DRAW[level.id] || DRAW.hard;
         return `
           <button type="button" class="level-card ${best ? "done" : ""}" data-level="${level.id}">
-            <span class="level-card-top">${levelBarsHtml(level.bars, level.title)}<strong>${level.title}</strong></span>
-            <span class="level-meta"><span class="mono">${draw.test}</span> שאלות · <span class="mono">${formatClock(sectionSeconds(section, level.id))}</span> דקות</span>
+            <span class="level-card-top"><strong>${section.levelTitles?.[level.id] || practiceSizeLabel(section, level.id)}</strong></span>
+            ${section.levelTitles ? `<span class="level-note">${practiceSizeLabel(section, level.id)} · ${section.levelNotes[level.id]}</span>` : ""}
+            <span class="level-meta"><span class="mono">${formatClock(sectionSeconds(section, level.id))}</span></span>
             <span class="level-stats">${best
               ? `שיא <b class="mono">${best.percent}%</b> · אחרון <b class="mono">${latest.percent}%</b> · ${attempts} סבבים`
-              : "עוד לא ניסית את הרמה הזו"}</span>
-            <span class="level-go">מתחילים ←</span>
+              : "עוד לא ניסית את הסבב הזה"}</span>
+            <span class="level-go">מתחילים בדוגמאות ←</span>
           </button>
         `;
       }).join("")}
     </div>
 
-    ${practicedBefore ? `
-      <label class="check">
-        <input type="checkbox" id="skip-examples" />
-        <span>לדלג על הדוגמאות ולקפוץ ישר לשאלות</span>
-      </label>
-    ` : ""}
-    ${section.hasManual ? `<p class="note">לפני השאלות קוראים כאן מסמך חוקים קצר — והוא יישאר פתוח לידך לאורך כל הדרך.</p>` : ""}
+    <label class="check">
+      <input type="checkbox" id="skip-examples" />
+      <span>${practicedBefore ? "כבר מכירה את הנושא — לדלג על הדוגמאות" : "אם כבר מכירה את הנושא, אפשר לדלג על הדוגמאות"}</span>
+    </label>
+    ${section.hasManual ? `<p class="note">לפני הדוגמאות קוראים כאן מסמך חוקים קצר — והוא יישאר פתוח לידך לאורך כל הדרך.</p>` : ""}
   `;
 
+  const skipBox = document.getElementById("skip-examples");
+  skipBox.addEventListener("change", () => {
+    const label = skipBox.checked ? "ישר לשאלות ←" : "מתחילים בדוגמאות ←";
+    app.querySelectorAll(".level-go").forEach((item) => {
+      item.textContent = label;
+    });
+  });
   app.querySelectorAll("[data-level]").forEach((button) => {
     button.addEventListener("click", () => {
-      const skip = document.getElementById("skip-examples")?.checked || false;
-      openSection(sectionId, button.dataset.level, { skipExamples: skip });
+      openSection(sectionId, button.dataset.level, { skipExamples: skipBox.checked });
     });
   });
   document.getElementById("back-home").addEventListener("click", showHome);
@@ -1254,13 +1290,13 @@ function showExamIntro() {
     <section class="sheet exam-intro">
       <p class="kicker">סימולציה</p>
       <h1>מבחן מלא</h1>
-      <p class="muted">כל הקטגוריות ברצף, בלי דוגמאות בדרך. לכל חלק יש שעון משלו, ובסוף מחכה לך סיכום מלא. בחרי רמה ונתחיל.</p>
+      <p class="muted">כל הקטגוריות ברצף, בלי דוגמאות בדרך. לכל חלק יש שעון משלו, ובסוף מחכה לך סיכום מלא.</p>
       <ol class="exam-steps">
         ${SECTIONS.map((section, index) => `
           <li>
             <span class="mono step-num">${String(index + 1).padStart(2, "0")}</span>
             <span class="step-title">${section.title}</span>
-            <span class="step-meta"><span class="mono">${examQuestionCount(section)}</span> ${section.sheet ? "שורות" : "שאלות"}</span>
+            <span class="step-meta"><span class="mono">${examQuestionCount(section)}</span> ${section.sheet ? "זוגות" : "שאלות"}</span>
             <span class="mono step-time">${formatClock(EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS)}</span>
           </li>
         `).join("")}
@@ -1271,33 +1307,14 @@ function showExamIntro() {
           <span class="mono step-time">${formatClock(totalSeconds)}</span>
         </li>
       </ol>
-      <div class="level-cards exam-levels">
-        ${LEVELS.map((level) => {
-          const rows = exams.filter((row) => examRowLevel(row) === level.id);
-          const best = rows.reduce((top, row) => (!top || row.percent > top.percent ? row : top), null);
-          const latest = rows[rows.length - 1];
-          return `
-            <button type="button" class="level-card ${best ? "done" : ""}" data-exam-level="${level.id}">
-              <span class="level-card-top">${levelBarsHtml(level.bars, level.title)}<strong>מבחן מלא · ${level.title}</strong></span>
-              <span class="level-stats">${best
-                ? `שיא <b class="mono">${best.percent}%</b> · אחרון <b class="mono">${latest.percent}%</b> · ${rows.length} מבחנים`
-                : "עוד לא עשית מבחן מלא ברמה הזו"}</span>
-              <span class="level-go">מתחילים ←</span>
-            </button>
-          `;
-        }).join("")}
+      ${exams.length ? `<p class="muted">שיא <span class="mono">${Math.max(...exams.map((row) => row.percent))}%</span> · אחרון <span class="mono">${exams[exams.length - 1].percent}%</span> · ${exams.length} מבחנים</p>` : ""}
+      <div class="actions">
+        <button type="button" class="primary" id="start-exam">להתחיל</button>
       </div>
     </section>
   `;
-  app.querySelectorAll("[data-exam-level]").forEach((button) => {
-    button.addEventListener("click", () => startExam(button.dataset.examLevel));
-  });
+  document.getElementById("start-exam").addEventListener("click", () => startExam());
   document.getElementById("back-home").addEventListener("click", showHome);
-}
-
-// Exams saved before the level choice existed were all level 2.
-function examRowLevel(row) {
-  return row.level === "easy" ? "easy" : "hard";
 }
 
 function startExam(level = "hard") {
@@ -1382,9 +1399,8 @@ function renderExamGate() {
       <h1>${section.title}</h1>
       <p class="muted">${isolateMath(section.instruction)}</p>
       <dl class="gate-meta">
-        <div><dt>${section.sheet ? "שורות" : "שאלות"}</dt><dd class="mono">${count}</dd></div>
+        <div><dt>${section.sheet ? "זוגות" : "שאלות"}</dt><dd class="mono">${count}</dd></div>
         <div><dt>זמן</dt><dd class="mono">${formatClock(sectionSeconds(section))}</dd></div>
-        <div><dt>רמה</dt><dd>${levelBadge()}</dd></div>
       </dl>
       <button type="button" class="primary wide" id="start-test">יאללה · מפעילים שעון</button>
     </section>
@@ -1405,7 +1421,7 @@ function finishExam() {
   const totalSeconds = exam.results.reduce((sum, row) => sum + (row.seconds || 0), 0);
   const percent = totalQuestions ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
   const history = loadHistory();
-  const previous = history.filter((row) => row.kind === "exam" && examRowLevel(row) === exam.level);
+  const previous = history.filter((row) => row.kind === "exam");
   const prevBest = previous.length ? Math.max(...previous.map((row) => row.percent)) : null;
   history.push({
     id: Date.now(),
@@ -1435,7 +1451,7 @@ function finishExam() {
     <section class="results-top">
       <div class="results-hero">
         <h1 class="done-title">זהו, סיימת!</h1>
-        <p class="done-sub">מבחן מלא · ${levelTitle(exam.level)} · <span class="mono">${totalCorrect}/${totalQuestions}</span> נכונות</p>
+        <p class="done-sub">מבחן מלא · <span class="mono">${totalCorrect}/${totalQuestions}</span> נכונות</p>
         ${tai(message.pose, message.text, { size: "s" })}
         <div class="actions">
           <button type="button" class="primary" id="progress-btn">גרפי התקדמות</button>
@@ -1443,7 +1459,7 @@ function finishExam() {
         </div>
       </div>
       ${receiptHtml({
-        title: `מבחן מלא · ${levelTitle(exam.level)}`,
+        title: "מבחן מלא",
         rows: exam.results.map((row) => [
           SECTIONS.find((section) => section.id === row.sectionId)?.title || row.sectionId,
           `${row.percent}%`,
@@ -1493,9 +1509,8 @@ function showProgress() {
   setTimeTrack(false);
   setProfileTop();
   const history = loadHistory();
-  const level = state.progressLevel === "hard" ? "hard" : "easy";
-  const practice = history.filter((row) => isPracticeRow(row) && row.level === level);
-  const exams = history.filter((row) => row.kind === "exam" && examRowLevel(row) === level);
+  const practice = history.filter((row) => isPracticeRow(row));
+  const exams = history.filter((row) => row.kind === "exam");
 
   if (!history.some((row) => isPracticeRow(row) || row.kind === "exam")) {
     app.innerHTML = `
@@ -1511,15 +1526,15 @@ function showProgress() {
   }
 
   const rows = SECTIONS.map((section) => {
-    const best = sectionBest(section.id, practice, level);
-    const latest = sectionLatest(section.id, practice, level);
-    const attempts = sectionAttempts(section.id, practice, level);
+    const best = sectionBest(section.id, practice);
+    const latest = sectionLatest(section.id, practice);
+    const attempts = sectionAttempts(section.id, practice);
     return `
       <button type="button" class="cat-row ${best ? "" : "empty-row"}" data-section="${section.id}">
         <img src="assets/icons/${section.id}.svg" alt="" />
         <span class="cat-row-info">
           <strong>${section.title}</strong>
-          <span>${best ? `אחרון ${latest.percent}% · ${attempts} סבבים` : "עוד לא תורגל ברמה הזו"}</span>
+          <span>${best ? `אחרון ${latest.percent}% · ${attempts} סבבים` : "עוד לא תורגל"}</span>
         </span>
         <span class="meter" aria-hidden="true"><i style="width:${best ? best.percent : 0}%"></i></span>
         <span class="mono cat-row-pct">${best ? `${best.percent}%` : "—"}</span>
@@ -1531,14 +1546,7 @@ function showProgress() {
     <section class="page-head progress-head">
       <div>
         <h1>התקדמות</h1>
-        <p class="muted"><span class="mono">${practice.length}</span> סבבים ב${levelTitle(level)}</p>
-      </div>
-      <div class="seg" role="group" aria-label="רמה">
-        ${LEVELS.map((item) => `
-          <button type="button" class="${level === item.id ? "active" : ""}" data-progress-level="${item.id}" aria-pressed="${level === item.id}">
-            ${levelBarsHtml(item.bars, item.title)}<span>${item.title}</span>
-          </button>
-        `).join("")}
+        <p class="muted"><span class="mono">${practice.length}</span> סבבי תרגול</p>
       </div>
     </section>
 
@@ -1547,7 +1555,7 @@ function showProgress() {
         <h2 class="h-sec">מגמה</h2>
         <span class="muted">${practice.length ? `${Math.min(practice.length, 14)} הסבבים האחרונים` : ""}</span>
       </div>
-      ${practice.length ? renderLineChart(practice.slice(-14)) : `<p class="chart-empty">עדיין אין סבבים ב${levelTitle(level)}. כל סבב חדש יצטרף לכאן כנקודה.</p>`}
+      ${practice.length ? renderLineChart(practice.slice(-14)) : `<p class="chart-empty">עדיין אין סבבים. כל סבב חדש יצטרף לכאן כנקודה.</p>`}
     </section>
 
     <section class="block">
@@ -1556,7 +1564,7 @@ function showProgress() {
     </section>
 
     <section class="block">
-      <div class="row-head"><h2 class="h-sec">מבחנים מלאים</h2><span class="muted">${levelTitle(level)}</span></div>
+      <div class="row-head"><h2 class="h-sec">מבחנים מלאים</h2></div>
       ${exams.length ? `
         <div class="cat-rows">
           ${exams.slice(-6).reverse().map((row) => `
@@ -1568,7 +1576,7 @@ function showProgress() {
             </div>
           `).join("")}
         </div>
-      ` : `<p class="chart-empty">עדיין אין מבחן מלא ב${levelTitle(level)} בפרופיל הזה.</p>`}
+      ` : `<p class="chart-empty">עדיין אין מבחן מלא בפרופיל הזה.</p>`}
     </section>
 
     <div class="actions end">
@@ -1576,12 +1584,6 @@ function showProgress() {
     </div>
   `;
 
-  app.querySelectorAll("[data-progress-level]").forEach((button) => {
-    button.addEventListener("click", () => {
-      state.progressLevel = button.dataset.progressLevel;
-      showProgress();
-    });
-  });
   app.querySelectorAll(".cat-row[data-section]").forEach((button) => {
     button.addEventListener("click", () => showSectionLevels(button.dataset.section));
   });
@@ -1704,6 +1706,7 @@ function openSection(sectionId, levelId = state.level, { skipExamples = false } 
   state.manualOpen = false;
   state.exam = null;
   state.skipExamples = skipExamples;
+  state.examplesSeen = false;
   state.session = drawSessionQuestions(sectionId, state.level, "practice");
   const section = currentSection();
   if (section?.hasManual) {
@@ -1721,10 +1724,11 @@ function renderManualIntro() {
   const section = currentSection();
   setScreen("manual");
   setTimeTrack(false);
-  focusBar({ count: "קריאת מסמך" });
+  focusBar({ count: "שלב 1 · קריאת מסמך" });
   app.innerHTML = `
     <section class="q-screen">
-      <p class="q-instruction">קראי את המפרט עד הסוף. כדאי לשרבט לעצמך על דף: את חלקי המערכת, הגדלים, סדר הבדיקות וארבעת מצבי הלוח.</p>
+      ${stageTrailHtml("manual")}
+      <p class="q-instruction">שלב 1: קוראים את המסמך עד הסוף. ${state.skipExamples ? "אחר כך עוברים ישר לשאלות עם שעון." : `אחר כך ${practiceExampleCount(section)} דוגמאות בלי שעון, ורק אז השאלות.`} כדאי לשרבט לעצמך על דף: את חלקי המערכת, הגדלים, סדר הבדיקות וארבעת מצבי הלוח.</p>
       ${renderNabiyaManual()}
       <div class="q-footer">
         <button type="button" class="link-btn" id="back-home">חזרה לקטגוריות</button>
@@ -1850,6 +1854,7 @@ function startExamples(sectionId) {
     renderGate();
     return;
   }
+  state.examplesSeen = true;
   setScreen("examples");
   setTimeTrack(false);
   renderExample();
@@ -1860,24 +1865,28 @@ function renderExample() {
   const examples = exampleQuestions();
   const question = examples[state.exampleIndex];
   const last = state.exampleIndex === examples.length - 1;
-  focusBar({ count: `דוגמה ${state.exampleIndex + 1} מתוך ${examples.length}` });
+  focusBar({ count: `דוגמה ${state.exampleIndex + 1} מתוך ${examples.length} · בלי שעון` });
   window.scrollTo(0, 0);
 
   app.innerHTML = `
     <section class="q-screen q-fit">
+      ${stageTrailHtml("examples")}
+      <p class="stage-note"><strong>זו דוגמה, לא שאלה לציון.</strong> ${section.sheet
+        ? "אין שעון, והסימון לא נכנס לציון. כאן רואים זוג אחד; בשאלות יופיעו כל הזוגות יחד."
+        : "אין שעון, והתשובה לא נכנסת לציון. סמני תשובה כדי לראות הסבר, ואז ממשיכים."}</p>
       <p class="q-instruction">${isolateMath(section.instruction)}</p>
       ${manualToggleHtml()}
       <div class="q-body">${renderBody(section.id, question)}</div>
       <div id="feedback" class="feedback" hidden></div>
       <div class="q-footer">
-        <button type="button" class="link-btn" id="skip-examples">דילוג לשאלות</button>
-        <button type="button" class="primary" id="example-next" hidden>${last ? "קדימה לשאלות ←" : "לדוגמה הבאה ←"}</button>
+        <button type="button" class="link-btn" id="skip-examples">דילוג על הדוגמאות</button>
+        <button type="button" class="primary" id="example-next" disabled>קודם סמני תשובה</button>
       </div>
     </section>
   `;
 
   bindManualToggle();
-  bindExampleChoices(question);
+  bindExampleChoices(question, last);
   document.getElementById("skip-examples").addEventListener("click", renderGate);
   document.getElementById("example-next").addEventListener("click", () => {
     if (last) {
@@ -1889,7 +1898,7 @@ function renderExample() {
   });
 }
 
-function bindExampleChoices(question) {
+function bindExampleChoices(question, last) {
   app.querySelectorAll("[data-choice]").forEach((button) => {
     button.addEventListener("click", () => {
       const expected = expectedAnswer(state.sectionId, question);
@@ -1919,7 +1928,8 @@ function bindExampleChoices(question) {
         : `<strong>כמעט.</strong> התשובה הנכונה היא ${displayAnswer(question)}. ${explain}`;
 
       const next = document.getElementById("example-next");
-      next.hidden = false;
+      next.disabled = false;
+      next.textContent = last ? "לשאלות ←" : "לדוגמה הבאה ←";
       next.focus({ preventScroll: true });
     });
   });
@@ -1931,26 +1941,35 @@ function renderGate() {
   const section = currentSection();
   const count = testQuestions().length;
   const seconds = sectionSeconds(section);
+  const unit = section.sheet ? "זוגות" : "שאלות";
+  const afterExamples = state.examplesSeen && !state.skipExamples;
+  const title = state.skipExamples ? "ישר לשאלות" : afterExamples ? "הדוגמאות הסתיימו" : "עוד סיבוב";
+  const lead = state.skipExamples
+    ? `דילגת על הדוגמאות. עכשיו ${count} ${unit} עם שעון, והתשובות נכנסות לציון.`
+    : afterExamples
+      ? `עכשיו מתחיל הסבב: ${count} ${unit} עם שעון. התשובות כאן נכנסות לציון.`
+      : `עוד סיבוב של ${count} ${unit} עם שעון.`;
   setScreen("gate");
   setTimeTrack(false);
   focusBar();
   app.innerHTML = `
     <section class="sheet gate-card">
+      ${stageTrailHtml("questions")}
       <p class="kicker">${section.title}</p>
-      <h1>מוכנה?</h1>
+      <h1>${title}</h1>
+      <p class="muted">${lead} השעון מתחיל בלחיצה.</p>
       <dl class="gate-meta">
-        <div><dt>${section.sheet ? "שורות" : "שאלות"}</dt><dd class="mono">${count}</dd></div>
+        <div><dt>${section.sheet ? "זוגות" : "שאלות"}</dt><dd class="mono">${count}</dd></div>
         <div><dt>זמן</dt><dd class="mono">${formatClock(seconds)}</dd></div>
-        <div><dt>רמה</dt><dd>${levelBadge()}</dd></div>
       </dl>
       <ul class="gate-tips">
         ${section.sheet
-          ? "<li>כל השורות על מסך אחד. סמני ✓ אם שני הצדדים זהים ו־✕ אם יש הבדל, ואז הגישי.</li>"
-          : `<li>תוכלי לקפוץ בחזרה לכל שאלה דרך הנקודות שלמעלה.</li>
+          ? "<li>כל הזוגות על מסך אחד. מתחת לכל זוג סמני „זהה” או „שונה”, ואז הגישי.</li>"
+          : `<li>סמני תשובה בכל שאלה. אפשר לחזור ולתקן דרך הנקודות, עד ההגשה.</li>
         <li class="desk-only">מקשים <kbd>1</kbd>–<kbd>4</kbd> בחרי תשובה, והחיצים יעבירו אותך בין השאלות.</li>`}
         ${section.hasManual ? "<li>המסמך יישאר זמין לך בכל רגע דרך הכפתור „פתיחת המסמך”.</li>" : ""}
       </ul>
-      <button type="button" class="primary wide" id="start-test">יאללה · מפעילים שעון</button>
+      <button type="button" class="primary wide" id="start-test">מתחילים את השאלות · מפעילים שעון</button>
     </section>
   `;
   document.getElementById("start-test").addEventListener("click", startTest);
@@ -2028,7 +2047,9 @@ function renderTest() {
 
   app.innerHTML = `
     <section class="q-screen q-fit">
+      ${state.exam ? "" : stageTrailHtml("questions")}
       ${dotsHtml()}
+      ${state.exam ? "" : `<p class="stage-note">שלב השאלות · עם שעון. סמני תשובה, ואפשר לחזור ולתקן עד ההגשה.</p>`}
       <p class="q-instruction">${isolateMath(section.instruction)}</p>
       ${manualToggleHtml()}
       <div class="q-body">${renderBody(section.id, question, selected)}</div>
@@ -2036,7 +2057,7 @@ function renderTest() {
         <div class="q-nav">
           <button type="button" class="ghost" id="prev-btn" ${state.testIndex === 0 ? "disabled" : ""}>→ הקודמת</button>
           ${isLast ? "" : `<button type="button" class="ghost" id="next-btn">הבאה ←</button>`}
-          ${unanswered === 0 ? `<button type="button" class="primary" id="submit-btn">הגשה</button>` : ""}
+          <button type="button" class="primary" id="submit-btn" ${unanswered ? "disabled" : ""}>${unanswered ? `הגשה · נשארו ${unanswered}` : "הגשה"}</button>
         </div>
         ${unanswered === 0 ? "" : `<button type="button" class="link-btn" id="finish-btn">סיום מוקדם</button>`}
       </div>
@@ -2050,7 +2071,10 @@ function renderTest() {
   });
   document.getElementById("prev-btn").addEventListener("click", () => moveTest(-1));
   document.getElementById("next-btn")?.addEventListener("click", () => moveTest(1));
-  document.getElementById("submit-btn")?.addEventListener("click", finishTest);
+  document.getElementById("submit-btn")?.addEventListener("click", () => {
+    if (state.answers.some((answer) => answer === null)) return;
+    finishTest();
+  });
   document.getElementById("finish-btn")?.addEventListener("click", () => {
     const left = state.answers.filter((answer) => answer === null).length;
     if (left && !window.confirm(`נשארו לך ${left} שאלות בלי תשובה. לסיים בכל זאת?`)) return;
@@ -2062,8 +2086,6 @@ function renderSheet() {
   const section = currentSection();
   const questions = testQuestions();
   const answered = state.answers.filter((answer) => answer !== null).length;
-  const leftHead = section.id === "speed-names" ? "שם 1" : "מספר 1";
-  const rightHead = section.id === "speed-names" ? "שם 2" : "מספר 2";
   focusBar({
     count: `נענו <span class="mono">${answered}</span> מתוך <span class="mono">${questions.length}</span>`,
     timer: true,
@@ -2071,38 +2093,30 @@ function renderSheet() {
   updateTimerDisplay();
   window.scrollTo(0, 0);
 
+  const left = questions.length - answered;
   app.innerHTML = `
     <section class="q-screen q-fit">
+      ${state.exam ? "" : stageTrailHtml("questions")}
+      ${state.exam ? "" : `<p class="stage-note">שלב השאלות · עם שעון. סמני כל זוג, ואז הגישי.</p>`}
       <p class="q-instruction">${isolateMath(section.instruction)}</p>
-      <p class="cmp-legend"><span>✓ זהה</span><span>✕ שונה</span></p>
-      <div class="cmp-wrap">
-        <table class="cmp ${section.id === "speed-names" ? "cmp-names" : "cmp-nums"}">
-          <thead>
-            <tr>
-              <th>${leftHead}</th>
-              <th class="cmp-mark-head"><span class="sr">סימון</span></th>
-              <th>${rightHead}</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${questions.map((question, index) => {
-              const selected = state.answers[index];
-              return `
-                <tr>
-                  <td class="cmp-val"><bdi>${escapeXml(question.left)}</bdi></td>
-                  <td class="cmp-marks">
-                    <button type="button" class="cmp-mark ${selected === "זהה" ? "selected" : ""}" data-row="${index}" data-choice="זהה" aria-label="שורה ${index + 1}, זהה" aria-pressed="${selected === "זהה"}">✓</button>
-                    <button type="button" class="cmp-mark ${selected === "שונה" ? "selected" : ""}" data-row="${index}" data-choice="שונה" aria-label="שורה ${index + 1}, שונה" aria-pressed="${selected === "שונה"}">✕</button>
-                  </td>
-                  <td class="cmp-val"><bdi>${escapeXml(question.right)}</bdi></td>
-                </tr>
-              `;
-            }).join("")}
-          </tbody>
-        </table>
-      </div>
+      <ol class="sheet-cards">
+        ${questions.map((question, index) => {
+          const mark = (choice, sign) => {
+            const on = state.answers[index] === choice;
+            return `<button type="button" class="sheet-mark ${on ? "selected" : ""}" data-row="${index}" data-choice="${choice}" aria-label="זוג ${index + 1}, ${choice}" aria-pressed="${on}"><span aria-hidden="true">${sign}</span>${choice}</button>`;
+          };
+          return `
+            <li class="sheet-card">
+              <bdi class="sheet-num">${escapeXml(question.left)}</bdi>
+              <bdi class="sheet-num">${escapeXml(question.right)}</bdi>
+              ${mark("זהה", "✓")}
+              ${mark("שונה", "✕")}
+            </li>
+          `;
+        }).join("")}
+      </ol>
       <div class="q-footer">
-        <button type="button" class="primary" id="submit-btn">הגשה</button>
+        <button type="button" class="primary" id="submit-btn">${left ? `הגשה · נשארו ${left}` : "הגשה"}</button>
       </div>
     </section>
   `;
@@ -2112,8 +2126,7 @@ function renderSheet() {
       if (state.mode !== "test") return;
       const row = Number(button.dataset.row);
       state.answers[row] = button.dataset.choice;
-      const cell = button.parentElement;
-      cell.querySelectorAll("[data-row]").forEach((item) => {
+      button.parentElement.querySelectorAll("[data-row]").forEach((item) => {
         const on = item === button;
         item.classList.toggle("selected", on);
         item.setAttribute("aria-pressed", String(on));
@@ -2121,11 +2134,14 @@ function renderSheet() {
       const done = state.answers.filter((answer) => answer !== null).length;
       const count = document.querySelector(".fb-count");
       if (count) count.innerHTML = `נענו <span class="mono">${done}</span> מתוך <span class="mono">${questions.length}</span>`;
+      const submit = document.getElementById("submit-btn");
+      const remain = questions.length - done;
+      if (submit) submit.textContent = remain ? `הגשה · נשארו ${remain}` : "הגשה";
     });
   });
   document.getElementById("submit-btn").addEventListener("click", () => {
     const left = state.answers.filter((answer) => answer === null).length;
-    if (left && !window.confirm(`נשארו ${left} שורות בלי סימון. להגיש בכל זאת?`)) return;
+    if (left && !window.confirm(`נשארו ${left} זוגות בלי סימון. להגיש בכל זאת?`)) return;
     finishTest();
   });
 }
@@ -2246,7 +2262,7 @@ function renderResults(selectedIndex) {
     <section class="results-top">
       <div class="results-hero">
         <h1 class="done-title">עשית את זה!</h1>
-        <p class="done-sub"><span class="mono">${correct}</span> מתוך <span class="mono">${questions.length}</span> נכונות · ${section.title} · ${levelTitle()}</p>
+        <p class="done-sub"><span class="mono">${correct}</span> מתוך <span class="mono">${questions.length}</span> נכונות · ${section.title}</p>
         ${tai(message.pose, message.text, { size: "s" })}
         <div class="actions">
           <button type="button" class="primary" id="retry-btn">עוד סיבוב</button>
@@ -2255,7 +2271,7 @@ function renderResults(selectedIndex) {
         </div>
       </div>
       ${receiptHtml({
-        title: `${section.title} · ${levelTitle()}`,
+        title: section.title,
         rows: [
           ["נכונות", `${correct}/${questions.length}`],
           ["שגויות", wrong],
@@ -2294,6 +2310,7 @@ function renderResults(selectedIndex) {
     state.savedAttempt = false;
     state.lastResult = null;
     state.session = drawSessionQuestions(section.id, state.level, "practice");
+    state.examplesSeen = false;
     renderGate();
   });
   document.getElementById("progress-btn").addEventListener("click", showProgress);
@@ -2334,8 +2351,8 @@ function reviewSnippet(sectionId, question) {
   }
   if (sectionId === "instructions") return instructionFigure(question);
   if (sectionId === "analogies") return analogyFigure(question);
-  if (sectionId === "pairs" || sectionId === "speed-numbers" || sectionId === "speed-names") {
-    return `<div class="pair small"><span class="pair-box">${escapeXml(question.left)}</span><span class="pair-box">${escapeXml(question.right)}</span></div>`;
+  if (sectionId === "pairs" || sectionId === "speed-numbers") {
+    return pairFigure(question, "small");
   }
   if (sectionId === "numbers") return seriesHtml(question.seq.map((num) => `<span class="seq-item">${num}</span>`), "small");
   if (sectionId === "shapes") return seriesHtml(question.sequence.map((shape) => `<span class="shape-frame">${shapeSvg(shape)}</span>`), "small shapes");
@@ -2362,7 +2379,7 @@ function reviewSnippet(sectionId, question) {
   }
   if (sectionId === "matrix") return `<div class="review-figure">${renderMatrixGrid(question)}</div>`;
   if (sectionId === "grid") return `<div class="review-figure">${renderNumberGrid(question, true)}</div>`;
-  if (sectionId === "nabiya") return `<p>${isolateMath(question.prompt)}</p>`;
+  if (sectionId === "nabiya" || sectionId === "ratios") return `<p>${isolateMath(question.prompt)}</p>`;
   return `
     <div class="review-figure">${renderDiagram(question.diagram)}</div>
     <div class="question-flow">${renderPrompt(question.prompt)}</div>
@@ -2384,6 +2401,13 @@ function explainText(sectionId, question) {
   return isolateMath(question.explain || "");
 }
 
+function pairFigure(question, extra = "") {
+  return `<div class="pair${extra ? ` ${extra}` : ""}">
+    <span class="pair-box">${escapeXml(question.left)}</span>
+    <span class="pair-box">${escapeXml(question.right)}</span>
+  </div>`;
+}
+
 /* ---------- question bodies ---------- */
 
 // A left-to-right series with arrows, ending in the missing term.
@@ -2398,7 +2422,7 @@ function seriesHtml(items, extra = "") {
 // Answer-sheet rows whose values are pictures (shapes, cube views, matrix cells).
 function pictureChoices(pictures, selected, extra = "") {
   return `
-    <div class="omr-list omr-shapes ${extra}">
+    <div class="omr-list omr-shapes ${extra}" style="--n:${pictures.length}" data-n="${pictures.length}">
       ${pictures.map((picture, index) => `
         <button type="button" class="omr ${String(selected) === String(index) ? "selected" : ""}" data-choice="${index}" aria-label="אפשרות ${CHOICE_LETTERS[index]}">
           <span class="bubble">${CHOICE_LETTERS[index]}</span>
@@ -2421,11 +2445,15 @@ function analogyFigure(question) {
 
 function instructionFigure(question) {
   const rows = ["א", "ב", "ג", "ד", "ה"];
+  const [first, otherwise] = question.prompt.split(/ (?=אם לא,)/);
   return `
     <div class="inst-words" dir="rtl">
       ${question.words.map((word) => `<span class="chip">${escapeXml(word)}</span>`).join("")}
     </div>
-    <p class="prompt">${escapeXml(question.prompt)}</p>
+    <div class="inst-steps">
+      <p>${escapeXml(first)}</p>
+      ${otherwise ? `<p>${escapeXml(otherwise)}</p>` : ""}
+    </div>
     <div class="cmp-wrap">
       <table class="cmp inst-grid" dir="rtl">
         <thead>
@@ -2447,51 +2475,53 @@ function instructionFigure(question) {
   `;
 }
 
+// The question on top and all the answers under it. Two-column screens use splitQuestion.
+function stackQuestion(figure, answers) {
+  return `<div class="q-stack"><div class="q-figure">${figure}</div><div class="q-answers">${answers}</div></div>`;
+}
+
 function splitQuestion(figure, answers) {
   return `<div class="q-split"><div class="q-figure">${figure}</div><div class="q-answers">${answers}</div></div>`;
 }
 
 function renderBody(sectionId, question, selected = null) {
   if (sectionId === "instructions") {
-    return splitQuestion(instructionFigure(question), choiceList(question.choices, selected, "omr-row"));
+    return stackQuestion(instructionFigure(question), choiceList(question.choices, selected, "omr-line omr-rows", (row) => `שורה ${row}`));
   }
 
   if (sectionId === "analogies") {
-    return splitQuestion(
+    return stackQuestion(
       `${analogyFigure(question)}<p class="prompt">איזה זוג שומר על אותו יחס?</p>`,
-      choiceList(question.choices, selected, "omr-row"),
+      choiceList(question.choices, selected, "omr-line omr-words"),
     );
   }
 
   if (sectionId === "syntax") {
-    return splitQuestion(
+    return stackQuestion(
       `<div class="chips">${question.list.map((word, index) => `<span class="chip"><small>${index + 1}</small>${word}</span>`).join("")}</div>
       <p class="prompt">${isolateMath(question.prompt)}</p>`,
-      choiceList(question.choices, selected),
+      choiceList(question.choices, selected, "omr-line"),
     );
   }
 
-  if (sectionId === "pairs" || sectionId === "speed-numbers" || sectionId === "speed-names") {
-    return splitQuestion(
-      `<div class="pair">
-        <span class="pair-box">${escapeXml(question.left)}</span>
-        <span class="pair-box">${escapeXml(question.right)}</span>
-      </div>`,
-      choiceList(["זהה", "שונה"], selected, "omr-row"),
+  if (sectionId === "pairs" || sectionId === "speed-numbers") {
+    return stackQuestion(
+      pairFigure(question),
+      choiceList(["זהה", "שונה"], selected, "omr-line omr-two"),
     );
   }
 
   if (sectionId === "numbers") {
-    return splitQuestion(
+    return stackQuestion(
       seriesHtml(question.seq.map((num) => `<span class="seq-item">${num}</span>`)),
-      choiceList(question.choices, selected),
+      choiceList(question.choices, selected, "omr-line"),
     );
   }
 
   if (sectionId === "shapes") {
-    return splitQuestion(
+    return stackQuestion(
       seriesHtml(question.sequence.map((shape) => `<span class="shape-frame">${shapeSvg(shape)}</span>`), "shapes"),
-      pictureChoices(question.choices.map(shapeSvg), selected),
+      pictureChoices(question.choices.map(shapeSvg), selected, "omr-line"),
     );
   }
 
@@ -2504,34 +2534,41 @@ function renderBody(sectionId, question, selected = null) {
   }
 
   if (sectionId === "cubes") {
-    return splitQuestion(
+    return stackQuestion(
       `<div class="figure-card">${renderCubeNet(question)}</div>
       <p class="prompt">איזו קובייה מתקבלת אם מקפלים את הפריסה הזו?</p>`,
-      pictureChoices(question.choices.map((view) => renderCubeView(question, view)), selected, "omr-cubes"),
+      pictureChoices(question.choices.map((view) => renderCubeView(question, view)), selected, "omr-line omr-cubes"),
     );
   }
 
   if (sectionId === "solids") {
-    return splitQuestion(
+    return stackQuestion(
       `<div class="figure-card"><img class="solid-net" src="${question.net}" alt="פריסת הצורה"></div>
       <p class="prompt">איזו מהצורות מתקבלת אם מקפלים את הפריסה הזו?</p>`,
-      pictureChoices(question.choices.map((src) => `<img class="solid-view" src="${src}" alt="">`), selected, "omr-cubes omr-solids"),
+      pictureChoices(question.choices.map((src) => `<img class="solid-view" src="${src}" alt="">`), selected, "omr-line omr-cubes omr-solids"),
     );
   }
 
   if (sectionId === "matrix") {
-    return splitQuestion(
+    return stackQuestion(
       `<div class="figure-card">${renderMatrixGrid(question)}</div>
       <p class="prompt">איזו משבצת חסרה כדי להשלים את הלוח?</p>`,
-      pictureChoices(question.choices.map((cell) => renderMatrixCell(cell)), selected, "omr-matrix"),
+      pictureChoices(question.choices.map((cell) => renderMatrixCell(cell)), selected, "omr-line omr-matrix"),
     );
   }
 
   if (sectionId === "grid") {
-    return splitQuestion(
+    return stackQuestion(
       `<div class="figure-card">${renderNumberGrid(question)}</div>
       <p class="prompt">איזה מספר מסתתר ולא מופיע בלוח?</p>`,
-      choiceList(question.choices, selected, "omr-grid"),
+      choiceList(question.choices, selected, "omr-line"),
+    );
+  }
+
+  if (sectionId === "ratios") {
+    return stackQuestion(
+      `<p class="prompt">${isolateMath(question.prompt)}</p>`,
+      choiceList(question.choices, selected, "omr-line"),
     );
   }
 
@@ -2558,7 +2595,7 @@ function renderBody(sectionId, question, selected = null) {
 // Answer sheet rows (OMR): a lettered bubble and the value.
 function choiceList(choices, selected = null, variant = "", render = (choice) => `<bdi>${choice}</bdi>`) {
   return `
-    <div class="omr-list ${variant}">
+    <div class="omr-list ${variant}" style="--n:${choices.length}" data-n="${choices.length}">
       ${choices.map((choice, index) => `
         <button type="button" class="omr ${String(selected) === String(choice) ? "selected" : ""}" data-choice="${escapeXml(choice)}">
           <span class="bubble">${CHOICE_LETTERS[index] || index + 1}</span>

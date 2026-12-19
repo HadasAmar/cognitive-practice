@@ -31,25 +31,13 @@ QUESTIONS.cubes = [];
 QUESTIONS.matrix = [];
 QUESTIONS.grid = [];
 
-// Speed-and-accuracy sheets, matching the real exam: one table, mark every row, two minutes.
+// Speed-and-accuracy sheet, as in the real exam: all the pairs on one screen, two minutes.
 SECTIONS.push(
   {
     id: "speed-numbers",
     title: "זריזות ודיוק במספרים",
-    blurb: "טבלה של מספרים ארוכים. בכל שורה מסמנים אם שני המספרים זהים.",
-    instruction: "לפנייך שתי עמודות של מספרים. בכל שורה סמני ✓ אם הם זהים ו־✕ אם יש הבדל, גם של ספרה אחת. יש שתי דקות לכל הטבלה.",
-    seconds: 120,
-    fixedTime: true,
-    sheet: true,
-    sheetEasy: 12,
-    sheetHard: 15,
-    sheetExam: 15,
-  },
-  {
-    id: "speed-names",
-    title: "זריזות ודיוק בשמות",
-    blurb: "טבלה של שמות. בכל שורה מסמנים אם שני השמות זהים.",
-    instruction: "לפנייך שתי עמודות של שמות. בכל שורה סמני ✓ אם הם זהים ו־✕ אם יש הבדל, גם של אות אחת. יש שתי דקות לכל הטבלה.",
+    blurb: "זוגות של מספרים ארוכים. בכל זוג מסמנים אם שני המספרים זהים.",
+    instruction: "לפנייך זוגות של מספרים. מתחת לכל זוג סמני אם הם זהים או שונים — גם הבדל של ספרה אחת נחשב. יש שתי דקות לכל הזוגות.",
     seconds: 120,
     fixedTime: true,
     sheet: true,
@@ -59,9 +47,7 @@ SECTIONS.push(
   },
 );
 EXAM_SECONDS["speed-numbers"] = 120;
-EXAM_SECONDS["speed-names"] = 120;
 QUESTIONS["speed-numbers"] = [];
-QUESTIONS["speed-names"] = [];
 
 // Exam-style instruction items: two letter-count differences, then a cell in a table.
 SECTIONS.push({
@@ -70,6 +56,8 @@ SECTIONS.push({
   blurb: "שורת מילים, שני חישובים, ואז מוצאים את התא הנכון בטבלה.",
   instruction: "המילה הראשונה מימין היא זו שבקצה הימני. הטורים בטבלה ממוספרים מימין לשמאל. קודם מחשבים את שני ההפרשים, ורק אחר כך נכנסים לטבלה ובוחרים את אות השורה.",
   seconds: 480,
+  levelTitles: { easy: "מילים קצרות", hard: "מילים ארוכות" },
+  levelNotes: { easy: "טבלה של 5 טורים", hard: "טבלה של 7 טורים" },
   session: {
     easy: { examples: 2, test: 6 },
     hard: { examples: 2, test: 6 },
@@ -1049,15 +1037,6 @@ function buildDiagramQuestions(rand, level) {
 (function buildSpeedSheets() {
   const rand = makeSeededRandom(20261219);
   const DIGITS = "0123456789";
-  const LETTERS = "אבגדהוזחטיכלמנסעפצקרשת";
-  const SIMILAR = [["א", "ע"], ["ה", "ח"], ["כ", "ק"], ["ת", "ט"], ["ו", "י"], ["ס", "ש"], ["ב", "כ"], ["ג", "ז"]];
-  const FIRST = ["אביגדור", "עמירם", "אודרי", "חנה", "יולאנה", "יונתן", "דניאלה", "שוקי", "ניצה", "זהבה", "מיכאל", "מאירה", "שלומי", "אריאלה", "יוסף", "חביבה", "דינה", "שמעיה", "מרים", "קלמן", "שנורא", "רחל", "דוד", "נועה", "יעל", "אורן", "תמר", "ליאור", "הדר", "עידו", "מאיה", "רונית", "אבי", "שרה", "משה", "לאה", "יצחק", "רבקה", "אסתר", "דניאל", "מיכל", "עדי", "גיא", "שירה", "אלון", "קרן", "בועז", "הילה", "נתן", "אילן"];
-  const LAST = ["המאירי", "פריל", "קלמנסביץ", "איסטרובסקי", "וילברמן", "סנדרסון", "מקינטוש", "חוננברג", "אמסלם", "אבן-פרי", "מיכאלי", "מודלאי", "גולדברג", "מרגולי", "סטוסבסקי", "אוקונוביץ", "שיפמן", "סידסקי", "גרסיה", "ברונברגר", "חתאלי", "פרלסון", "שמעוני", "מנדלברג", "דונברג", "כהן", "לוי", "מזרחי", "פרץ", "ביטון", "אברהם", "דהן", "אוחיון", "חדד", "עמר", "ברק", "שפירא", "גולן", "נחום", "אלבז"];
-
-  function pick(list) {
-    return list[Math.floor(rand() * list.length)];
-  }
-
   function changeAt(text, index, alphabet) {
     const chars = [...text];
     const current = chars[index];
@@ -1084,36 +1063,6 @@ function buildDiagramQuestions(rand, level) {
     const span = hard ? [2, value.length - 3] : [0, value.length - 1];
     const index = span[0] + Math.floor(rand() * (span[1] - span[0] + 1));
     return changeAt(value, index, DIGITS);
-  }
-
-  function differName(full, hard) {
-    const parts = full.split(" ");
-    const which = Math.floor(rand() * parts.length);
-    const word = parts[which];
-    const chars = [...word];
-    let next = null;
-    if (hard) {
-      const hits = chars.map((char, index) => (SIMILAR.some((pair) => pair.includes(char)) ? index : -1)).filter((index) => index >= 0);
-      if (hits.length && rand() < 0.7) {
-        const index = hits[Math.floor(rand() * hits.length)];
-        const pair = SIMILAR.find((item) => item.includes(chars[index]));
-        chars[index] = pair[0] === chars[index] ? pair[1] : pair[0];
-        next = chars.join("");
-      } else if (rand() < 0.5 && /[וי]/.test(word)) {
-        const idxs = chars.map((char, index) => (char === "ו" || char === "י" ? index : -1)).filter((index) => index >= 0);
-        chars.splice(idxs[Math.floor(rand() * idxs.length)], 1);
-        next = chars.join("");
-      } else {
-        const index = Math.floor(rand() * (chars.length + 1));
-        chars.splice(index, 0, rand() < 0.5 ? "ו" : "י");
-        next = chars.join("");
-      }
-    } else {
-      next = changeAt(word, Math.floor(rand() * word.length), LETTERS);
-    }
-    if (!next || next === word) return full;
-    parts[which] = next;
-    return parts.join(" ");
   }
 
   function pushPair(sectionId, level, left, right, same, explain) {
@@ -1145,24 +1094,6 @@ function buildDiagramQuestions(rand, level) {
         right,
         same,
         same ? "כל הספרות זהות לכל האורך." : "יש כאן הבדל בספרה אחת.",
-      );
-    }
-    const seenNames = new Set();
-    for (let i = 0; i < 400 && QUESTIONS["speed-names"].filter((question) => question.level === level).length < 80; i += 1) {
-      const left = `${pick(FIRST)} ${pick(LAST)}`;
-      const same = i % 2 === 0;
-      const right = same ? left : differName(left, hard);
-      if (right === left && !same) continue;
-      const finger = `${left}|${right}`;
-      if (seenNames.has(finger)) continue;
-      seenNames.add(finger);
-      pushPair(
-        "speed-names",
-        level,
-        left,
-        right,
-        same,
-        same ? "השמות זהים לגמרי." : "יש כאן הבדל באות אחת.",
       );
     }
   });
