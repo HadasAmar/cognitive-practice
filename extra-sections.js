@@ -37,7 +37,7 @@ SECTIONS.push(
     id: "speed-numbers",
     title: "זריזות ודיוק במספרים",
     blurb: "שני מספרים ארוכים זה מול זה. זהים לגמרי, או שיש הבדל?",
-    instruction: "השווי בין שני המספרים, ספרה אחר ספרה — גם הבדל של ספרה אחת הופך אותם לשונים. יש שתי דקות לכל הסבב.",
+    instruction: "השווי בין שני המספרים, ספרה אחרי ספרה — גם הבדל של ספרה אחת הופך אותם לשונים. יש לך שתי דקות לכל הסבב.",
     seconds: 120,
     fixedTime: true,
     session: {
@@ -54,8 +54,8 @@ QUESTIONS["speed-numbers"] = [];
 SECTIONS.push({
   id: "instructions",
   title: "הבנת הוראות",
-  blurb: "שורת מילים, שני חישובים, ואז מוצאים את התא הנכון בטבלה.",
-  instruction: "המילה הראשונה מימין היא זו שבקצה הימני. הטורים בטבלה ממוספרים מימין לשמאל. קודם מחשבים את שני ההפרשים, ורק אחר כך נכנסים לטבלה ובוחרים את אות השורה.",
+  blurb: "שורת מילים, שני חישובים קצרים, ומוצאים את התא הנכון בטבלה.",
+  instruction: "המילה הראשונה מימין נמצאת בקצה הימני, והטורים בטבלה ממוספרים מימין לשמאל. קודם חשבי את שני ההפרשים, ורק אחר כך חפשי בטבלה את אות השורה.",
   seconds: 480,
   levelTitles: { easy: "מילים קצרות", hard: "מילים ארוכות" },
   levelNotes: { easy: "טבלה של 5 טורים", hard: "טבלה של 7 טורים" },
@@ -1197,9 +1197,12 @@ function buildDiagramQuestions(rand, level) {
     if (flat.filter((cell) => cell === "בן").length < 2) return null;
     if (flat.filter((cell) => cell === "בר").length < 2) return null;
 
-    const prompt = `אם בהחסרת מספר האותיות במילה ${ORD[a]} מימין ממספר האותיות במילה ${ORD[b]} מימין תתקבל תוצאה ששווה להחסרת מספר האותיות במילה ${ORD[c]} מימין ממספר האותיות במילה ${ORD[d]} מימין, יש לבחור באפשרות שבה המילה «${trueWord}» מופיעה ${place(truePlace)}. אם לא, יש לבחור באפשרות שבה המילה «${falseWord}» מופיעה ${place(falsePlace)}.`;
+    // Opposite differences (2 and -2) would read as equal, so such a question is dropped.
+    if (left !== 0 && left === -right) return null;
+
+    const prompt = `אם ההפרש בין מספר האותיות של המילה ${ORD[b]} מימין לבין המילה ${ORD[a]} מימין שווה להפרש בין המילה ${ORD[d]} מימין לבין המילה ${ORD[c]} מימין — בחרי באפשרות שבה המילה «${trueWord}» מופיעה ${place(truePlace)}. אחרת, בחרי באפשרות שבה «${falseWord}» מופיעה ${place(falsePlace)}.`;
     const listed = words.map((word, index) => `${word} (${len[index]})`).join(" · ");
-    const explain = `מימין לשמאל: ${listed}. ${len[b - 1]} פחות ${len[a - 1]} = ${left}, ו־${len[d - 1]} פחות ${len[c - 1]} = ${right}. ${yes ? "ההפרשים שווים" : "ההפרשים לא שווים"}, אז מחפשים «${targetWord}» במשבצת ${targetCol + 1} מימין. היא בשורה ${ROWS[answerRow]}.`;
+    const explain = `מימין לשמאל: ${listed}. ${len[b - 1]} פחות ${len[a - 1]} = ${left}, ו־${len[d - 1]} פחות ${len[c - 1]} = ${right}. ${yes ? "ההפרשים שווים" : "ההפרשים לא שווים"}, אז מחפשים את «${targetWord}» במשבצת ${targetCol + 1} מימין — היא נמצאת בשורה ${ROWS[answerRow]}.`;
     const key = `instructions:${level}:${words.join(",")}:${prompt}:${JSON.stringify(grid)}`;
     return {
       level,

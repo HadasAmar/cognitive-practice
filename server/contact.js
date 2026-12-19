@@ -17,7 +17,7 @@ function contactRouter(db) {
       // A hidden field that people never see: only bots fill it in. Answer as if it worked.
       if (text(body.website)) return res.json({ ok: true });
       if (!allow(`contact:${req.ip}`, 5, 10 * 60 * 1000)) {
-        return res.status(429).json({ error: "too_many_requests", message: "נשלחו כבר כמה פניות. אפשר לנסות שוב בעוד כמה דקות." });
+        return res.status(429).json({ error: "too_many_requests", message: "כבר נשלחו כמה פניות בזמן האחרון. אפשר לנסות שוב בעוד כמה דקות." });
       }
       const name = text(body.name).slice(0, 60);
       const email = text(body.email).toLowerCase();
@@ -25,7 +25,7 @@ function contactRouter(db) {
       if (email && (!EMAIL_RE.test(email) || email.length > 254)) {
         return res.status(400).json({ error: "invalid_email", field: "email", message: "נראה שכתובת המייל לא תקינה — שווה לבדוק שאין שגיאת הקלדה." });
       }
-      if (message.length < 2) return res.status(400).json({ error: "empty", field: "message", message: "חסר תוכן לפנייה. מה רצית לספר לנו?" });
+      if (message.length < 2) return res.status(400).json({ error: "empty", field: "message", message: "שכחת לכתוב את תוכן הפנייה. מה רצית לספר לנו?" });
       if (message.length > MAX_MESSAGE) {
         return res.status(400).json({ error: "too_long", field: "message", message: `הפנייה ארוכה מדי — עד ${MAX_MESSAGE} תווים.` });
       }

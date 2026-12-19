@@ -26,7 +26,7 @@ const TIPS = [
   "נתקעת על שאלה? תדלגי. תוכלי לחזור אליה בקלות דרך הנקודות למעלה.",
   "בתיבות: סופרים רק פאות שנוגעות במלואן. פינה או צלע משותפת לא נחשבות.",
   "בתחביר: לפני שמתחילים לספור, שימי לב מאיזה צד סופרים — מימין או משמאל.",
-  "ביחס בין כמויות: קודם חשבי את הסכום הישן, ורק אחר כך כפלי את החלק ששאלו עליו.",
+  "ביחס בין כמויות: קודם מצאי את הסכום הישן ופי כמה הכמות השתנתה, ורק אז הכפילי את החלק ששאלו עליו.",
   "דקה של נשימה עמוקה לפני מבחן מלא תוסיף לך יותר מעוד סבב בלחץ.",
 ];
 
@@ -101,7 +101,7 @@ function stageTrailHtml(current) {
 function pathCardHtml(section) {
   const examples = sessionDraw(section.id, "easy", "practice").examples;
   const steps = [];
-  if (section.hasManual) steps.push("קוראים מסמך קצר");
+  if (section.hasManual) steps.push("קוראים מסמך חוקים קצר");
   steps.push(`${examples} דוגמאות בלי שעון`);
   steps.push("שאלות עם שעון");
   return `
@@ -110,7 +110,7 @@ function pathCardHtml(section) {
       <ol class="path-steps">
         ${steps.map((label, index) => `<li><span class="stage-num">${index + 1}</span>${label}</li>`).join("")}
       </ol>
-      <p>קודם מתרגלים בלי שעון ורואים הסבר. רק אחר כך מתחילות השאלות שנכנסות לציון.</p>
+      <p>קודם מתנסים בדוגמאות בלי שעון ורואים הסבר לכל תשובה. רק אחר כך מתחילות השאלות שנכנסות לציון.</p>
     </section>
   `;
 }
@@ -346,7 +346,7 @@ function resultMessage({ percent, prevBest, skipped, total }) {
   if (percent >= 85) {
     return {
       pose: "cheer",
-      text: "חדות מרשימה. בדיוק ככה מגיעים מוכנות למבחן.",
+      text: "חדות מרשימה. בדיוק ככה מגיעות מוכנות למבחן.",
     };
   }
   if (percent >= PASS_PERCENT) return { pose: "cheer", text: "אחלה סבב! עוד אחד כזה, ואפשר לקחת הפסקה בראש שקט." };
@@ -428,7 +428,7 @@ const account = {
   view: "signin",
   resetToken: window.location.pathname === "/reset" ? URL_PARAMS.get("token") : null,
   notice: URL_PARAMS.get("verify") === "invalid"
-    ? "קישור האימות כבר לא בתוקף. התחברי, ונשלח לך קישור חדש."
+    ? "קישור האימות כבר לא בתוקף. התחברי, ונשלח לך אחד חדש."
     : "",
 };
 if (window.location.pathname !== "/" || window.location.search) window.history.replaceState(null, "", "/");
@@ -441,11 +441,11 @@ const AUTH_ERRORS = {
   bad_credentials: "המייל או הסיסמה לא מסתדרים. נסי שוב.",
   too_many_requests: "נרשמו יותר מדי ניסיונות ברצף. קחי כמה דקות ונסי שוב.",
   network: "נראה שאין חיבור לאינטרנט. בדקי את הרשת ונסי שוב.",
-  invalid_token: "הקישור הזה כבר לא בתוקף. אפשר לבקש קישור חדש — זה לוקח רגע.",
-  google_not_configured: "הכניסה עם Google עוד לא זמינה. בינתיים אפשר להירשם עם מייל.",
+  invalid_token: "הקישור הזה כבר לא בתוקף. אפשר לבקש חדש — זה עניין של שנייה.",
+  google_not_configured: "הכניסה עם Google עוד לא זמינה כאן. בינתיים אפשר להיכנס או להירשם עם מייל.",
   blocked: "החשבון הזה חסום כרגע. אם נראה לך שזו טעות, כתבי לנו דרך „צור קשר”.",
   google_failed: "הכניסה עם Google לא הצליחה הפעם. נסי שוב בעוד רגע.",
-  not_signed_in: "יצאת מהחשבון. התחברי שוב, ונמשיך מאיפה שעצרנו.",
+  not_signed_in: "נראה שיצאת מהחשבון. התחברי שוב, ונמשיך מאיפה שעצרנו.",
 };
 
 function authErrorText(error) {
@@ -550,7 +550,7 @@ function showWelcome(view = account.view) {
 
 function authCardHtml(view) {
   const failed = account.failed || !window.Auth
-    ? `<p class="auth-note setup-note" role="note">כרגע אין חיבור לשרת של האתר, אז ההתחברות לא זמינה. אפשר לרענן בעוד רגע, או לעבוד בינתיים עם פרופיל מקומי.</p>`
+    ? `<p class="auth-note setup-note" role="note">כרגע אין חיבור לשרת של האתר, אז אי אפשר להתחבר. נסי לרענן בעוד רגע, או להמשיך בינתיים עם פרופיל מקומי.</p>`
     : account.notice
       ? `<p class="auth-error" role="alert">${account.notice}</p>`
       : "";
@@ -721,7 +721,7 @@ function showNewPassword() {
   setTopSide("");
   app.innerHTML = `
     <section class="sheet verify-card">
-      ${tai("pencil", "בחרי סיסמה חדשה, ואת כבר בפנים.", { size: "s" })}
+      ${tai("pencil", "בחרי סיסמה חדשה, ומיד נכנסים.", { size: "s" })}
       <h1>סיסמה חדשה</h1>
       <form class="auth-form" id="new-password-form" novalidate>
         <label class="field"><span>סיסמה חדשה</span>${passwordInput(`name="password" autocomplete="new-password" dir="ltr" required`)}<small>לפחות 8 תווים</small></label>
@@ -737,7 +737,7 @@ function showNewPassword() {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(form));
     if (String(data.password || "").length < 8) return showAuthError(AUTH_ERRORS.weak_password);
-    if (data.password !== data.again) return showAuthError("הסיסמאות לא תואמות — שווה להקליד שוב.");
+    if (data.password !== data.again) return showAuthError("שתי הסיסמאות לא תואמות. נסי להקליד שוב.");
     const token = account.resetToken;
     // Cleared first, so the sign-in that follows lands on the home page.
     account.resetToken = null;
@@ -765,7 +765,7 @@ function showAuthError(text) {
 
 async function runAuth(button, action) {
   if (!window.Auth) {
-    showAuthError("כרגע אין חיבור לשרת של האתר. רענני את העמוד ונסי שוב.");
+    showAuthError("אין כרגע חיבור לשרת של האתר. רענני את העמוד ונסי שוב.");
     return;
   }
   showAuthError("");
@@ -799,7 +799,7 @@ function showVerify() {
       <p class="auth-ok" id="auth-ok" role="status" hidden></p>
       <div class="actions">
         <button type="button" class="primary" id="verified-btn">אימתתי, אפשר להמשיך</button>
-        <button type="button" class="ghost" id="resend-btn">שלחו שוב</button>
+        <button type="button" class="ghost" id="resend-btn">שלחו לי שוב</button>
         <button type="button" class="link-btn" id="signout-btn">יציאה</button>
       </div>
     </section>
@@ -845,7 +845,7 @@ function showAccount() {
     <section class="page-head profiles-head">
       <div>
         <h1>החשבון שלי</h1>
-        <p class="muted">כל ההיסטוריה והגרפים שמורים בחשבון שלך, כך שאפשר להמשיך מכל מכשיר.</p>
+        <p class="muted">כל ההיסטוריה והגרפים נשמרים בחשבון שלך, כך שאפשר להמשיך בדיוק מאיפה שעצרת מכל מכשיר.</p>
       </div>
       ${tai("cheer", rounds.length ? `כבר ${rounds.length} סבבים מאחורייך — קצב מעולה.` : "הכול מוכן, רק מחכה לסבב הראשון. נתחיל?", { size: "s" })}
     </section>
@@ -1167,7 +1167,7 @@ function showHome() {
       <h2 class="h-sec">קטגוריות</h2>
       <span class="muted"><span class="mono">${topicsDone}/${SECTIONS.length}</span> נושאים תורגלו</span>
     </div>
-    <p class="path-home">בכל נושא: קודם דוגמאות, אחר כך שאלות עם שעון.</p>
+    <p class="path-home">בכל נושא מתחילים בדוגמאות בלי לחץ, ורק אחר כך עוברים לשאלות עם שעון.</p>
     <div class="cat-grid">
       ${SECTIONS.map((section, index) => categoryCard(section, index, history, suggestion.sectionId)).join("")}
       <aside class="sticky" aria-label="טיפ">
@@ -1259,7 +1259,7 @@ function showSectionLevels(sectionId) {
 
     <label class="check">
       <input type="checkbox" id="skip-examples" />
-      <span>${practicedBefore ? "כבר מכירה את הנושא — לדלג על הדוגמאות" : "אם כבר מכירה את הנושא, אפשר לדלג על הדוגמאות"}</span>
+      <span>${practicedBefore ? "כבר מכירה את הנושא — נדלג על הדוגמאות" : "אם את כבר מכירה את הנושא, אפשר לדלג ישר לשאלות"}</span>
     </label>
     ${section.hasManual ? `<p class="note">לפני הדוגמאות קוראים כאן מסמך חוקים קצר — והוא יישאר פתוח לידך לאורך כל הדרך.</p>` : ""}
   `;
@@ -1732,7 +1732,7 @@ function renderManualIntro() {
   app.innerHTML = `
     <section class="q-screen">
       ${stageTrailHtml("manual")}
-      <p class="q-instruction">שלב 1: קוראים את המסמך עד הסוף. ${state.skipExamples ? "אחר כך עוברים ישר לשאלות עם שעון." : `אחר כך ${practiceExampleCount(section)} דוגמאות בלי שעון, ורק אז השאלות.`} כדאי לשרבט לעצמך על דף: את חלקי המערכת, הגדלים, סדר הבדיקות וארבעת מצבי הלוח.</p>
+      <p class="q-instruction">קראי את המסמך עד הסוף. ${state.skipExamples ? "אחר כך ממשיכים ישר לשאלות עם שעון." : `אחר כך ${practiceExampleCount(section)} דוגמאות רגועות בלי שעון, ורק אז השאלות.`} שווה לשרבט לעצמך על דף: את חלקי המערכת, הגדלים, סדר הבדיקות וארבעת מצבי הלוח.</p>
       ${renderNabiyaManual()}
       <div class="q-footer">
         <button type="button" class="link-btn" id="back-home">חזרה לקטגוריות</button>
@@ -1879,7 +1879,7 @@ function renderExample() {
     <section class="q-screen q-fit">
       <div class="q-meta">
         ${stageTrailHtml("examples")}
-        <p class="stage-note"><strong>זו דוגמה, לא שאלה לציון.</strong> אין שעון, והתשובה לא נכנסת לציון. סמני תשובה כדי לראות הסבר, ואז ממשיכים.</p>
+        <p class="stage-note"><strong>זה רק תרגול חימום — לא נכנס לציון.</strong> בלי שעון ובלי לחץ. סמני תשובה כדי לראות את ההסבר, ונמשיך הלאה.</p>
       </div>
       <div class="q-sheet">
         ${questionHeadHtml(section)}
@@ -1956,10 +1956,10 @@ function renderGate() {
   const afterExamples = state.examplesSeen && !state.skipExamples;
   const title = state.skipExamples ? "ישר לשאלות" : afterExamples ? "הדוגמאות הסתיימו" : "עוד סיבוב";
   const lead = state.skipExamples
-    ? `דילגת על הדוגמאות. עכשיו ${count} שאלות עם שעון, והתשובות נכנסות לציון.`
+    ? `דילגת על הדוגמאות, אז קופצים ישר לעניין: ${count} שאלות עם שעון שנכנסות לציון.`
     : afterExamples
-      ? `עכשיו מתחיל הסבב: ${count} שאלות עם שעון. התשובות כאן נכנסות לציון.`
-      : `עוד סיבוב של ${count} שאלות עם שעון.`;
+      ? `עכשיו מתחילים באמת: ${count} שאלות עם שעון. התשובות כאן נכנסות לציון.`
+      : `עוד סבב של ${count} שאלות עם שעון.`;
   setScreen("gate");
   setTimeTrack(false);
   focusBar();
@@ -1968,17 +1968,17 @@ function renderGate() {
       ${stageTrailHtml("questions")}
       <p class="kicker">${section.title}</p>
       <h1>${title}</h1>
-      <p class="muted">${lead} השעון מתחיל בלחיצה.</p>
+      <p class="muted">${lead} השעון יתחיל לרוץ ברגע שתלחצי.</p>
       <dl class="gate-meta">
         <div><dt>שאלות</dt><dd class="mono">${count}</dd></div>
         <div><dt>זמן</dt><dd class="mono">${formatClock(seconds)}</dd></div>
       </dl>
       <ul class="gate-tips">
-        <li>סמני תשובה בכל שאלה. אפשר לחזור ולתקן דרך הנקודות, עד ההגשה.</li>
+        <li>סמני תשובה בכל שאלה. אפשר לחזור ולשנות דרך הנקודות למעלה, עד ההגשה.</li>
         <li class="desk-only">מקשים <kbd>1</kbd>–<kbd>4</kbd> בחרי תשובה, והחיצים יעבירו אותך בין השאלות.</li>
         ${section.hasManual ? "<li>המסמך יישאר זמין לך בכל רגע דרך הכפתור „פתיחת המסמך”.</li>" : ""}
       </ul>
-      <button type="button" class="primary wide" id="start-test">מתחילים את השאלות · מפעילים שעון</button>
+      <button type="button" class="primary wide" id="start-test">מתחילים · השעון רץ</button>
     </section>
   `;
   document.getElementById("start-test").addEventListener("click", startTest);
@@ -2055,7 +2055,7 @@ function renderTest() {
       <div class="q-meta">
         ${stageTrailHtml("questions")}
         ${dotsHtml()}
-        ${state.exam ? "" : `<p class="stage-note">שלב השאלות · עם שעון. סמני תשובה, ואפשר לחזור ולתקן עד ההגשה.</p>`}
+        ${state.exam ? "" : `<p class="stage-note">עכשיו עם שעון. סמני תשובה — תמיד אפשר לחזור ולתקן עד ההגשה.</p>`}
       </div>
       <div class="q-sheet">
         ${questionHeadHtml(section)}
@@ -2389,7 +2389,7 @@ function analogyFigure(question) {
 
 function instructionFigure(question) {
   const rows = ["א", "ב", "ג", "ד", "ה"];
-  const [first, otherwise] = question.prompt.split(/ (?=אם לא,)/);
+  const [first, otherwise] = question.prompt.split(/ (?=אחרת,)/);
   return `
     <div class="inst-words" dir="rtl">
       ${question.words.map((word) => `<span class="chip">${escapeXml(word)}</span>`).join("")}

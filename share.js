@@ -2,7 +2,7 @@
 // It opens a small panel with the message: send it on WhatsApp, or copy it. Looks: share.css.
 (() => {
   const SHARE_TEXT =
-    "מצאתי אתר חינמי לתרגול לקראת מבחנים קוגניטיביים: סדרות, צורות, תחביר ועוד, עם טיימר ומעקב התקדמות. יש גם מבחן לדוגמה בלי להירשם, שווה לנסות.";
+    "היי, מצאתי אתר חינמי וממש נוח לתרגול לקראת מבחנים קוגניטיביים — סדרות, צורות, תחביר ועוד, עם טיימר וגרפים. יש שם גם מבחן לדוגמה בלי להירשם, שווה לנסות.";
   // The address the site is open at, so the link is right wherever the site is hosted.
   const SHARE_URL = `${window.location.origin}/`;
   const MESSAGE = `${SHARE_TEXT}\n${SHARE_URL}`;
@@ -24,7 +24,7 @@
       ${ICONS.share}<span class="share-label">שתפי</span>
     </button>
     <div class="share-panel" id="share-panel" role="group" aria-labelledby="share-title" hidden>
-      <p class="share-title" id="share-title">מכירה מישהי שזה יעזור לה?</p>
+      <p class="share-title" id="share-title">מכירה מישהי שזה יכול לעזור לה?</p>
       <div class="share-message">
         <p class="share-text">${SHARE_TEXT}</p>
         <p class="share-url" dir="ltr"></p>
@@ -45,7 +45,7 @@
     clearTimeout(copiedTimer);
     const label = {
       done: "הועתק! נשאר רק להדביק",
-      failed: "לא הצלחנו להעתיק. נסי שוב.",
+      failed: "ההעתקה לא הצליחה. נסי שוב.",
     }[result];
     copy.classList.toggle("done", result === "done");
     copy.innerHTML = `${result === "done" ? ICONS.check : ICONS.copy}<span>${label || "העתקת הטקסט"}</span>`;
