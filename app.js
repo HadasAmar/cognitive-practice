@@ -250,8 +250,8 @@ function adminLinkHtml(className) {
 
 function setProfileTop() {
   setTopSide(`${profileChip()}${adminLinkHtml("admin-chip")}`);
-  document.getElementById("profile-chip")?.addEventListener("click", () => {
-    if (confirmLeave()) showMe();
+  document.getElementById("profile-chip")?.addEventListener("click", async () => {
+    if (await confirmLeave()) showMe();
   });
 }
 
@@ -289,22 +289,82 @@ function focusBar({ label = focusLabel(), count = "", timer = false } = {}) {
       <span class="fb-timer" id="fb-timer" aria-live="off">${timer ? timerHtml() : ""}</span>
     </div>
   `);
-  document.getElementById("fb-exit").addEventListener("click", () => {
-    if (confirmLeave()) showEntry();
+  document.getElementById("fb-exit").addEventListener("click", async () => {
+    if (await confirmLeave()) showEntry();
+  });
+}
+
+function pauseTimer() {
+  if (!state.timerId) return false;
+  clearInterval(state.timerId);
+  state.timerId = null;
+  return true;
+}
+
+function askConfirm({ title, text, confirmLabel = "אישור", cancelLabel = "ביטול", danger = false }) {
+  document.getElementById("site-confirm")?.remove();
+  return new Promise((resolve) => {
+    const dialog = document.createElement("dialog");
+    dialog.id = "site-confirm";
+    dialog.className = "site-confirm";
+    dialog.setAttribute("aria-labelledby", "site-confirm-title");
+    dialog.innerHTML = `
+      <h2 id="site-confirm-title">${escapeXml(title)}</h2>
+      <p>${escapeXml(text)}</p>
+      <div class="site-confirm-actions">
+        <button type="button" class="primary${danger ? " danger" : ""}" id="site-confirm-yes">${escapeXml(confirmLabel)}</button>
+        <button type="button" class="ghost" id="site-confirm-no">${escapeXml(cancelLabel)}</button>
+      </div>
+    `;
+    document.body.appendChild(dialog);
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      if (dialog.open) dialog.close();
+      dialog.remove();
+      resolve(value);
+    };
+    dialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      finish(false);
+    });
+    dialog.querySelector("#site-confirm-yes").addEventListener("click", () => finish(true));
+    dialog.querySelector("#site-confirm-no").addEventListener("click", () => finish(false));
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) finish(false);
+    });
+    dialog.showModal();
+    dialog.querySelector("#site-confirm-no").focus();
   });
 }
 
 // Asks before throwing away a running test or a full exam.
-function confirmLeave() {
+async function confirmLeave() {
+  const resume = state.mode === "test" || Boolean(state.exam && state.mode !== "exam-results");
+  const paused = resume ? pauseTimer() : false;
   if (state.exam && state.mode !== "exam-results") {
-    const question = state.exam.demo
-      ? "לצאת מהמבחן לדוגמה? התוצאה לא תישמר."
-      : "לצאת מהמבחן המלא? רק החלקים שכבר סיימת יישמרו.";
-    if (!window.confirm(question)) return false;
+    const ok = await askConfirm(state.exam.demo
+      ? { title: "לצאת מהמבחן לדוגמה?", text: "התוצאה לא תישמר.", confirmLabel: "יציאה" }
+      : { title: "לצאת מהמבחן המלא?", text: "רק החלקים שכבר סיימת יישמרו.", confirmLabel: "יציאה" });
+    if (!ok) {
+      if (paused) startTimer();
+      return false;
+    }
     state.exam = null;
   } else if (state.mode === "test") {
     const answered = state.answers.filter((answer) => answer !== null).length;
-    if (answered && !window.confirm("לצאת עכשיו? התשובות מהסבב הזה לא יישמרו.")) return false;
+    if (answered) {
+      const ok = await askConfirm({
+        title: "לצאת עכשיו?",
+        text: "התשובות מהסבב הזה לא יישמרו.",
+        confirmLabel: "יציאה",
+      });
+      if (!ok) {
+        if (paused) startTimer();
+        return false;
+      }
+    }
   }
   clearTimers();
   setTimeTrack(false);
@@ -548,13 +608,13 @@ function resultMessage({ percent, prevBest, skipped, total }) {
 
 /* ---------- global listeners ---------- */
 
-homeBtn.addEventListener("click", () => {
-  if (confirmLeave()) showEntry();
+homeBtn.addEventListener("click", async () => {
+  if (await confirmLeave()) showEntry();
 });
 
-nav.addEventListener("click", (event) => {
+nav.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-nav]");
-  if (!button || !confirmLeave()) return;
+  if (!button || !(await confirmLeave())) return;
   const target = button.dataset.nav;
   if (target === "home") showHome();
   if (target === "exam") showExamIntro();
@@ -571,6 +631,7 @@ window.addEventListener("beforeunload", (event) => {
 
 // Keyboard: 1–8 or א–ח pick an answer, arrows move between questions, Enter continues.
 document.addEventListener("keydown", (event) => {
+  if (document.getElementById("site-confirm")) return;
   if (state.mode !== "test" && state.mode !== "examples") return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.target.closest?.("input, textarea, select")) return;
@@ -1142,8 +1203,13 @@ function showAccount() {
     </div>
   `;
   document.getElementById("age-btn").addEventListener("click", () => showAge(showAccount));
-  document.getElementById("signout-btn").addEventListener("click", () => {
-    if (window.confirm("בטוחה שאת רוצה להתנתק מהחשבון?")) window.Auth?.signOut();
+  document.getElementById("signout-btn").addEventListener("click", async () => {
+    const ok = await askConfirm({
+      title: "להתנתק מהחשבון?",
+      text: "אפשר להתחבר שוב אחר כך עם אותו מייל.",
+      confirmLabel: "התנתקות",
+    });
+    if (ok) window.Auth?.signOut();
   });
 }
 
@@ -1351,10 +1417,16 @@ function showProfiles() {
     });
   });
   app.querySelectorAll("[data-delete-profile]").forEach((button) => {
-    button.addEventListener("click", () => {
+    button.addEventListener("click", async () => {
       const profile = profiles.find((item) => item.id === button.dataset.deleteProfile);
       if (!profile) return;
-      if (!window.confirm(`למחוק את הפרופיל „${profile.name}” ואת כל ההיסטוריה שלו? אי אפשר לשחזר את זה אחר כך.`)) return;
+      const ok = await askConfirm({
+        title: `למחוק את הפרופיל „${profile.name}”?`,
+        text: "כל ההיסטוריה שלו תימחק, ואי אפשר לשחזר את זה אחר כך.",
+        confirmLabel: "מחיקה",
+        danger: true,
+      });
+      if (!ok) return;
       deleteProfile(profile.id);
       showProfiles();
     });
@@ -1868,11 +1940,16 @@ function showProgress() {
   app.querySelectorAll(".cat-row[data-section]").forEach((button) => {
     button.addEventListener("click", () => showSectionLevels(button.dataset.section));
   });
-  document.getElementById("clear-history").addEventListener("click", () => {
-    if (window.confirm("למחוק את כל היסטוריית התרגול מהפרופיל הפעיל? אי אפשר לבטל את זה.")) {
-      saveHistory([]);
-      showProgress();
-    }
+  document.getElementById("clear-history").addEventListener("click", async () => {
+    const ok = await askConfirm({
+      title: "למחוק את היסטוריית התרגול?",
+      text: "כל הסבבים של הפרופיל הפעיל יימחקו, ואי אפשר לבטל את זה.",
+      confirmLabel: "מחיקה",
+      danger: true,
+    });
+    if (!ok) return;
+    saveHistory([]);
+    showProgress();
   });
 }
 
@@ -2378,9 +2455,20 @@ function renderTest() {
     if (state.answers.some((answer) => answer === null)) return;
     finishTest();
   });
-  document.getElementById("finish-btn")?.addEventListener("click", () => {
+  document.getElementById("finish-btn")?.addEventListener("click", async () => {
     const left = state.answers.filter((answer) => answer === null).length;
-    if (left && !window.confirm(`נשארו לך ${left} שאלות בלי תשובה. לסיים בכל זאת?`)) return;
+    if (left) {
+      const paused = pauseTimer();
+      const ok = await askConfirm({
+        title: "לסיים בכל זאת?",
+        text: `נשארו ${left} שאלות בלי תשובה.`,
+        confirmLabel: "סיום",
+      });
+      if (!ok) {
+        if (paused) startTimer();
+        return;
+      }
+    }
     finishTest();
   });
 }
