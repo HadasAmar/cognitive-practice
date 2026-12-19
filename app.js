@@ -52,22 +52,28 @@ const state = {
 
 /* ---------- helpers ---------- */
 
+function roundToMinute(seconds) {
+  return Math.max(60, Math.round(Number(seconds) / 60) * 60);
+}
+
 function sectionSeconds(section = currentSection(), level = state.level) {
   if (state.exam && section) {
     if (state.exam.demo) return demoSeconds(section.id);
-    return EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS;
+    return roundToMinute(EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS);
   }
   if (section?.hasManual) {
     const base = section.seconds || 480;
-    if (level === "easy") return Math.round(base * 0.85);
-    if (level === "hard") return Math.round(base * 1.1);
-    return base;
+    if (level === "easy") return roundToMinute(base * 0.85);
+    if (level === "hard") return roundToMinute(base * 1.1);
+    return roundToMinute(base);
   }
   const base = section?.seconds || DEFAULT_TEST_SECONDS;
-  if (section?.fixedTime) return base;
-  if (level === "easy") return Math.round(base * 1.15);
-  if (level === "hard") return Math.round(base * 0.85);
-  return base;
+  if (section?.fixedTime) return roundToMinute(base);
+  const easy = roundToMinute(base * 1.15);
+  const hard = roundToMinute(base * 0.85);
+  if (level === "easy") return easy === hard ? easy + 60 : easy;
+  if (level === "hard") return hard;
+  return roundToMinute(base);
 }
 
 function practiceSizeLabel(section, levelId) {
@@ -244,8 +250,8 @@ function adminLinkHtml(className) {
 
 function setProfileTop() {
   setTopSide(`${profileChip()}${adminLinkHtml("admin-chip")}`);
-  document.getElementById("profile-chip")?.addEventListener("click", () => {
-    if (confirmLeave()) showMe();
+  document.getElementById("profile-chip")?.addEventListener("click", async () => {
+    if (await confirmLeave()) showMe();
   });
 }
 
@@ -283,22 +289,82 @@ function focusBar({ label = focusLabel(), count = "", timer = false } = {}) {
       <span class="fb-timer" id="fb-timer" aria-live="off">${timer ? timerHtml() : ""}</span>
     </div>
   `);
-  document.getElementById("fb-exit").addEventListener("click", () => {
-    if (confirmLeave()) showEntry();
+  document.getElementById("fb-exit").addEventListener("click", async () => {
+    if (await confirmLeave()) showEntry();
+  });
+}
+
+function pauseTimer() {
+  if (!state.timerId) return false;
+  clearInterval(state.timerId);
+  state.timerId = null;
+  return true;
+}
+
+function askConfirm({ title, text, confirmLabel = "אישור", cancelLabel = "ביטול", danger = false }) {
+  document.getElementById("site-confirm")?.remove();
+  return new Promise((resolve) => {
+    const dialog = document.createElement("dialog");
+    dialog.id = "site-confirm";
+    dialog.className = "site-confirm";
+    dialog.setAttribute("aria-labelledby", "site-confirm-title");
+    dialog.innerHTML = `
+      <h2 id="site-confirm-title">${escapeXml(title)}</h2>
+      <p>${escapeXml(text)}</p>
+      <div class="site-confirm-actions">
+        <button type="button" class="primary${danger ? " danger" : ""}" id="site-confirm-yes">${escapeXml(confirmLabel)}</button>
+        <button type="button" class="ghost" id="site-confirm-no">${escapeXml(cancelLabel)}</button>
+      </div>
+    `;
+    document.body.appendChild(dialog);
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      if (dialog.open) dialog.close();
+      dialog.remove();
+      resolve(value);
+    };
+    dialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      finish(false);
+    });
+    dialog.querySelector("#site-confirm-yes").addEventListener("click", () => finish(true));
+    dialog.querySelector("#site-confirm-no").addEventListener("click", () => finish(false));
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) finish(false);
+    });
+    dialog.showModal();
+    dialog.querySelector("#site-confirm-no").focus();
   });
 }
 
 // Asks before throwing away a running test or a full exam.
-function confirmLeave() {
+async function confirmLeave() {
+  const resume = state.mode === "test" || Boolean(state.exam && state.mode !== "exam-results");
+  const paused = resume ? pauseTimer() : false;
   if (state.exam && state.mode !== "exam-results") {
-    const question = state.exam.demo
-      ? "לצאת מהמבחן לדוגמה? התוצאה לא תישמר."
-      : "לצאת מהמבחן המלא? רק החלקים שכבר סיימת יישמרו.";
-    if (!window.confirm(question)) return false;
+    const ok = await askConfirm(state.exam.demo
+      ? { title: "לצאת מהמבחן לדוגמה?", text: "התוצאה לא תישמר.", confirmLabel: "יציאה" }
+      : { title: "לצאת מהמבחן המלא?", text: "רק החלקים שכבר סיימת יישמרו.", confirmLabel: "יציאה" });
+    if (!ok) {
+      if (paused) startTimer();
+      return false;
+    }
     state.exam = null;
   } else if (state.mode === "test") {
     const answered = state.answers.filter((answer) => answer !== null).length;
-    if (answered && !window.confirm("לצאת עכשיו? התשובות מהסבב הזה לא יישמרו.")) return false;
+    if (answered) {
+      const ok = await askConfirm({
+        title: "לצאת עכשיו?",
+        text: "התשובות מהסבב הזה לא יישמרו.",
+        confirmLabel: "יציאה",
+      });
+      if (!ok) {
+        if (paused) startTimer();
+        return false;
+      }
+    }
   }
   clearTimers();
   setTimeTrack(false);
@@ -307,16 +373,197 @@ function confirmLeave() {
 
 /* ---------- Tai ---------- */
 
-function tai(pose, text, { size = "l", extra = "" } = {}) {
+function tai(pose, text, { size = "l", extra = "", action = null, mark = "" } = {}) {
   return `
     <div class="tai tai-${size} ${extra}">
-      <img class="tai-img" src="assets/tai/${pose}.svg?v=33" alt="" />
+      <span class="tai-figure">
+        <img class="tai-img" src="assets/tai/${pose}.svg?v=33" alt="" />
+        ${mark ? `<span class="tai-mark" aria-hidden="true">${mark}</span>` : ""}
+      </span>
       <div class="tai-bubble" role="note">
         <span class="tai-name">טיי</span>
         <p class="tai-text">${text}</p>
+        ${action ? `<button type="button" class="tai-go" id="${action.id}">${action.label}</button>` : ""}
       </div>
     </div>
   `;
+}
+
+const CATEGORY_GUIDES = {
+  nabiya: {
+    lead: "כאן קוראים מפרט של מערכת השקיה, ועונים רק לפי מה שכתוב בו.",
+    rules: [
+      "אין צורך בידע מוקדם. כל הכללים מופיעים במסמך.",
+      "אם המתכון לא תקין, עוצרים שם ולא בודקים צינורות או מקום.",
+      "סדר הבדיקות קובע את מצב הלוח: תקין, אזהרה, שגיאה או תקיעה.",
+    ],
+    approach: "סכמי על דף את חלקי המערכת, חמשת ערכי המתכון, סדר הבדיקות ומצבי הלוח. אחר כך עברי על כל שאלה לפי אותו סדר.",
+  },
+  numbers: {
+    lead: "מופיעה סדרת מספרים, וצריך למצוא את המספר הבא.",
+    rules: [
+      "החוק יכול להיות חיבור, חיסור, כפל, או שילוב שלהם.",
+      "לפעמים שתי סדרות שזורות זו בזו.",
+      "בודקים את כל הסדרה, לא רק את שני המספרים האחרונים.",
+    ],
+    approach: "חשבי את ההפרשים בין איברים סמוכים. אם אין חוק קבוע, בדקי כפל, או פצלי לאיברים במקומות הזוגיים והאי־זוגיים.",
+  },
+  shapes: {
+    lead: "סדרת צורות מתקדמת לפי כמה חוקים במקביל, וצריך לבחור את הצורה הבאה.",
+    rules: [
+      "כל תכונה יכולה להשתנות בנפרד: סוג הצורה, סיבוב, מילוי, גודל ומספר הנקודות.",
+      "המסיחים דומים מאוד לצורה הנכונה.",
+      "חוק אחד נכון לא מספיק אם תכונה אחרת לא מתאימה.",
+    ],
+    approach: "עקבי אחרי תכונה אחת בכל פעם לאורך כל הסדרה. רק אפשרות שמתאימה לכל התכונות היא התשובה.",
+  },
+  diagram: {
+    lead: "התרשים מראה מה כל צורה עושה למחרוזת אותיות.",
+    rules: [
+      "כל צורה מייצגת פעולה: למשל היפוך, הזזה או החלפה.",
+      "מפעילים את הפעולות לפי הסדר שבתרשים.",
+      "עונים בדיוק לפי מה שהשאלה ביקשה.",
+    ],
+    approach: "פענחי קודם מה כל צורה עושה על דוגמה קצרה. אחר כך הפעילי את הפעולות על המילה לפי הסדר, בלי לדלג על שלב.",
+  },
+  syntax: {
+    lead: "יש הוראה מדויקת על אותיות, מילים או חודשים, וצריך למצוא את הפריט הנכון.",
+    rules: [
+      "קוראים את ההוראה עד הסוף.",
+      "שמים לב לתנאי, ולכיוון הספירה: מימין או משמאל.",
+      "בוחרים את המילה או האות המדויקת ברשימה.",
+    ],
+    approach: "סמני באצבע את נקודת ההתחלה, וספרי לפי הכיוון שכתוב. אם יש תנאי, בדקי אותו לפני שבוחרים תשובה.",
+  },
+  pairs: {
+    lead: "מופיעות שתי מחרוזות ארוכות, וצריך לקבוע אם הן זהות.",
+    rules: [
+      "זהות פירושה אותו רצף לכל האורך.",
+      "הבדל של תו אחד כבר הופך אותן לשונות.",
+      "כדאי להשוות מקטעים, לא רק את ההתחלה.",
+    ],
+    approach: "עברי על המחרוזות בקבוצות קצרות. ברגע שמופיע הבדל, אפשר לסמן שהן שונות.",
+  },
+  boxes: {
+    lead: "מופיע מבנה של תיבות, וצריך לספור בכמה תיבות התיבה האדומה נוגעת.",
+    rules: [
+      "נגיעה נחשבת רק כשיש חפיפה של פאה שלמה.",
+      "נגיעה בצלע או בפינה לא נספרת.",
+      "סופרים מעל, מתחת, בצדדים ומאחור, לפי מה שרואים.",
+    ],
+    approach: "עברי על ששת הכיוונים סביב התיבה האדומה. תיבה מאחור נספרת כשהגג שלה צמוד לגג האדום באותו גובה.",
+  },
+  cubes: {
+    lead: "מופיעה פריסה של קובייה, וצריך לבחור איזו קובייה אפשר לקבל ממנה.",
+    rules: [
+      "מקפלים כשהציורים פונים החוצה.",
+      "פאות נגדיות בפריסה לא יכולות להופיע יחד בקובייה.",
+      "סדר הפאות סביב פינה וכיוון הסימנים חייבים להתאים.",
+    ],
+    approach: "בחרי פאה מרכזית, וקפלי סביבה את השכנות. פסלי כל אפשרות שיש בה פאות נגדיות, סדר הפוך או סימן מסובב.",
+  },
+  matrix: {
+    lead: "לוח של 3×3 עם צורות, וחסרה משבצת אחת.",
+    rules: [
+      "החוק יכול לפעול לאורך שורות, עמודות, או שניהם.",
+      "בודקים בנפרד סוג צורה, כמות, מילוי, סיבוב ונקודות.",
+      "לפעמים קווים מתחברים או מתבטלים בין משבצות.",
+    ],
+    approach: "בדקי רכיב אחד בכל פעם על פני השורות והעמודות. המשבצת החסרה צריכה להשלים את כל החוקים שנמצאו.",
+  },
+  grid: {
+    lead: "בלוח מופיעים מספרים בערבוביה, ומספר אחד מהטווח חסר.",
+    rules: [
+      "כל המספרים בטווח אמורים להופיע פעם אחת.",
+      "המספרים לא מסודרים לפי סדר.",
+      "מחפשים את המספר שלא מופיע.",
+    ],
+    approach: "עברי על הטווח לפי הסדר, וסמני בראש או על דף כל מספר שכבר מצאת. המספר שנשאר הוא התשובה.",
+  },
+  "speed-numbers": {
+    lead: "בכל סבב משווים זוגות של מספרים ארוכים, בזמן קצוב.",
+    rules: [
+      "זהים רק אם כל הספרות זהות ובאותו סדר.",
+      "הבדל של ספרה אחת מספיק כדי לסמן שונים.",
+      "הסבב כולו מוגבל בזמן.",
+    ],
+    approach: "השווי ספרה אחרי ספרה משמאל לימין. ברגע שיש הבדל, סמני שונים ועברי לזוג הבא.",
+  },
+  instructions: {
+    lead: "יש שורת מילים, הוראה עם שני חישובים, וטבלת אותיות.",
+    rules: [
+      "סופרים את המילים לפי הסדר שבהוראה.",
+      "מחשבים שני הפרשים של מספר אותיות, ובודקים אם הם שווים.",
+      "לפי התוצאה בוחרים תא בטבלה, ומסמנים את השורה שלו.",
+    ],
+    approach: "חשבי קודם את שני ההפרשים. רק אחר כך פתחי את הטבלה, מצאי את התא לפי ההוראה, ובחרי את השורה.",
+  },
+  solids: {
+    lead: "מופיעה פריסה של גוף תלת־ממדי, וארבע צורות מוכנות.",
+    rules: [
+      "מקפלים לאורך הקווים המשותפים.",
+      "רק צורה אחת יכולה להתקבל מהפריסה.",
+      "בודקים אילו פאות נפגשות, ובאיזה כיוון.",
+    ],
+    approach: "בחרי פאה בולטת בפריסה, וקפלי סביבה. פסלי צורה שבה פאה נמצאת בצד הלא נכון או בכיוון הפוך.",
+  },
+  analogies: {
+    lead: "מופיע זוג מילים לדוגמה, וצריך למצוא זוג עם אותו יחס.",
+    rules: [
+      "מחפשים את סוג הקשר, לא רק עולם תוכן דומה.",
+      "היחס יכול להיות חלק־שלם, סיבה, כלי, דרגה ועוד.",
+      "זוג מאותו נושא לא תמיד שומר על אותו יחס.",
+    ],
+    approach: "נסחי במשפט קצר את היחס בזוג העליון. אחר כך בדקי איזו אפשרות מקיימת בדיוק את אותו משפט.",
+  },
+  ratios: {
+    lead: "הכמות משתנה, אבל היחס בין החלקים נשאר קבוע.",
+    rules: [
+      "קודם מחשבים את הסכום המקורי.",
+      "מוצאים פי כמה הכמות גדלה או קטנה.",
+      "מכפילים רק את החלק ששאלו עליו.",
+    ],
+    approach: "חברי את החלקים הישנים, חשבי את יחס השינוי, והכפילי את החלק המבוקש. בלי מחשבון, כדאי לעבוד עם חצאים, שלישים ורבעים.",
+  },
+};
+
+function categoryGuideHtml(section) {
+  const guide = CATEGORY_GUIDES[section.id];
+  if (!guide) return "";
+  return `
+    <div class="tai-guide" id="tai-guide">
+      <div class="tai-guide-card" role="dialog" aria-modal="true" aria-labelledby="tai-guide-title">
+        ${tai("think", guide.lead, { extra: "tai-pop", mark: "?" })}
+        <div class="tai-guide-copy">
+          <h2 id="tai-guide-title">${section.title}</h2>
+          <h3>החוקים</h3>
+          <ul>${guide.rules.map((rule) => `<li>${rule}</li>`).join("")}</ul>
+          <h3>איך ניגשים</h3>
+          <p>${guide.approach}</p>
+          <button type="button" class="primary" id="tai-guide-close">הבנתי, להמשך</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function bindCategoryGuide() {
+  const overlay = document.getElementById("tai-guide");
+  const close = document.getElementById("tai-guide-close");
+  if (!overlay || !close) return;
+  const dismiss = () => overlay.remove();
+  close.addEventListener("click", dismiss);
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) dismiss();
+  });
+  close.focus({ preventScroll: true });
+}
+
+function suggestionAction(suggestion) {
+  if (!suggestion.sectionId) return null;
+  const section = SECTIONS.find((item) => item.id === suggestion.sectionId);
+  if (!section) return null;
+  return { id: "tai-go", label: `ל„${section.title}” ←`, sectionId: section.id };
 }
 
 function homeSuggestion(history) {
@@ -361,13 +608,13 @@ function resultMessage({ percent, prevBest, skipped, total }) {
 
 /* ---------- global listeners ---------- */
 
-homeBtn.addEventListener("click", () => {
-  if (confirmLeave()) showEntry();
+homeBtn.addEventListener("click", async () => {
+  if (await confirmLeave()) showEntry();
 });
 
-nav.addEventListener("click", (event) => {
+nav.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-nav]");
-  if (!button || !confirmLeave()) return;
+  if (!button || !(await confirmLeave())) return;
   const target = button.dataset.nav;
   if (target === "home") showHome();
   if (target === "exam") showExamIntro();
@@ -384,6 +631,7 @@ window.addEventListener("beforeunload", (event) => {
 
 // Keyboard: 1-8 or א-ח pick an answer, arrows move between questions, Enter continues.
 document.addEventListener("keydown", (event) => {
+  if (document.getElementById("site-confirm")) return;
   if (state.mode !== "test" && state.mode !== "examples") return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.target.closest?.("input, textarea, select")) return;
@@ -884,8 +1132,13 @@ function showAccount() {
       <button type="button" class="ghost" id="signout-btn">התנתקות</button>
     </div>
   `;
-  document.getElementById("signout-btn").addEventListener("click", () => {
-    if (window.confirm("בטוחה שאת רוצה להתנתק מהחשבון?")) window.Auth?.signOut();
+  document.getElementById("signout-btn").addEventListener("click", async () => {
+    const ok = await askConfirm({
+      title: "להתנתק מהחשבון?",
+      text: "אפשר להתחבר שוב אחר כך עם אותו מייל.",
+      confirmLabel: "התנתקות",
+    });
+    if (ok) window.Auth?.signOut();
   });
 }
 
@@ -1082,10 +1335,16 @@ function showProfiles() {
     });
   });
   app.querySelectorAll("[data-delete-profile]").forEach((button) => {
-    button.addEventListener("click", () => {
+    button.addEventListener("click", async () => {
       const profile = profiles.find((item) => item.id === button.dataset.deleteProfile);
       if (!profile) return;
-      if (!window.confirm(`למחוק את הפרופיל „${profile.name}” ואת כל ההיסטוריה שלו? אי אפשר לשחזר את זה אחר כך.`)) return;
+      const ok = await askConfirm({
+        title: `למחוק את הפרופיל „${profile.name}”?`,
+        text: "כל ההיסטוריה שלו תימחק, ואי אפשר לשחזר את זה אחר כך.",
+        confirmLabel: "מחיקה",
+        danger: true,
+      });
+      if (!ok) return;
       deleteProfile(profile.id);
       showProfiles();
     });
@@ -1145,7 +1404,7 @@ function showHome() {
   const history = loadHistory();
   const suggestion = homeSuggestion(history);
   const lastExam = [...history].reverse().find((row) => row.kind === "exam");
-  const examSeconds = SECTIONS.reduce((sum, section) => sum + (EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS), 0);
+  const examSeconds = SECTIONS.reduce((sum, section) => sum + roundToMinute(EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS), 0);
   const topicsDone = SECTIONS.filter((section) => sectionBest(section.id, history)).length;
 
   app.innerHTML = `
@@ -1154,7 +1413,7 @@ function showHome() {
         <h1>שלום, ${escapeXml(profile.name)}.</h1>
         <p class="greet-sub">על מה בא לך להתאמן <em>היום</em>?</p>
       </div>
-      ${tai("pencil", suggestion.text)}
+      ${tai("pencil", suggestion.text, { action: suggestionAction(suggestion) })}
     </section>
 
     <section class="exam-card">
@@ -1183,6 +1442,9 @@ function showHome() {
 
   app.querySelectorAll("[data-section]").forEach((button) => {
     button.addEventListener("click", () => showSectionLevels(button.dataset.section));
+  });
+  document.getElementById("tai-go")?.addEventListener("click", () => {
+    if (suggestion.sectionId) showSectionLevels(suggestion.sectionId);
   });
   document.getElementById("exam-btn").addEventListener("click", showExamIntro);
 }
@@ -1250,7 +1512,7 @@ function showSectionLevels(sectionId) {
           <button type="button" class="level-card ${best ? "done" : ""}" data-level="${level.id}">
             <span class="level-card-top"><strong>${section.levelTitles?.[level.id] || practiceSizeLabel(section, level.id)}</strong></span>
             ${section.levelTitles ? `<span class="level-note">${practiceSizeLabel(section, level.id)} · ${section.levelNotes[level.id]}</span>` : ""}
-            <span class="level-meta"><span class="mono">${formatClock(sectionSeconds(section, level.id))}</span></span>
+            <span class="level-meta">${formatMinutesLabel(sectionSeconds(section, level.id))}</span>
             <span class="level-stats">${best
               ? `שיא <b class="mono">${best.percent}%</b> · אחרון <b class="mono">${latest.percent}%</b> · ${attempts} סבבים`
               : "עוד לא ניסית את הסבב הזה"}</span>
@@ -1265,6 +1527,7 @@ function showSectionLevels(sectionId) {
       <span>${practicedBefore ? "כבר מכירה את הנושא, נדלג על הדוגמאות" : "אם את כבר מכירה את הנושא, אפשר לדלג ישר לשאלות"}</span>
     </label>
     ${section.hasManual ? `<p class="note">לפני הדוגמאות קוראים כאן מסמך חוקים קצר, והוא יישאר פתוח לידך לאורך כל הדרך.</p>` : ""}
+    ${categoryGuideHtml(section)}
   `;
 
   const skipBox = document.getElementById("skip-examples");
@@ -1280,6 +1543,7 @@ function showSectionLevels(sectionId) {
     });
   });
   document.getElementById("back-home").addEventListener("click", showHome);
+  bindCategoryGuide();
 }
 
 /* ---------- full exam ---------- */
@@ -1290,7 +1554,7 @@ function showExamIntro() {
   setScreen("exam-intro");
   setTimeTrack(false);
   setProfileTop();
-  const totalSeconds = SECTIONS.reduce((sum, section) => sum + (EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS), 0);
+  const totalSeconds = SECTIONS.reduce((sum, section) => sum + roundToMinute(EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS), 0);
   const exams = loadHistory().filter((row) => row.kind === "exam");
   app.innerHTML = `
     <button type="button" class="back-link" id="back-home">→ חזרה</button>
@@ -1304,14 +1568,14 @@ function showExamIntro() {
             <span class="mono step-num">${String(index + 1).padStart(2, "0")}</span>
             <span class="step-title">${section.title}</span>
             <span class="step-meta"><span class="mono">${examQuestionCount(section)}</span> שאלות</span>
-            <span class="mono step-time">${formatClock(EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS)}</span>
+            <span class="step-time">${formatMinutesLabel(roundToMinute(EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS))}</span>
           </li>
         `).join("")}
         <li class="total">
           <span></span>
           <span class="step-title">סה״כ</span>
           <span class="step-meta"><span class="mono">${SECTIONS.reduce((sum, section) => sum + examQuestionCount(section), 0)}</span> שאלות</span>
-          <span class="mono step-time">${formatClock(totalSeconds)}</span>
+          <span class="step-time">${formatMinutesLabel(totalSeconds)}</span>
         </li>
       </ol>
       ${exams.length ? `<p class="muted">שיא <span class="mono">${Math.max(...exams.map((row) => row.percent))}%</span> · אחרון <span class="mono">${exams[exams.length - 1].percent}%</span> · ${exams.length} מבחנים</p>` : ""}
@@ -1594,11 +1858,16 @@ function showProgress() {
   app.querySelectorAll(".cat-row[data-section]").forEach((button) => {
     button.addEventListener("click", () => showSectionLevels(button.dataset.section));
   });
-  document.getElementById("clear-history").addEventListener("click", () => {
-    if (window.confirm("למחוק את כל היסטוריית התרגול מהפרופיל הפעיל? אי אפשר לבטל את זה.")) {
-      saveHistory([]);
-      showProgress();
-    }
+  document.getElementById("clear-history").addEventListener("click", async () => {
+    const ok = await askConfirm({
+      title: "למחוק את היסטוריית התרגול?",
+      text: "כל הסבבים של הפרופיל הפעיל יימחקו, ואי אפשר לבטל את זה.",
+      confirmLabel: "מחיקה",
+      danger: true,
+    });
+    if (!ok) return;
+    saveHistory([]);
+    showProgress();
   });
 }
 
@@ -1883,7 +2152,6 @@ function renderExample() {
     <section class="q-screen q-fit">
       <div class="q-meta">
         ${stageTrailHtml("examples")}
-        <p class="stage-note"><strong>זה רק תרגול חימום, לא נכנס לציון.</strong> בלי שעון ובלי לחץ. סמני תשובה כדי לראות את ההסבר, ונמשיך הלאה.</p>
       </div>
       <div class="q-sheet">
         ${questionHeadHtml(section)}
@@ -2087,9 +2355,20 @@ function renderTest() {
     if (state.answers.some((answer) => answer === null)) return;
     finishTest();
   });
-  document.getElementById("finish-btn")?.addEventListener("click", () => {
+  document.getElementById("finish-btn")?.addEventListener("click", async () => {
     const left = state.answers.filter((answer) => answer === null).length;
-    if (left && !window.confirm(`נשארו לך ${left} שאלות בלי תשובה. לסיים בכל זאת?`)) return;
+    if (left) {
+      const paused = pauseTimer();
+      const ok = await askConfirm({
+        title: "לסיים בכל זאת?",
+        text: `נשארו ${left} שאלות בלי תשובה.`,
+        confirmLabel: "סיום",
+      });
+      if (!ok) {
+        if (paused) startTimer();
+        return;
+      }
+    }
     finishTest();
   });
 }
