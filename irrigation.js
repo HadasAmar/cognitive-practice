@@ -29,6 +29,10 @@ const STATION_NOTES = {
   turn: { text: "היום מסובבים את כל השתילים: השורות הופכות לעמודות, והעמודות לשורות.", rules: {}, recall: "הפתק משנה רק את הסידור. מספר התאים נשאר אותו דבר, אז עובדים כרגיל." },
 };
 
+function cellsText(count) {
+  return count === 1 ? "תא אחד" : `${count} תאים`;
+}
+
 function stationSum(recipe) {
   return recipe.reduce((sum, value) => sum + value, 0);
 }
@@ -50,19 +54,19 @@ function runStation({ recipe, closed = [], taken = 0, plant }, changes = {}) {
   const checkStation = () => {
     const index = recipe.findIndex((value, i) => value > 0 && closed.includes(pipeOf(STATION_PARTS[i])));
     if (index !== -1) return { state: "תקיעה", why: `המתכון דורש ${STATION_PARTS[index]}, וצינור ה${pipeOf(STATION_PARTS[index])} סגור. לכן מתקבלת תקיעה.` };
-    if (need > free) return { state: "תקיעה", why: `השתיל צריך ${need} תאים, ופנויים רק ${free}. לכן מתקבלת תקיעה.` };
+    if (need > free) return { state: "תקיעה", why: `השתיל צריך ${cellsText(need)}, ופנויים רק ${free}. לכן מתקבלת תקיעה.` };
     return null;
   };
 
   const fault = rules.stationFirst ? checkStation() || checkRecipe() : checkRecipe() || checkStation();
   if (fault) return fault;
-  const idle = closed.length && !closed.includes(rules.shieldPipe === "מים" ? "" : null)
-    ? " אף רכיב שהמתכון דורש לא עובר בצינור סגור."
-    : "";
+  const idle = closed.length === 0 ? "" : closed.length === 1
+    ? " הצינור הסגור לא מפריע, כי הוא לא נדרש כאן."
+    : " הצינורות הסגורים לא מפריעים, כי הם לא נדרשים כאן.";
   if (sum < rules.warnBelow) {
-    return { state: "אזהרה", why: `המתכון חוקי ויש מקום.${idle} אבל הסכום הוא ${sum}, מתחת ל־${rules.warnBelow}. לכן מופיעה אזהרה, והמערכת בכל זאת רצה.` };
+    return { state: "אזהרה", why: `המתכון חוקי ויש מקום.${idle} הסכום הוא ${sum}, מתחת ל־${rules.warnBelow}, ולכן מופיעה אזהרה. המערכת בכל זאת רצה.` };
   }
-  return { state: "תקין", why: `הסכום הוא ${sum}, בתוך הטווח המותר.${idle} השתיל צריך ${need} תאים, ופנויים ${free}. לכן הכול תקין.` };
+  return { state: "תקין", why: `הסכום הוא ${sum}, בתוך הטווח המותר.${idle} השתיל צריך ${cellsText(need)}, ו${free >= need * 2 ? "יש מספיק מקום" : `פנויים ${free}`}. לכן הכול תקין.` };
 }
 
 function stationRun(level, station, { note = null, trap = "" } = {}) {

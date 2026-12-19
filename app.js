@@ -2067,6 +2067,7 @@ function renderNabiyaManual() {
           <li><strong>מקום במשטח:</strong> אם השתיל דורש יותר תאים ממה שפנוי במשטח → <em>תקיעה</em>.</li>
         </ol>
         <p>אם המתכון לא תקין, בכלל לא בודקים צינורות או מקום — מקבלים ישר שגיאה.</p>
+        <p>בדיקת המקום סופרת רק <strong>כמה</strong> תאים פנויים. לא משנה איפה הם, או מה צורת השתיל.</p>
       </section>
 
       <section class="manual-block">
@@ -2089,9 +2090,27 @@ function renderNabiyaManual() {
         </ul>
       </section>
 
+      <section class="manual-block">
+        <h3>6. אחרי הריצה</h3>
+        <ul>
+          <li><strong>תקין או אזהרה:</strong> השתיל נשתל, והתאים שלו נשארים תפוסים גם לשתילים הבאים.</li>
+          <li><strong>שגיאה או תקיעה:</strong> השתיל לא נשתל ולא תופס מקום. ממשיכים לשתיל הבא.</li>
+        </ul>
+      </section>
+
+      <section class="manual-block">
+        <h3>7. פתק מהחממה</h3>
+        <p>בחלק מהשאלות מחכה לך פתק צהוב עם עדכון של אותו היום.</p>
+        <ul>
+          <li>הפתק תקף <strong>רק לשאלה שבה הוא מופיע</strong>. בשאלה הבאה חוזרים לכללים הרגילים.</li>
+          <li>כשהפתק סותר את המסמך, <strong>הפתק קובע</strong>. כל שאר הכללים נשארים כמו שהם.</li>
+          <li>לא כל פתק משנה את התשובה. לפעמים הוא סתם עדכון.</li>
+        </ul>
+      </section>
+
       <section class="manual-block tip">
         <h3>מה שווה לרשום על דף</h3>
-        <p>4 חלקים · 5 ערכים · סכום עד 100 · סדר הבדיקות · 4 מצבי לוח · משטח של 24 תאים · סידור הבלוקים לא משנה את המתכון.</p>
+        <p>4 חלקים · 5 ערכים · סכום עד 100 · סדר הבדיקות · 4 מצבי לוח · משטח של 24 תאים · סידור הבלוקים לא משנה את המתכון · פתק תקף לשאלה אחת.</p>
       </section>
     </article>
   `;
@@ -2599,7 +2618,8 @@ function reviewSnippet(sectionId, question) {
   }
   if (sectionId === "matrix") return `<div class="review-figure">${renderMatrixGrid(question)}</div>`;
   if (sectionId === "grid") return `<div class="review-figure">${renderNumberGrid(question, true)}</div>`;
-  if (sectionId === "nabiya" || sectionId === "ratios") return `<p>${isolateMath(question.prompt)}</p>`;
+  if (sectionId === "nabiya") return `<div class="review-figure station-review">${stationFigure(question)}</div>`;
+  if (sectionId === "ratios") return `<p>${isolateMath(question.prompt)}</p>`;
   return `
     <div class="review-figure">${renderDiagram(question.diagram)}</div>
     <div class="question-flow">${renderPrompt(question.prompt)}</div>
@@ -2789,10 +2809,8 @@ function renderBody(sectionId, question, selected = null) {
   }
 
   if (sectionId === "nabiya") {
-    return stackQuestion(
-      `<p class="prompt">${isolateMath(question.prompt)}</p>`,
-      choiceList(question.choices, selected, "omr-text"),
-    );
+    const short = question.choices.every((choice) => choice.length <= 12);
+    return stackQuestion(stationFigure(question), choiceList(question.choices, selected, short ? "omr-line" : "omr-text"));
   }
 
   return stackQuestion(
@@ -2806,6 +2824,36 @@ function renderBody(sectionId, question, selected = null) {
     </div>`,
     choiceList(question.choices, selected, "omr-line omr-flow", diagramChoiceHtml),
   );
+}
+
+// The irrigation station as it stands now: the recipe, the three pipes and the tray.
+function stationHtml({ recipe, closed = [], taken = 0, plant }) {
+  const value = (number) => (number === null ? "?" : String(number).replace("-", "−"));
+  return `
+    <div class="station">
+      <dl class="st-recipe">
+        ${STATION_PARTS.map((part, index) => `<div class="${recipe[index] === null ? "open" : ""}"><dt>${part}</dt><dd><bdi dir="ltr">${value(recipe[index])}</bdi></dd></div>`).join("")}
+      </dl>
+      <ul class="st-pipes">
+        ${["מים", "דשן", "מגן"].map((pipe) => {
+          const shut = closed.includes(pipe);
+          return `<li class="${shut ? "shut" : ""}"><span>צינור ה${pipe}</span><b>${shut ? "סגור" : "פתוח"}</b></li>`;
+        }).join("")}
+      </ul>
+      <div class="st-tray">
+        <span class="st-cells" aria-hidden="true">${Array.from({ length: STATION_CELLS }, (_, index) => `<i class="${index < taken ? "on" : ""}"></i>`).join("")}</span>
+        <p><span>תאים תפוסים: <b>${taken}</b></span><span>שתיל חדש: <b><bdi dir="ltr">${plant[0]}×${plant[1]}</bdi></b></span></p>
+      </div>
+    </div>
+  `;
+}
+
+function stationFigure(question) {
+  return `
+    ${question.note ? `<div class="station-note" role="note"><p class="st-note-title">פתק מהחממה <small>רק בשאלה הזו</small></p><p>${isolateMath(question.note)}</p></div>` : ""}
+    ${question.station ? stationHtml(question.station) : ""}
+    <p class="prompt">${isolateMath(question.prompt)}</p>
+  `;
 }
 
 // Answer sheet rows (OMR): a lettered bubble and the value.
