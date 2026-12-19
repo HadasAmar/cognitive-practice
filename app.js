@@ -1143,6 +1143,15 @@ function showAccount() {
 /* ---------- sample exam (no sign-up) ---------- */
 
 const DEMO_PER_SECTION = 5;
+const DEMO_SECTION_IDS = ["numbers", "diagram", "pairs", "cubes", "matrix", "analogies"];
+
+function demoSections() {
+  return DEMO_SECTION_IDS.map((id) => SECTIONS.find((section) => section.id === id)).filter(Boolean);
+}
+
+function demoTotalSeconds() {
+  return demoSections().reduce((sum, section) => sum + demoSeconds(section.id), 0);
+}
 
 // The same questions every time: level 1, spread evenly over each bank.
 function demoQuestions(sectionId) {
@@ -1172,12 +1181,13 @@ function demoSeconds(sectionId) {
 }
 
 function demoCardHtml() {
-  const total = SECTIONS.reduce((sum, section) => sum + demoSeconds(section.id), 0);
+  const sections = demoSections();
+  const total = demoTotalSeconds();
   return `
     <section class="sheet demo-card">
       <p class="kicker">לא נדרשת הרשמה</p>
       <h2>מבחן לדוגמה</h2>
-      <p class="muted">במבחן לדוגמה כוללים ${SECTIONS.length} נושאים, עם ${DEMO_PER_SECTION} שאלות לכל נושא, אורך המבחן הוא כ־${Math.round(total / 60)} דקות.</p>
+      <p class="muted">במבחן לדוגמה נכללים ${sections.length} נושאים, עם ${DEMO_PER_SECTION} שאלות לכל נושא, אורך המבחן הוא כ־${Math.round(total / 60)} דקות.</p>
       <p class="muted">המבחן מכיל טעימה קצרה מכל החלקים עם טיימר פעיל, התוצאות לא נשמרות.</p>
       <button type="button" class="primary" id="demo-btn">למבחן לדוגמה</button>
     </section>
@@ -1190,15 +1200,16 @@ function showDemoIntro() {
   setScreen("exam-intro");
   setTimeTrack(false);
   setTopSide("");
-  const total = SECTIONS.reduce((sum, section) => sum + demoSeconds(section.id), 0);
+  const sections = demoSections();
+  const total = demoTotalSeconds();
   app.innerHTML = `
     <button type="button" class="back-link" id="back-entry">→ חזרה</button>
     <section class="sheet exam-intro">
       <p class="kicker">לא נדרשת הרשמה</p>
       <h1>מבחן לדוגמה</h1>
-      <p class="muted">כל הנושאים ברצף, ${DEMO_PER_SECTION} שאלות בכל נושא. השאלות קבועות, כדי שתוכלי לחזור ולהשוות תוצאות, ולכל חלק יש שעון משלו.</p>
+      <p class="muted">${sections.length} נושאים ברצף, ${DEMO_PER_SECTION} שאלות בכל נושא. השאלות קבועות, כדי שתוכלי לחזור ולהשוות תוצאות, ולכל חלק יש שעון משלו.</p>
       <ol class="exam-steps">
-        ${SECTIONS.map((section, index) => `
+        ${sections.map((section, index) => `
           <li>
             <span class="mono step-num">${String(index + 1).padStart(2, "0")}</span>
             <span class="step-title">${section.title}</span>
@@ -1209,7 +1220,7 @@ function showDemoIntro() {
         <li class="total">
           <span></span>
           <span class="step-title">סה״כ</span>
-          <span class="step-meta"><span class="mono">${DEMO_PER_SECTION * SECTIONS.length}</span> שאלות</span>
+          <span class="step-meta"><span class="mono">${DEMO_PER_SECTION * sections.length}</span> שאלות</span>
           <span class="mono step-time">${formatClock(total)}</span>
         </li>
       </ol>
@@ -1228,7 +1239,7 @@ function startDemoExam() {
     level: "easy",
     demo: true,
     index: 0,
-    sectionIds: SECTIONS.map((section) => section.id),
+    sectionIds: demoSections().map((section) => section.id),
     results: [],
   };
   beginExamSection();
