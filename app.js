@@ -856,9 +856,46 @@ function showWelcome(view = account.view) {
         ${demoCardHtml()}
       </div>
     </div>
+    ${topicsOverviewHtml()}
   `;
   bindAuthCard();
   document.getElementById("demo-btn").addEventListener("click", showDemoIntro);
+}
+
+// What the topics train, for the overview on the sign-in and subscription pages.
+const TOPIC_GROUPS = [
+  { title: "מספרים", text: "לזהות חוקיות, לחשב יחסים ולתפוס כל ספרה שזזה.", ids: ["numbers", "ratios", "grid", "speed-numbers"] },
+  { title: "צורות ומרחב", text: "לדמיין קיפול וסיבוב, ולראות את החוק שמאחורי הציור.", ids: ["shapes", "matrix", "cubes", "solids", "boxes"] },
+  { title: "מילים והיגיון", text: "לקרוא הוראות עד הסוף, לשים לב לפרטים ולהסיק מסקנות.", ids: ["analogies", "syntax", "pairs", "diagram", "instructions", "nabiya"] },
+  { title: "ידע במחשבים", text: "ללמוד מדף זיכרון קצר, ואז לבדוק מה נשאר בראש.", ids: ["networks", "hardware", "csharp"] },
+];
+
+// All the topics on one open page, by what they train. Only to look at: nothing here is a button.
+function topicsOverviewHtml() {
+  const grouped = new Set(TOPIC_GROUPS.flatMap((group) => group.ids));
+  const others = SECTIONS.filter((section) => !grouped.has(section.id));
+  const groups = TOPIC_GROUPS.map((group) => ({ ...group, sections: group.ids.map((id) => SECTIONS.find((section) => section.id === id)).filter(Boolean) }));
+  // A topic that was added to the site and has no group yet still shows up.
+  if (others.length) groups.push({ title: "ועוד", text: "נושאים נוספים לתרגול.", sections: others });
+  return `
+    <section class="topics" aria-labelledby="topics-title">
+      <header class="topics-head">
+        <h2 id="topics-title">מה מחכה לך בפנים?</h2>
+        <p><b>${SECTIONS.length}</b> נושאים. בכל אחד מתחילים בדוגמאות רגועות עם הסבר, ורק אחר כך יש שעון.</p>
+      </header>
+      ${groups.map((group) => `
+        <div class="topics-row">
+          <div class="topics-about">
+            <h3>${group.title}</h3>
+            <p>${group.text}</p>
+          </div>
+          <ul>
+            ${group.sections.map((section) => `<li><img src="assets/icons/${section.id}.svg" alt="" width="64" height="64" /><span>${section.title}</span></li>`).join("")}
+          </ul>
+        </div>
+      `).join("")}
+    </section>
+  `;
 }
 
 function authCardHtml(view) {
@@ -1332,21 +1369,8 @@ function showSubscription({ again = false } = {}) {
       </div>
     </div>
 
-    <section class="block">
-      <div class="row-head">
-        <h2 class="h-sec">מה מחכה לך בפנים</h2>
-        <span class="muted">נפתח עם המנוי</span>
-      </div>
-      <div class="cat-grid">
-        ${SECTIONS.map(lockedCard).join("")}
-      </div>
-    </section>
-
-    <div class="actions">
-      <button type="button" class="link-btn" id="to-account">החשבון שלי</button>
-    </div>
+    ${topicsOverviewHtml()}
   `;
-  document.getElementById("to-account").addEventListener("click", showAccount);
   if (waiting) bindSubscriptionWaiting();
   else bindSubscriptionForm();
 }
@@ -1395,23 +1419,6 @@ function bindSubscriptionWaiting() {
     });
   });
   document.getElementById("request-again").addEventListener("click", () => showSubscription({ again: true }));
-}
-
-// The same card as on the home page, only to look at: not a button, and it leads nowhere.
-function lockedCard(section, index) {
-  return `
-    <div class="cat-card locked">
-      <span class="cat-band">
-        <span class="cat-num">${String(index + 1).padStart(2, "0")}</span>
-        <img class="cat-icon" src="assets/icons/${section.id}.svg" alt="" />
-      </span>
-      <span class="cat-body">
-        <strong class="cat-title">${section.title}</strong>
-        <span class="cat-blurb">${isolateMath(section.blurb)}</span>
-        <span class="cat-lock">${LOCK_ICON} נעול</span>
-      </span>
-    </div>
-  `;
 }
 
 /* ---------- sample exam (no sign-up) ---------- */
