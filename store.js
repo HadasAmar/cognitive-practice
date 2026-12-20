@@ -71,11 +71,12 @@ function deleteProfile(profileId) {
   writeStore(current);
 }
 
+// A copy: saveHistory finds the new rows by comparing with the stored list.
 function loadHistory() {
   const current = readStore();
   if (!current.activeId) return [];
   const rows = current.history[current.activeId];
-  return Array.isArray(rows) ? rows : [];
+  return Array.isArray(rows) ? rows.slice() : [];
 }
 
 function saveHistory(entries) {
