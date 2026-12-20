@@ -26,6 +26,7 @@ async function connect() {
     // For the admin area.
     db.collection("attempts").createIndex({ at: -1 }),
     db.collection("messages").createIndex({ createdAt: -1 }),
+    db.collection("messages").createIndex({ userId: 1, createdAt: -1 }),
   ]);
 
   return { client, db };

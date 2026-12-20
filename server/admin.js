@@ -3,8 +3,9 @@
 const path = require("path");
 const express = require("express");
 const { ObjectId } = require("mongodb");
-const { AuthError, currentAge, issueToken, sendVerifyEmail, appUrl, RESET_HOURS } = require("./auth");
-const { sendReset, mailConfigured } = require("./mail");
+const { AuthError, isAdmin, hasSubscription, currentAge, issueToken, sendVerifyEmail, appUrl, RESET_HOURS } = require("./auth");
+const { sendReset, sendSubscriptionOpened, mailConfigured } = require("./mail");
+const { nextEnd, SUBSCRIPTION_DAYS } = require("./subscription");
 const { listTopics } = require("./topics");
 
 const FILES = path.join(__dirname, "..", "admin");
@@ -17,7 +18,6 @@ const RECENT_ROUNDS = 30;
 const ROUND_KINDS = ["practice", "exam"];
 const TOPIC_KINDS = ["practice", "exam-part"];
 
-const isAdmin = (user) => Boolean(user && user.role === "admin" && user.emailVerified && !user.blocked);
 const since = (days) => new Date(Date.now() - days * DAY_MS).toISOString();
 const round = (value) => (value === null || value === undefined ? null : Math.round(value));
 const pageOf = (value) => Math.min(Math.max(Number.parseInt(value, 10) || 1, 1), 10000);
@@ -56,6 +56,9 @@ function userRow(user, stats) {
     password: Boolean(user.passwordHash),
     admin: user.role === "admin",
     blocked: Boolean(user.blocked),
+    subscribed: hasSubscription(user),
+    subscriptionEndsAt: user.subscription?.endsAt || null,
+    subscriptionRequestedAt: user.subscriptionRequestedAt || null,
     rounds: stats?.rounds || 0,
     average: round(stats?.average),
     lastRound: stats?.lastRound || null,
@@ -68,6 +71,8 @@ function messageRow(message) {
     name: message.name || "",
     email: message.email || "",
     message: message.message || "",
+    phone: message.phone || "",
+    subscription: message.kind === "subscription",
     userId: message.userId ? String(message.userId) : null,
     createdAt: message.createdAt || null,
     handled: Boolean(message.handled),
@@ -87,11 +92,13 @@ const STATS_LOOKUP = {
   },
 };
 
+// Functions, because "still running" depends on the moment of the request.
 const USER_FILTERS = {
-  all: {},
-  verified: { emailVerified: true, blocked: { $ne: true } },
-  waiting: { emailVerified: { $ne: true }, blocked: { $ne: true } },
-  blocked: { blocked: true },
+  all: () => ({}),
+  subscribed: () => ({ "subscription.endsAt": { $gt: new Date() } }),
+  verified: () => ({ emailVerified: true, blocked: { $ne: true } }),
+  waiting: () => ({ emailVerified: { $ne: true }, blocked: { $ne: true } }),
+  blocked: () => ({ blocked: true }),
 };
 
 const USER_SORTS = {
@@ -224,7 +231,7 @@ function adminRouter(db) {
   router.get("/users", async (req, res) => {
     const page = pageOf(req.query.page);
     const query = String(req.query.q || "").trim().slice(0, 100);
-    const match = { ...pick(USER_FILTERS, String(req.query.filter), "all") };
+    const match = pick(USER_FILTERS, String(req.query.filter), "all")();
     if (query) {
       const pattern = { $regex: escapeRegex(query), $options: "i" };
       match.$or = [{ name: pattern }, { email: pattern }];
@@ -292,6 +299,36 @@ function adminRouter(db) {
       const token = await issueToken(db, user._id, "reset", RESET_HOURS);
       await sendReset(user.email, `${appUrl(req)}/reset?token=${token}`);
     }));
+  });
+
+  // Opened by hand, after the payment arrived: 90 days from today, or 90 more on top of a subscription that still runs.
+  router.post("/users/:id/subscription", async (req, res) => {
+    const user = await findUser(req.params.id);
+    if (user.blocked) throw new AuthError("user_blocked", 409);
+    const now = new Date();
+    const endsAt = nextEnd(user, now);
+    const startsAt = hasSubscription(user) ? user.subscription.startsAt : now;
+    // Matches only the end date we read, so a double click never adds 180 days.
+    const result = await users.updateOne(
+      { _id: user._id, "subscription.endsAt": user.subscription?.endsAt ?? null },
+      { $set: { subscription: { startsAt, endsAt } }, $unset: { subscriptionRequestedAt: "" } },
+    );
+    if (!result.matchedCount) throw new AuthError("subscription_changed", 409);
+    await messages.updateMany({ userId: user._id, kind: "subscription" }, { $set: { handled: true } });
+    const until = endsAt.toLocaleDateString("he-IL", { timeZone: TIME_ZONE, day: "numeric", month: "long", year: "numeric" });
+    // The subscription is open even if this email fails.
+    const mailed = await sendSubscriptionOpened(user.email, user.name, until, appUrl(req)).then(() => mailConfigured, (error) => {
+      console.error("subscription mail failed:", error.message);
+      return false;
+    });
+    res.json({ ok: true, endsAt, days: SUBSCRIPTION_DAYS, mailed });
+  });
+
+  // Ends now. The practice history stays.
+  router.delete("/users/:id/subscription", async (req, res) => {
+    const user = await findUser(req.params.id);
+    if (hasSubscription(user)) await users.updateOne({ _id: user._id }, { $set: { "subscription.endsAt": new Date() } });
+    res.json({ ok: true });
   });
 
   router.post("/users/:id/sign-out", async (req, res) => {

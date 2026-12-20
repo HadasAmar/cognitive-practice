@@ -6,7 +6,7 @@ SECTIONS.push({
   instruction: "קודם חשבי את הסכום הישן. אחר כך מצאי פי כמה הכמות גדלה או קטנה, והכפילי רק את החלק ששאלו עליו. בלי מחשבון. הכי קל לעבוד עם חצאים, שלישים ורבעים.",
   seconds: 280,
 });
-EXAM_SECONDS.ratios = 200;
+EXAM_SECONDS.ratios = 400;
 
 function ratioQuestion(level, prompt, answer, choices, explain) {
   return {

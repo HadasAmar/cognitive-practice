@@ -9,7 +9,7 @@
 .admin table a, .admin .join-row a, .admin .who a { font-weight: 700; text-decoration: none; }
 .admin table a:hover, .admin .join-row a:hover, .admin .who a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-.admin .brand, .admin .nav-btn, .admin .to-site, .admin .primary { text-decoration: none; }
+.admin .brand, .admin .nav-btn, .admin .ghost, .admin .primary { text-decoration: none; }
 .admin .brand { color: var(--ink); }
 .admin .nav-btn { color: var(--muted); }
 .admin .nav-btn:hover { color: var(--ink); }
@@ -49,6 +49,8 @@
 .tag.ok { background: var(--ok-soft); color: #22704b; }
 .tag.waiting { background: var(--sticky); color: #6b5410; }
 .tag.blocked { background: var(--accent-soft); color: var(--danger); }
+.tag.subscribed { background: #22704b; color: var(--white); }
+.tag.requested { background: var(--accent-soft); color: var(--danger); }
 .tag.admin { background: var(--ink); color: var(--white); }
 
 /* overview */
@@ -113,6 +115,7 @@ a.tile:hover { border-color: var(--ink); }
 .back { display: inline-block; margin-bottom: 8px; color: var(--muted) !important; text-decoration: none; }
 .back:hover { color: var(--ink) !important; text-decoration: underline; text-underline-offset: 3px; }
 .user-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; overflow-wrap: anywhere; }
+.user-subscription { margin-top: 6px; }
 .user-cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
 .user-main { display: grid; gap: 24px; min-width: 0; }
 .user-actions { display: grid; gap: 10px; }

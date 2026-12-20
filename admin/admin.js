@@ -37,6 +37,12 @@
     const year = date.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" };
     return date.toLocaleDateString("he-IL", { day: "numeric", month: "short", ...year });
   }
+  const longDate = (value) => new Date(value).toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric" });
+  const daysLeft = (value) => {
+    const days = Math.floor((new Date(value) - Date.now()) / DAY_MS);
+    if (days < 1) return "זה היום האחרון";
+    return days === 1 ? "נשאר יום אחד" : `נשארו ${number(days)} ימים`;
+  };
   const timeLabel = (value) => {
     const day = dayLabel(value);
     return day === "-" ? day : `${day}, ${new Date(value).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}`;
@@ -51,6 +57,7 @@
     admin_protected: "זה חשבון של מנהלת, ואי אפשר לעשות לו את זה מכאן.",
     already_verified: "המייל הזה כבר מאומת.",
     user_blocked: "החשבון חסום. קודם צריך לבטל את החסימה.",
+    subscription_changed: "המנוי כבר עודכן הרגע. רענני את העמוד כדי לראות את המצב הנוכחי.",
     mail_failed: "המייל לא יצא. שווה לבדוק את הגדרות המייל של האתר ולנסות שוב.",
   };
   const errorText = (error) => ERRORS[error.code] || "משהו השתבש בדרך. נסי שוב בעוד רגע.";
@@ -83,11 +90,12 @@
   }
 
   // Resolves to true only when the action button itself was pressed.
-  function ask({ title, text, action }) {
+  function ask({ title, text, action, good = false }) {
     document.getElementById("confirm-title").textContent = title;
     document.getElementById("confirm-text").textContent = text;
     const yes = document.getElementById("confirm-yes");
     yes.textContent = action;
+    yes.className = good ? "primary" : "danger-fill";
     return new Promise((resolve) => {
       let sure = false;
       yes.onclick = () => { sure = true; dialog.close(); };
@@ -113,6 +121,8 @@
     if (user.blocked) tags.push(tag("blocked", "חסומה"));
     else if (!user.verified) tags.push(tag("waiting", "ממתינה לאימות"));
     else tags.push(tag("ok", "מאומתת"));
+    if (user.subscribed) tags.push(tag("subscribed", "מנויה"));
+    else if (user.subscriptionRequestedAt) tags.push(tag("requested", "ביקשה מנוי"));
     return `<span class="tags">${tags.join("")}</span>`;
   }
   const meter = (value) => `<span class="meter" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, value || 0))}%"></i></span>`;
@@ -150,11 +160,12 @@
             ${message.userId ? `<a href="#/users/${esc(message.userId)}">${esc(name)}</a>` : `<strong>${esc(name)}</strong>`}
             <small><bdi>${message.email ? esc(message.email) : "לא השאירה מייל"}</bdi></small>
           </div>` : ""}
-          <span class="when">${timeLabel(message.createdAt)}${message.handled ? " · טופלה" : ""}</span>
+          <span class="when">${message.subscription ? `${tag("requested", "בקשת מנוי")} ` : ""}${timeLabel(message.createdAt)}${message.handled ? " · טופלה" : ""}</span>
         </header>
-        <p class="message-text">${esc(message.message)}</p>
+        <p class="message-text">${message.phone ? `טלפון: <a href="tel:${esc(message.phone.replace(/[^\d+]/g, ""))}"><bdi dir="ltr">${esc(message.phone)}</bdi></a>\n` : ""}${esc(message.message || (message.phone ? "" : "בלי טלפון ובלי הודעה. אפשר לחזור אליה במייל."))}</p>
         <div class="row-actions">
-          ${message.email && !message.handled ? `<a class="primary small" href="mailto:${esc(encodeURIComponent(message.email).replace("%40", "@"))}?subject=${subject}">מענה במייל</a>` : ""}
+          ${who && message.subscription && message.userId && !message.handled ? `<a class="primary small" href="#/users/${esc(message.userId)}">לפתיחת המנוי</a>` : ""}
+          ${message.email && !message.handled ? `<a class="${message.subscription ? "ghost" : "primary"} small" href="mailto:${esc(encodeURIComponent(message.email).replace("%40", "@"))}?subject=${subject}">מענה במייל</a>` : ""}
           <button type="button" class="ghost small" data-handled="${!message.handled}">${message.handled ? "החזרה לפתוחות" : "סימון כטופלה"}</button>
           <button type="button" class="danger small" data-remove>מחיקה</button>
         </div>
@@ -298,7 +309,7 @@
 
   /* ---------- users ---------- */
 
-  const USER_FILTERS = [["all", "הכול"], ["verified", "מאומתות"], ["waiting", "ממתינות"], ["blocked", "חסומות"]];
+  const USER_FILTERS = [["all", "הכול"], ["subscribed", "מנויות"], ["verified", "מאומתות"], ["waiting", "ממתינות"], ["blocked", "חסומות"]];
   const USER_SORTS = [["new", "החדשות קודם"], ["active", "תרגלו לאחרונה"], ["rounds", "הכי הרבה סבבים"], ["name", "לפי שם"]];
 
   async function showUsers(still) {
@@ -329,11 +340,12 @@
       document.getElementById("users-total").textContent = `${count(data.total, "חשבון אחד", "חשבונות")}${filtered ? " בחיפוש הזה" : ""}`;
       list.innerHTML = data.rows.length ? `
         <div class="card table-card"><table class="stack">
-          <thead><tr><th scope="col">משתמשת</th><th scope="col">מצב</th><th scope="col">הצטרפה</th><th scope="col">תרגול אחרון</th><th scope="col">סבבים</th><th scope="col">ממוצע</th></tr></thead>
+          <thead><tr><th scope="col">משתמשת</th><th scope="col">מצב</th><th scope="col">גיל</th><th scope="col">הצטרפה</th><th scope="col">תרגול אחרון</th><th scope="col">סבבים</th><th scope="col">ממוצע</th></tr></thead>
           <tbody>${data.rows.map((user) => `
             <tr>
               <td class="who"><a href="#/users/${esc(user.id)}">${esc(user.name || user.email)}</a><small><bdi>${esc(user.email)}</bdi></small></td>
               <td>${userTags(user)}</td>
+              <td data-label="גיל" class="mono">${user.age || "-"}</td>
               <td data-label="הצטרפה">${dayLabel(user.createdAt)}</td>
               <td data-label="תרגול אחרון">${dayLabel(user.lastRound)}</td>
               <td data-label="סבבים" class="mono">${number(user.rounds)}</td>
@@ -377,6 +389,26 @@
     const post = (path, body) => ({ method: "POST", path, body: body || {} });
     const sent = (text) => (data) => (data.sent ? text : "המייל לא נשלח: עוד אין הגדרות מייל בשרת. התוכן שלו מודפס ביומן השרת.");
     const actions = [];
+    if (!user.blocked) {
+      const from = user.subscribed ? `90 יום נוספים, אחרי ${longDate(user.subscriptionEndsAt)}` : "90 יום, החל מהיום";
+      actions.push({
+        label: user.subscribed ? "הארכת המנוי ב־90 יום" : "פתיחת מנוי ל־90 יום",
+        style: "primary",
+        ...post("/subscription"),
+        done: (data) => `המנוי פעיל עד ${longDate(data.endsAt)}. ${data.mailed ? "שלחנו לה מייל." : "המייל אליה לא יצא, כדאי לעדכן אותה."}`,
+        ask: { title: `${user.subscribed ? "להאריך" : "לפתוח"} את המנוי של ${name}?`, text: `${from}. כדאי לוודא קודם שהתשלום הגיע.`, action: user.subscribed ? "הארכת המנוי" : "פתיחת המנוי", good: true },
+      });
+      if (user.subscribed) {
+        actions.push({
+          label: "סיום המנוי עכשיו",
+          style: "danger",
+          method: "DELETE",
+          path: "/subscription",
+          done: "המנוי הסתיים.",
+          ask: { title: `לסיים את המנוי של ${name}?`, text: "האתר יינעל בפניה. ההיסטוריה נשמרת, ואפשר לפתוח מנוי חדש בכל רגע.", action: "סיום המנוי" },
+        });
+      }
+    }
     if (!user.verified && !user.blocked) {
       actions.push({ label: "שליחת מייל אימות", ...post("/send-verification"), done: sent("מייל האימות בדרך אליה.") });
       actions.push({
@@ -431,6 +463,12 @@
     return actions;
   }
 
+  function subscriptionLine(user) {
+    if (user.subscribed) return `<b>מנוי פעיל</b> עד ${longDate(user.subscriptionEndsAt)} · ${daysLeft(user.subscriptionEndsAt)}`;
+    const ended = user.subscriptionEndsAt ? `המנוי הסתיים ב־${longDate(user.subscriptionEndsAt)}` : "אין מנוי, והאתר נעול בפניה";
+    return user.subscriptionRequestedAt ? `${ended} · <b>ביקשה מנוי</b> ${timeLabel(user.subscriptionRequestedAt)}` : ended;
+  }
+
   async function showUser(still, id) {
     const path = `/users/${encodeURIComponent(id)}`;
     const data = await api(path);
@@ -445,7 +483,8 @@
         <a class="back" href="#/users">→ לכל המשתמשות</a>
         <h1>${esc(user.name || user.email)}</h1>
         <p class="user-meta">${userTags(user)} <bdi>${esc(user.email)}</bdi></p>
-        <p class="muted">הצטרפה: ${dayLabel(user.createdAt)}${signIn ? ` · נכנסת עם ${signIn}` : ""} · ${user.devices ? `מחוברת ב־${count(user.devices, "מכשיר אחד", "מכשירים")}` : "לא מחוברת כרגע"}</p>
+        <p class="muted">${user.age ? `גיל: ${user.age} · ` : ""}הצטרפה: ${dayLabel(user.createdAt)}${signIn ? ` · נכנסת עם ${signIn}` : ""} · ${user.devices ? `מחוברת ב־${count(user.devices, "מכשיר אחד", "מכשירים")}` : "לא מחוברת כרגע"}</p>
+        <p class="user-subscription">${subscriptionLine(user)}</p>
       </div></div>
       <div class="user-cols">
         <div class="user-main">
@@ -487,6 +526,7 @@
           toast(typeof action.done === "function" ? action.done(result) : action.done);
           if (action.leave) window.location.hash = "#/users";
           else if (still()) await reload();
+          refreshOpenCount().catch(() => {}); // opening a subscription closes its request
         });
       });
     });
@@ -541,7 +581,7 @@
     setOpenCount(data.open);
     const reload = () => showMessages(still);
     main.innerHTML = `
-      <div class="head"><div><h1>פניות</h1><p class="muted">מה שנשלח דרך עמוד „צור קשר”.</p></div></div>
+      <div class="head"><div><h1>פניות</h1><p class="muted">בקשות מנוי, ומה שנשלח דרך עמוד „צור קשר”.</p></div></div>
       ${segmented("סינון הפניות", [["open", `פתוחות${data.open ? ` · ${number(data.open)}` : ""}`], ["handled", "טופלו"], ["all", "הכול"]], messagesView.filter)}
       <div class="messages">
         ${data.rows.length ? data.rows.map((message) => messageCard(message)).join("") : emptyNote(messagesView.filter === "open" ? "אין פניות פתוחות. הכול טופל!" : "אין כאן פניות.")}

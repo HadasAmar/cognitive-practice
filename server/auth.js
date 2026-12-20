@@ -48,6 +48,13 @@ function currentAge(user) {
   return user.age + Math.max(0, years);
 }
 
+const isAdmin = (user) => Boolean(user && user.role === "admin" && user.emailVerified && !user.blocked);
+
+// A subscription is opened by hand in the admin area (server/subscription.js). An admin needs one too:
+// the role opens only the admin area.
+const hasSubscription = (user) => user?.subscription?.endsAt > new Date();
+const hasAccess = (user) => Boolean(user?.emailVerified && hasSubscription(user));
+
 function publicUser(user) {
   if (!user) return null;
   return {
@@ -58,6 +65,9 @@ function publicUser(user) {
     askAge: !user.age && !(user.ageLaterAt > hours(-AGE_LATER_DAYS * 24)),
     verified: Boolean(user.emailVerified),
     provider: user.googleSub && !user.passwordHash ? "google" : "password",
+    access: hasAccess(user),
+    subscriptionEndsAt: user.subscription?.endsAt || null,
+    subscriptionRequestedAt: user.subscriptionRequestedAt || null,
     ...(user.role === "admin" ? { admin: true } : {}),
   };
 }
@@ -112,6 +122,13 @@ function requireVerifiedUser(req, res, next) {
   if (!req.user) return res.status(401).json({ error: "not_signed_in" });
   if (!req.user.emailVerified) return res.status(403).json({ error: "not_verified" });
   next();
+}
+
+function requireAccess(req, res, next) {
+  requireVerifiedUser(req, res, () => {
+    if (!hasAccess(req.user)) return res.status(403).json({ error: "no_subscription" });
+    next();
+  });
 }
 
 function limit(key, max, minutes) {
@@ -297,6 +314,11 @@ module.exports = {
   authRouter,
   loadSession,
   requireVerifiedUser,
+  requireAccess,
+  isAdmin,
+  hasAccess,
+  hasSubscription,
+  publicUser,
   currentAge,
   issueToken,
   sendVerifyEmail,

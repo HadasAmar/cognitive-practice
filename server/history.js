@@ -1,4 +1,4 @@
-// Practice and exam history per signed-in user.
+// Practice and exam history per signed-in user with a subscription.
 const express = require("express");
 
 const HISTORY_LIMIT = 200;

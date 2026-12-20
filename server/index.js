@@ -1,4 +1,4 @@
-// The site's server: serves the pages and the /api for accounts, history and the contact form (MongoDB).
+// The site's server: serves the pages and the /api for accounts, subscriptions, history and the contact form (MongoDB).
 //   npm start     → builds the public site (tools/build.js → dist/: one minified, obfuscated script) and serves it
 //   npm run dev   → DEV=1: serves the source files as they are, for development and tests
 // Settings come from .env. Never served: .env, server/, tools/, node_modules/ (and admin/ only to an admin), and, outside DEV, the source scripts.
@@ -6,9 +6,10 @@ const fs = require("fs");
 const path = require("path");
 const express = require("express");
 const { connect } = require("./db");
-const { authRouter, loadSession, requireVerifiedUser, AuthError, GOOGLE_CLIENT_ID } = require("./auth");
+const { authRouter, loadSession, requireAccess, AuthError, GOOGLE_CLIENT_ID } = require("./auth");
 const { historyRouter } = require("./history");
 const { contactRouter } = require("./contact");
+const { subscriptionRouter } = require("./subscription");
 const { adminRouter, adminPages } = require("./admin");
 const { mailConfigured } = require("./mail");
 const { PAGES, renderPage, footerHtml } = require("./pages");
@@ -86,7 +87,8 @@ async function main() {
   api.use(express.json({ limit: "100kb" }), sameOrigin, loadSession(db));
   api.get("/config", (_req, res) => res.json({ googleClientId: GOOGLE_CLIENT_ID || null }));
   api.use("/auth", authRouter(db));
-  api.use("/history", requireVerifiedUser, historyRouter(db));
+  api.use("/history", requireAccess, historyRouter(db));
+  api.use("/subscription", subscriptionRouter(db));
   api.use("/contact", contactRouter(db));
   api.use("/admin", adminRouter(db));
   api.use((_req, res) => res.status(404).json({ error: "not_found" }));

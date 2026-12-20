@@ -56,6 +56,11 @@
       report(null);
     },
 
+    // Asks the site's owner for a subscription. She opens it by hand, after the payment.
+    async requestSubscription(phone, note) {
+      report((await post("/subscription/request", { phone, note })).user);
+    },
+
     history: {
       load: () => api("/history").then((data) => data.rows || []),
       save: (rows) => post("/history", { rows }),

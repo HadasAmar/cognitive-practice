@@ -24,9 +24,9 @@ SECTIONS.push(
     seconds: 140,
   },
 );
-EXAM_SECONDS.cubes = 130;
-EXAM_SECONDS.matrix = 130;
-EXAM_SECONDS.grid = 110;
+EXAM_SECONDS.cubes = 260;
+EXAM_SECONDS.matrix = 260;
+EXAM_SECONDS.grid = 220;
 QUESTIONS.cubes = [];
 QUESTIONS.matrix = [];
 QUESTIONS.grid = [];
@@ -38,16 +38,17 @@ SECTIONS.push(
     title: "זריזות ודיוק במספרים",
     blurb: "שני מספרים ארוכים זה מול זה. זהים לגמרי, או שיש הבדל?",
     instruction: "השווי בין שני המספרים, ספרה אחרי ספרה. גם הבדל של ספרה אחת הופך אותם לשונים. יש לך שתי דקות לכל הסבב.",
+    examInstruction: "השווי בין שני המספרים, ספרה אחרי ספרה. גם הבדל של ספרה אחת הופך אותם לשונים.",
     seconds: 120,
     fixedTime: true,
     session: {
       easy: { examples: 2, test: 12 },
       hard: { examples: 2, test: 15 },
-      exam: { examples: 0, test: 15 },
+      exam: { examples: 0, test: 20 },
     },
   },
 );
-EXAM_SECONDS["speed-numbers"] = 120;
+EXAM_SECONDS["speed-numbers"] = 160;
 QUESTIONS["speed-numbers"] = [];
 
 // Exam-style instruction items: two letter-count differences, then a cell in a table.
@@ -62,10 +63,10 @@ SECTIONS.push({
   session: {
     easy: { examples: 2, test: 6 },
     hard: { examples: 2, test: 6 },
-    exam: { examples: 0, test: 6 },
+    exam: { examples: 0, test: 20 },
   },
 });
-EXAM_SECONDS.instructions = 420;
+EXAM_SECONDS.instructions = 1400;
 QUESTIONS.instructions = [];
 
 function makeSeededRandom(seed) {

@@ -6,7 +6,7 @@ SECTIONS.push({
   instruction: "דמייני שאת מקפלת את הפריסה לגוף, כשהפאות נפגשות לאורך הקווים המשותפים. רק אחת מארבע הצורות באמת אפשרית.",
   seconds: 200,
 });
-EXAM_SECONDS.solids = 170;
+EXAM_SECONDS.solids = 340;
 QUESTIONS.solids = [
   {
     "level": "easy",

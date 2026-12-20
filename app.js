@@ -10,7 +10,7 @@ const CHOICE_LETTERS = ["א", "ב", "ג", "ד", "ה", "ו", "ז", "ח"];
 
 // Focus screens: no grid paper, no Tai, no navigation. Only the question.
 const FOCUS_MODES = new Set(["manual", "examples", "gate", "test", "exam-gate", "exam-part"]);
-const GRID_MODES = new Set(["home", "results", "progress", "profiles", "exam-results", "welcome"]);
+const GRID_MODES = new Set(["home", "results", "progress", "profiles", "exam-results", "welcome", "subscription"]);
 const NAV_FOR_MODE = {
   home: "home",
   levels: "home",
@@ -174,6 +174,10 @@ function formatShortDate(iso) {
   return date.toLocaleDateString("he-IL", { day: "numeric", month: "short" });
 }
 
+function formatLongDate(iso) {
+  return new Date(iso).toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric" });
+}
+
 function currentSection() {
   return SECTIONS.find((section) => section.id === state.sectionId);
 }
@@ -211,9 +215,23 @@ function setScreen(mode) {
   window.scrollTo(0, 0);
 }
 
+// Practice, exams and charts are only for a running subscription, for an admin too. The server checks it too, for the history.
+function hasAccess() {
+  if (!AUTH_ENABLED) return true;
+  const user = account.user;
+  return Boolean(user?.access) && new Date(user.subscriptionEndsAt) > new Date();
+}
+
+// Every practice screen starts with this: without a subscription it shows the subscription page instead.
+function lockedScreen() {
+  if (hasAccess()) return false;
+  showSubscription();
+  return true;
+}
+
 function updateNav() {
   const profile = getActiveProfile();
-  nav.hidden = !profile;
+  nav.hidden = !profile || !hasAccess();
   const active = NAV_FOR_MODE[state.mode] || "";
   nav.querySelectorAll("[data-nav]").forEach((button) => {
     const on = button.dataset.nav === active;
@@ -668,7 +686,7 @@ document.addEventListener("keydown", (event) => {
 /* ---------- accounts ---------- */
 
 // Accounts and history live on the site's own server (MongoDB). This page keeps a copy
-// in memory until it reloads. If the server can't be reached, local profiles last for this visit only.
+// in memory until it reloads. Without the server only the sample exam works.
 const AUTH_ENABLED = true;
 const AUTH_TIMEOUT_MS = 8000;
 const URL_PARAMS = new URLSearchParams(window.location.search);
@@ -689,6 +707,7 @@ const AUTH_ERRORS = {
   invalid_email: "נראה שכתובת המייל לא תקינה. שווה לבדוק שאין שגיאת הקלדה.",
   weak_password: "הסיסמה קצרה מדי, צריך לפחות 8 תווים.",
   name_required: "כתבי כאן שם מלא: שם פרטי ושם משפחה.",
+  age_required: "כתבי כאן את הגיל שלך במספר, למשל 24.",
   bad_credentials: "המייל או הסיסמה לא מסתדרים. נסי שוב.",
   too_many_requests: "נרשמו יותר מדי ניסיונות ברצף. קחי כמה דקות ונסי שוב.",
   network: "נראה שאין חיבור לאינטרנט. בדקי את הרשת ונסי שוב.",
@@ -696,6 +715,8 @@ const AUTH_ERRORS = {
   google_not_configured: "הכניסה עם Google עוד לא זמינה כאן. בינתיים אפשר להיכנס או להירשם עם מייל.",
   blocked: "החשבון הזה חסום כרגע. אם נראה לך שזו טעות, כתבי לנו דרך „צור קשר”.",
   google_failed: "הכניסה עם Google לא הצליחה הפעם. נסי שוב בעוד רגע.",
+  already_subscribed: "המנוי שלך כבר פעיל. רענני את העמוד, ואפשר להתחיל.",
+  invalid_phone: "נראה שמספר הטלפון לא תקין. שווה לבדוק, או להשאיר את השדה ריק.",
   not_signed_in: "נראה שיצאת מהחשבון. התחברי שוב, ונמשיך מאיפה שעצרנו.",
 };
 
@@ -710,12 +731,14 @@ window.onAuthChange = async (user) => {
   account.user = user;
   if (user && user.verified) {
     const profile = upsertAccountProfile({ uid: user.id, name: user.name, email: user.email });
-    try {
-      // The server holds the history. Rows from this visit that have not gone up yet go up now.
-      const missing = mergeServerHistory(profile.id, await window.Auth.history.load());
-      if (missing.length) window.Auth.history.save(missing.slice(-50)).catch(() => {});
-    } catch {
-      /* offline: keep this browser's copy */
+    if (hasAccess()) {
+      try {
+        // The server holds the history. Rows from this visit that have not gone up yet go up now.
+        const missing = mergeServerHistory(profile.id, await window.Auth.history.load());
+        if (missing.length) window.Auth.history.save(missing.slice(-50)).catch(() => {});
+      } catch {
+        /* offline: keep this browser's copy */
+      }
     }
   } else {
     clearActiveProfile();
@@ -757,7 +780,9 @@ function showEntry() {
     return;
   }
   if (account.user && getActiveProfile()) {
-    showHome();
+    // Google and older accounts never met the question in the sign-up form.
+    if (account.user.askAge) showAge();
+    else showHome();
     return;
   }
   showWelcome();
@@ -799,7 +824,7 @@ function showWelcome(view = account.view) {
 
 function authCardHtml(view) {
   const failed = account.failed || !window.Auth
-    ? `<p class="auth-note setup-note" role="note">כרגע אין חיבור לשרת של האתר, אז אי אפשר להתחבר. נסי לרענן בעוד רגע, או להמשיך בינתיים עם פרופיל מקומי.</p>`
+    ? `<p class="auth-note setup-note" role="note">כרגע אין חיבור לשרת של האתר, אז אי אפשר להתחבר. נסי לרענן בעוד רגע. בינתיים אפשר לעשות את המבחן לדוגמה.</p>`
     : account.notice
       ? `<p class="auth-error" role="alert">${account.notice}</p>`
       : "";
@@ -831,16 +856,16 @@ function authCardHtml(view) {
     </div>
     <div class="or-line"><span>או עם כתובת מייל</span></div>
     <form class="auth-form" id="auth-form" data-view="${view}" novalidate>
-      ${signup ? `<label class="field"><span>שם מלא</span><input name="name" autocomplete="name" maxlength="40" placeholder="שם פרטי ושם משפחה" required /></label>` : ""}
+      ${signup ? `<label class="field"><span>שם מלא</span><input name="name" autocomplete="name" maxlength="40" placeholder="שם פרטי ושם משפחה" required /></label>
+      ${ageField("מה הגיל שלך?")}` : ""}
       <label class="field"><span>מייל</span><input type="email" name="email" autocomplete="email" dir="ltr" required /></label>
       <label class="field"><span>סיסמה</span>${passwordInput(`name="password" autocomplete="${signup ? "new-password" : "current-password"}" dir="ltr" minlength="${signup ? 8 : 1}" required`)}${signup ? `<small>לפחות 8 תווים</small>` : ""}</label>
       <p class="auth-error" id="auth-error" role="alert" hidden></p>
       <button type="submit" class="primary wide">${signup ? "יצירת חשבון" : "כניסה"}</button>
     </form>
     ${signup
-      ? `<p class="auth-note">מיד אחרי ההרשמה יחכה לך מייל אימות. ברגע שתלחצי על הקישור, אפשר להתחיל לתרגל.</p>`
+      ? `<p class="auth-note">מיד אחרי ההרשמה יחכה לך מייל אימות. אחרי שתלחצי על הקישור, אפשר לבקש מנוי ל־90 יום ולהתחיל לתרגל.</p>`
       : `<button type="button" class="link-btn" data-auth-view="reset">שכחתי את הסיסמה</button>`}
-    ${account.failed ? `<button type="button" class="ghost" id="local-btn">המשך עם פרופיל מקומי</button>` : ""}
   `;
 }
 
@@ -856,8 +881,6 @@ function bindAuthCard() {
     });
   });
 
-  document.getElementById("local-btn")?.addEventListener("click", showProfiles);
-
   // Without a Google client id on the server, the button only explains that it's off.
   document.getElementById("google-btn")?.addEventListener("click", () => {
     showAuthError(AUTH_ERRORS.google_not_configured);
@@ -865,6 +888,7 @@ function bindAuthCard() {
   mountGoogleButton(document.getElementById("google-slot"), account.view === "signup");
 
   const form = document.getElementById("auth-form");
+  bindAgeField(form);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(form));
@@ -887,9 +911,11 @@ function bindAuthCard() {
     if (view === "signup") {
       const name = String(data.name || "").trim().replace(/\s+/g, " ");
       if (name.split(" ").length < 2 || name.length < 4) return showAuthError("כתבי כאן שם מלא: שם פרטי ושם משפחה.");
+      const age = readAge(data.age);
+      if (!age) return showAuthError(AUTH_ERRORS.age_required);
       if (!email) return showAuthError("חסרה כתובת מייל.");
       if (String(data.password || "").length < 8) return showAuthError("הסיסמה צריכה להכיל לפחות 8 תווים.");
-      runAuth(submit, () => window.Auth.signUp(name, email, data.password));
+      runAuth(submit, () => window.Auth.signUp(name, age, email, data.password));
       return;
     }
 
@@ -1076,6 +1102,70 @@ function showVerify() {
   document.getElementById("signout-btn").addEventListener("click", () => window.Auth?.signOut());
 }
 
+/* ---------- how old are you ---------- */
+
+// A whole number between 10 and 120, or null. The server checks the same range.
+function readAge(value) {
+  const text = String(value || "").trim();
+  const age = /^\d{1,3}$/.test(text) ? Number(text) : 0;
+  return age >= 10 && age <= 120 ? age : null;
+}
+
+function ageField(label, value = "") {
+  return `<label class="field"><span>${label}</span><input name="age" inputmode="numeric" maxlength="3" autocomplete="off" value="${value}" required /><small class="age-note" role="status" hidden>מתחת לגיל 18 נרשמים באישור הורה או אפוטרופוס.</small></label>`;
+}
+
+function bindAgeField(form) {
+  const input = form.querySelector("input[name=age]");
+  if (!input) return;
+  const note = form.querySelector(".age-note");
+  const update = () => {
+    const age = readAge(input.value);
+    note.hidden = !age || age >= 18;
+  };
+  input.addEventListener("input", update);
+  update();
+}
+
+// One question. `back` is where to go from here: home, or the account page it was opened from.
+function showAge(back = showHome) {
+  clearTimers();
+  setScreen("welcome");
+  setTimeTrack(false);
+  setTopSide("");
+  const fromAccount = back === showAccount;
+  app.innerHTML = `
+    <section class="sheet verify-card">
+      ${tai("pencil", fromAccount ? "השתנה משהו? מעדכנות וממשיכות." : "עוד שאלה אחת קטנה, וממשיכות.", { size: "s" })}
+      <h1>מה הגיל שלך?</h1>
+      <form class="auth-form" id="age-form" novalidate>
+        ${ageField("גיל", account.user?.age || "")}
+        <p class="auth-error" id="auth-error" role="alert" hidden></p>
+        <button type="submit" class="primary wide">${fromAccount ? "שמרי" : "שמרי והמשיכי"}</button>
+      </form>
+      <button type="button" class="link-btn" id="age-later">${fromAccount ? "חזרה לחשבון" : "אולי אחר כך"}</button>
+    </section>
+  `;
+  const form = document.getElementById("age-form");
+  bindAgeField(form);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const age = readAge(new FormData(form).get("age"));
+    if (!age) return showAuthError(AUTH_ERRORS.age_required);
+    runAuth(form.querySelector("[type=submit]"), async () => {
+      account.user = await window.Auth.setAge(age);
+      if (form.isConnected) back();
+    });
+  });
+  document.getElementById("age-later").addEventListener("click", () => {
+    if (!fromAccount) {
+      account.user.askAge = false;
+      window.Auth.ageLater().catch(() => {}); // not saved: asked again on the next visit
+    }
+    back();
+  });
+}
+
 function showAccount() {
   const profile = getActiveProfile();
   if (!AUTH_ENABLED || !profile || !account.user) {
@@ -1089,6 +1179,11 @@ function showAccount() {
   setProfileTop();
   const rounds = loadHistory().filter((row) => row.kind !== "exam-part");
   const exams = rounds.filter((row) => row.kind === "exam");
+  const open = hasAccess();
+  const { subscriptionEndsAt: endsAt } = account.user;
+  const subscription = open
+    ? `עד ${formatLongDate(endsAt)}`
+    : (endsAt ? `הסתיים ב־${formatLongDate(endsAt)}` : "עוד לא נפתח");
 
   app.innerHTML = `
     <section class="page-head profiles-head">
@@ -1096,7 +1191,7 @@ function showAccount() {
         <h1>החשבון שלי</h1>
         <p class="muted">כל ההיסטוריה והגרפים נשמרים בחשבון שלך, כך שאפשר להמשיך בדיוק מאיפה שעצרת מכל מכשיר.</p>
       </div>
-      ${tai("cheer", rounds.length ? `כבר ${rounds.length} סבבים מאחורייך, קצב מעולה.` : "הכול מוכן, רק מחכה לסבב הראשון. נתחיל?", { size: "s" })}
+      ${open ? tai("cheer", rounds.length ? `כבר ${rounds.length} סבבים מאחורייך, קצב מעולה.` : "הכול מוכן, רק מחכה לסבב הראשון. נתחיל?", { size: "s" }) : ""}
     </section>
 
     <div class="badges account-badges">
@@ -1119,17 +1214,24 @@ function showAccount() {
       </div>
     </div>
 
-    <dl class="account-facts">
-      <div><dt>סבבי תרגול</dt><dd class="mono">${rounds.length - exams.length}</dd></div>
-      <div><dt>מבחנים מלאים</dt><dd class="mono">${exams.length}</dd></div>
-      <div><dt>תרגול אחרון</dt><dd>${rounds.length ? formatShortDate(rounds[rounds.length - 1].at) : "-"}</dd></div>
+    <dl class="account-facts${open ? "" : " locked"}">
+      <div><dt>מנוי</dt><dd>${subscription}</dd></div>
+      <div><dt>גיל</dt><dd>${account.user.age ? `<span class="mono">${account.user.age}</span> · ` : ""}<button type="button" class="link-btn" id="age-btn">${account.user.age ? "עדכון" : "הוספה"}</button></dd></div>
+      ${open ? `
+        <div><dt>סבבי תרגול</dt><dd class="mono">${rounds.length - exams.length}</dd></div>
+        <div><dt>מבחנים מלאים</dt><dd class="mono">${exams.length}</dd></div>
+        <div><dt>תרגול אחרון</dt><dd>${rounds.length ? formatShortDate(rounds[rounds.length - 1].at) : "-"}</dd></div>
+      ` : ""}
     </dl>
 
     <div class="actions">
       ${adminLinkHtml("primary admin-link")}
+      ${open ? "" : `<button type="button" class="primary" id="to-subscription">לבקשת מנוי</button>`}
       <button type="button" class="ghost" id="signout-btn">התנתקות</button>
     </div>
   `;
+  document.getElementById("age-btn").addEventListener("click", () => showAge(showAccount));
+  document.getElementById("to-subscription")?.addEventListener("click", showSubscription);
   document.getElementById("signout-btn").addEventListener("click", async () => {
     const ok = await askConfirm({
       title: "להתנתק מהחשבון?",
@@ -1138,6 +1240,139 @@ function showAccount() {
     });
     if (ok) window.Auth?.signOut();
   });
+}
+
+/* ---------- subscription ---------- */
+
+// Signed in, but without a running subscription: the request form, and a look from above at what is inside.
+// Nothing here opens a topic. The site's owner opens the subscription by hand, after the payment.
+const SUBSCRIPTION_DAYS = 90;
+const SUBSCRIPTION_PRICE = "49.90"; // in shekels; also written in server/pages.js (terms)
+const LOCK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
+
+function showSubscription({ again = false } = {}) {
+  clearTimers();
+  state.sectionId = null;
+  state.exam = null;
+  setScreen("subscription");
+  setTimeTrack(false);
+  setProfileTop();
+  const { subscriptionEndsAt: endsAt, subscriptionRequestedAt: requestedAt } = account.user;
+  const waiting = Boolean(requestedAt) && !again;
+  const bubble = waiting
+    ? "הבקשה שלך אצלנו. ברגע שהתשלום יוסדר, הכול כאן נפתח."
+    : endsAt
+      ? "כיף לראות אותך שוב! ההיסטוריה שלך שמורה, ותחכה לך כשהמנוי ייפתח."
+      : "הצצה קטנה למה שמחכה לך בפנים. עם מנוי הכול נפתח.";
+
+  app.innerHTML = `
+    <section class="page-head subscription-head">
+      <div class="greet">
+        <h1>שלום, ${escapeXml(getActiveProfile().name)}.</h1>
+        <p class="greet-sub">${endsAt
+          ? `המנוי שלך הסתיים ב־${formatLongDate(endsAt)}. בא לך <em>להמשיך</em>?`
+          : "נשאר רק לפתוח <em>מנוי</em>, ואפשר להתחיל לתרגל."}</p>
+      </div>
+    </section>
+
+    <div class="welcome-grid">
+      <section class="sheet auth-card">${waiting ? subscriptionWaitingHtml(requestedAt) : subscriptionFormHtml()}</section>
+      <div class="welcome-side">
+        ${tai(waiting ? "cheer" : "pencil", bubble, { size: "s" })}
+        <section class="sheet demo-card">
+          <p class="kicker">מנוי אישי</p>
+          <h2>${SUBSCRIPTION_DAYS} יום, והכול פתוח</h2>
+          <p class="price"><bdi>${SUBSCRIPTION_PRICE} ₪</bdi> <span>תשלום אחד ל־${SUBSCRIPTION_DAYS} יום</span></p>
+          <ul class="included">
+            <li>כל ${SECTIONS.length} הנושאים, עם דוגמאות, הסברים ורמות שונות</li>
+            <li>מבחן מלא עם שעון, כמו בסימולציה אמיתית</li>
+            <li>גרפים והיסטוריה שנשמרים בחשבון שלך</li>
+            <li>למשתמשת אחת, מכל מכשיר שלך</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+
+    <section class="block">
+      <div class="row-head">
+        <h2 class="h-sec">מה מחכה לך בפנים</h2>
+        <span class="muted">נפתח עם המנוי</span>
+      </div>
+      <div class="cat-grid">
+        ${SECTIONS.map(lockedCard).join("")}
+      </div>
+    </section>
+
+    <div class="actions">
+      <button type="button" class="link-btn" id="to-account">החשבון שלי</button>
+    </div>
+  `;
+  document.getElementById("to-account").addEventListener("click", showAccount);
+  if (waiting) bindSubscriptionWaiting();
+  else bindSubscriptionForm();
+}
+
+function subscriptionFormHtml() {
+  return `
+    <h2>בקשה למנוי</h2>
+    <p class="muted">כרגע אי אפשר לשלם כאן באשראי. שלחי בקשה, ונחזור אלייך עם הדרך לשלם ${SUBSCRIPTION_PRICE} ₪. אחרי התשלום נפתח לך את המנוי.</p>
+    <form class="auth-form" id="subscription-form" novalidate>
+      <p class="subscription-for"><span>המנוי ייפתח לחשבון</span> <bdi>${escapeXml(account.user.email)}</bdi></p>
+      <label class="field"><span>טלפון (לא חובה)</span><input type="tel" name="phone" autocomplete="tel" dir="ltr" maxlength="20" /><small>כדי שיהיה קל לתאם את התשלום. בלי טלפון נחזור אלייך במייל.</small></label>
+      <label class="field"><span>משהו שחשוב לך להוסיף? (לא חובה)</span><textarea name="note" rows="3" maxlength="1000"></textarea></label>
+      <p class="auth-error" id="auth-error" role="alert" hidden></p>
+      <button type="submit" class="primary wide">שליחת בקשה למנוי</button>
+    </form>
+  `;
+}
+
+function bindSubscriptionForm() {
+  const form = document.getElementById("subscription-form");
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const { phone, note } = Object.fromEntries(new FormData(form));
+    runAuth(form.querySelector("[type=submit]"), () => window.Auth.requestSubscription(phone.trim(), note.trim()));
+  });
+}
+
+function subscriptionWaitingHtml(requestedAt) {
+  return `
+    <h2>הבקשה נשלחה, תודה!</h2>
+    <p>קיבלנו אותה ב־${formatLongDate(requestedAt)}. נחזור אלייך עם הדרך לשלם ${SUBSCRIPTION_PRICE} ₪, ואחרי התשלום המנוי ייפתח ל־${SUBSCRIPTION_DAYS} יום.</p>
+    <p class="muted">כשהמנוי ייפתח נשלח מייל לכתובת <bdi>${escapeXml(account.user.email)}</bdi>.</p>
+    <p class="auth-error" id="auth-error" role="alert" hidden></p>
+    <div class="actions">
+      <button type="button" class="primary" id="check-subscription">שילמתי, לבדוק אם נפתח</button>
+      <button type="button" class="link-btn" id="request-again">לשלוח בקשה מעודכנת</button>
+    </div>
+  `;
+}
+
+function bindSubscriptionWaiting() {
+  document.getElementById("check-subscription").addEventListener("click", (event) => {
+    runAuth(event.currentTarget, async () => {
+      const user = await window.Auth.refresh();
+      if (user && !user.access) showAuthError("המנוי עוד לא נפתח. אם כבר שילמת, תני לנו רגע לעדכן ונסי שוב.");
+    });
+  });
+  document.getElementById("request-again").addEventListener("click", () => showSubscription({ again: true }));
+}
+
+// The same card as on the home page, only to look at: not a button, and it leads nowhere.
+function lockedCard(section, index) {
+  return `
+    <div class="cat-card locked">
+      <span class="cat-band">
+        <span class="cat-num">${String(index + 1).padStart(2, "0")}</span>
+        <img class="cat-icon" src="assets/icons/${section.id}.svg" alt="" />
+      </span>
+      <span class="cat-body">
+        <strong class="cat-title">${section.title}</strong>
+        <span class="cat-blurb">${isolateMath(section.blurb)}</span>
+        <span class="cat-lock">${LOCK_ICON} נעול</span>
+      </span>
+    </div>
+  `;
 }
 
 /* ---------- sample exam (no sign-up) ---------- */
@@ -1260,8 +1495,8 @@ function finishDemoExam() {
   const weakest = exam.results.slice().sort((a, b) => a.percent - b.percent)[0];
   const weakTitle = SECTIONS.find((section) => section.id === weakest?.sectionId)?.title;
   const text = percent >= PASS_PERCENT
-    ? "אחלה פתיחה! עם חשבון תוכלי לתרגל כל נושא לעומק ולראות איך את מתקדמת בגרפים."
-    : `טעימה ראשונה מוצלחת. ${weakTitle ? `הייתי מתחילה דווקא מ„${weakTitle}”.` : ""} עם חשבון כל סבב נשמר אוטומטית.`;
+    ? "אחלה פתיחה! עם מנוי תוכלי לתרגל כל נושא לעומק ולראות איך את מתקדמת בגרפים."
+    : `טעימה ראשונה מוצלחת. ${weakTitle ? `הייתי מתחילה דווקא מ„${weakTitle}”.` : ""} עם מנוי כל סבב נשמר אוטומטית.`;
 
   app.innerHTML = `
     <section class="results-top">
@@ -1272,7 +1507,7 @@ function finishDemoExam() {
         <div class="actions">
           ${signedIn
             ? `<button type="button" class="primary" id="demo-home">לתרגול לפי נושאים</button>`
-            : `<button type="button" class="primary" id="demo-signup">${AUTH_ENABLED ? "הרשמה ושמירת התקדמות" : "יצירת פרופיל והתחלת תרגול"}</button>`}
+            : `<button type="button" class="primary" id="demo-signup">${AUTH_ENABLED ? "להרשמה ולמנוי" : "יצירת פרופיל והתחלת תרגול"}</button>`}
           <button type="button" class="ghost" id="demo-again">לנסות שוב</button>
         </div>
       </div>
@@ -1402,6 +1637,7 @@ function showHome() {
     showEntry();
     return;
   }
+  if (lockedScreen()) return;
 
   clearTimers();
   state.sectionId = null;
@@ -1413,7 +1649,7 @@ function showHome() {
   const history = loadHistory();
   const suggestion = homeSuggestion(history);
   const lastExam = [...history].reverse().find((row) => row.kind === "exam");
-  const examSeconds = SECTIONS.reduce((sum, section) => sum + roundToMinute(EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS), 0);
+  const examSeconds = examTotalSeconds();
   const topicsDone = SECTIONS.filter((section) => sectionBest(section.id, history)).length;
 
   app.innerHTML = `
@@ -1429,7 +1665,7 @@ function showHome() {
       <div class="exam-card-copy">
         <p class="kicker">סימולציה</p>
         <h2>מבחן מלא</h2>
-        <p class="muted">${SECTIONS.length} חלקים ברצף · כ־${Math.round(examSeconds / 60)} דקות${lastExam ? ` · אחרון <span class="mono">${lastExam.percent}%</span>` : ""}</p>
+        <p class="muted">${SECTIONS.length} חלקים · ${examTotalQuestions()} שאלות · כ־${Math.round(examSeconds / 60)} דקות${lastExam ? ` · אחרון <span class="mono">${lastExam.percent}%</span>` : ""}</p>
       </div>
       <button type="button" class="primary" id="exam-btn">יאללה למבחן</button>
     </section>
@@ -1488,6 +1724,7 @@ function categoryCard(section, index, history, suggestedId) {
 /* ---------- level picker ---------- */
 
 function showSectionLevels(sectionId) {
+  if (lockedScreen()) return;
   clearTimers();
   state.sectionId = sectionId;
   state.exam = null;
@@ -1557,47 +1794,127 @@ function showSectionLevels(sectionId) {
 
 /* ---------- full exam ---------- */
 
+const EXAM_PREP = [
+  { title: "כוס מים לידך", text: "שימי מים בהישג יד, שלא תצטרכי לקום באמצע חלק." },
+  { title: "רגע להירגע", text: "כמה נשימות עמוקות, כתפיים למטה. מתחילות בנחת." },
+  { title: "אינטרנט יציב", text: "בדקי שהחיבור עובד טוב, כדי שהתוצאות יישמרו בסוף.", connection: true },
+  { title: "טלפון על שקט", text: "סגרי התראות, ואם אפשר גם את הדלת." },
+  { title: "דף ועט", text: "לחישובים ולסימונים. בלי מחשבון." },
+  { title: "סוללה מלאה", text: "עדיף לחבר למטען, המבחן ארוך." },
+];
+
+const EXAM_RULES = [
+  { title: "לכל חלק שעון משלו", text: "השעון מתחיל רק כשאת לוחצת." },
+  { title: "בין החלקים השעון עומד", text: "זה הזמן לשתות, להתמתח ולנשום." },
+  { title: "לא מרעננים את הדף", text: "אם תצאי באמצע, יישמרו רק החלקים שסיימת." },
+];
+
+function examPartSeconds(sectionId) {
+  return roundToMinute(EXAM_SECONDS[sectionId] || DEFAULT_TEST_SECONDS);
+}
+
+function examTotalSeconds() {
+  return SECTIONS.reduce((sum, section) => sum + examPartSeconds(section.id), 0);
+}
+
+function examTotalQuestions() {
+  return SECTIONS.reduce((sum, section) => sum + examQuestionCount(section), 0);
+}
+
+// Some instructions mention the practice round's time, which is different in the exam.
+function sectionInstruction(section) {
+  return (state.exam && section.examInstruction) || section.instruction;
+}
+
+// The browser only knows whether there is a connection, not how stable it is.
+function updateConnectionPill() {
+  const pill = document.getElementById("connection-pill");
+  if (!pill) return;
+  const online = navigator.onLine !== false;
+  pill.classList.toggle("off", !online);
+  pill.textContent = online ? "יש חיבור לאינטרנט" : "נראה שאין חיבור כרגע";
+}
+
+window.addEventListener("online", updateConnectionPill);
+window.addEventListener("offline", updateConnectionPill);
+
 function showExamIntro() {
+  if (lockedScreen()) return;
   clearTimers();
   state.exam = null;
   setScreen("exam-intro");
   setTimeTrack(false);
   setProfileTop();
-  const totalSeconds = SECTIONS.reduce((sum, section) => sum + roundToMinute(EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS), 0);
   const exams = loadHistory().filter((row) => row.kind === "exam");
   app.innerHTML = `
     <button type="button" class="back-link" id="back-home">→ חזרה</button>
-    <section class="sheet exam-intro">
-      <p class="kicker">סימולציה</p>
-      <h1>מבחן מלא</h1>
-      <p class="muted">כל הקטגוריות ברצף, בלי דוגמאות בדרך. לכל חלק יש שעון משלו, ובסוף מחכה לך סיכום מלא.</p>
-      <ol class="exam-steps">
+    <section class="full-exam">
+      <header class="fx-head">
+        <div>
+          <p class="kicker">סימולציה</p>
+          <h1>מבחן מלא</h1>
+          <p class="muted">כל הנושאים ברצף, עם שעון, כמו ביום האמיתי. דקה של הכנה עכשיו תחסוך לך לחץ אחר כך.</p>
+        </div>
+        ${tai("pencil", "מים לידך, נשימה עמוקה, ויאללה. את יודעת יותר ממה שנדמה לך.")}
+      </header>
+
+      <div class="fx-main">
+        <section class="fx-prep" aria-labelledby="fx-prep-title">
+          <span class="sticky-tape" aria-hidden="true"></span>
+          <h2 id="fx-prep-title">לפני שמתחילים</h2>
+          <p class="muted">סמני לעצמך מה כבר מוכן. אין חובה לסמן הכול.</p>
+          <ul>
+            ${EXAM_PREP.map((item) => `
+              <li>
+                <label>
+                  <input type="checkbox" />
+                  <span class="fx-prep-copy"><strong>${item.title}</strong><span>${item.text}</span></span>
+                </label>
+                ${item.connection ? `<span class="fx-pill" id="connection-pill" role="status"></span>` : ""}
+              </li>
+            `).join("")}
+          </ul>
+        </section>
+
+        <div class="fx-side">
+          <section class="fx-summary">
+            <h2>המבחן בקצרה</h2>
+            <dl>
+              <div><dt>שאלות</dt><dd class="mono">${examTotalQuestions()}</dd></div>
+              <div><dt>חלקים</dt><dd class="mono">${SECTIONS.length}</dd></div>
+              <div><dt>דקות</dt><dd class="mono">${examTotalSeconds() / 60}</dd></div>
+            </dl>
+            <p>${DRAW.exam.test} שאלות בכל חלק. פני לעצמך כשעתיים, עם ההפסקות בין החלקים.</p>
+            <button type="button" class="primary wide" id="start-exam">אני מוכנה, מתחילים!</button>
+            ${exams.length ? `<p class="fx-record">שיא <span class="mono">${Math.max(...exams.map((row) => row.percent))}%</span> · אחרון <span class="mono">${exams[exams.length - 1].percent}%</span> · ${exams.length === 1 ? "מבחן אחד" : `${exams.length} מבחנים`}</p>` : ""}
+          </section>
+          <ol class="fx-rules">
+            ${EXAM_RULES.map((rule, index) => `
+              <li><span class="stage-num">${index + 1}</span><div><strong>${rule.title}</strong><p>${rule.text}</p></div></li>
+            `).join("")}
+          </ol>
+        </div>
+      </div>
+
+      <h2 class="fx-parts-title">מה מחכה לך</h2>
+      <ol class="fx-parts">
         ${SECTIONS.map((section, index) => `
           <li>
             <span class="mono step-num">${String(index + 1).padStart(2, "0")}</span>
-            <span class="step-title">${section.title}</span>
-            <span class="step-meta"><span class="mono">${examQuestionCount(section)}</span> שאלות</span>
-            <span class="step-time">${formatMinutesLabel(roundToMinute(EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS))}</span>
+            <strong>${section.title}</strong>
+            <span class="step-meta">${formatMinutesLabel(examPartSeconds(section.id))}</span>
           </li>
         `).join("")}
-        <li class="total">
-          <span></span>
-          <span class="step-title">סה״כ</span>
-          <span class="step-meta"><span class="mono">${SECTIONS.reduce((sum, section) => sum + examQuestionCount(section), 0)}</span> שאלות</span>
-          <span class="step-time">${formatMinutesLabel(totalSeconds)}</span>
-        </li>
       </ol>
-      ${exams.length ? `<p class="muted">שיא <span class="mono">${Math.max(...exams.map((row) => row.percent))}%</span> · אחרון <span class="mono">${exams[exams.length - 1].percent}%</span> · ${exams.length} מבחנים</p>` : ""}
-      <div class="actions">
-        <button type="button" class="primary" id="start-exam">להתחיל</button>
-      </div>
     </section>
   `;
+  updateConnectionPill();
   document.getElementById("start-exam").addEventListener("click", () => startExam());
   document.getElementById("back-home").addEventListener("click", showHome);
 }
 
 function startExam(level = "hard") {
+  if (lockedScreen()) return;
   const examLevel = level === "easy" ? "easy" : "hard";
   state.level = examLevel;
   state.exam = {
@@ -1635,16 +1952,23 @@ function beginExamSection() {
 function examStrip(currentDone = false) {
   const exam = state.exam;
   if (!exam) return "";
+  const total = exam.sectionIds.length;
   const doneUntil = currentDone ? exam.index + 1 : exam.index;
   return `
-    <ol class="exam-strip" aria-label="התקדמות במבחן">
-      ${exam.sectionIds.map((id, index) => {
-        const cls = index < doneUntil ? "done" : index === exam.index ? "now" : "";
-        const title = SECTIONS.find((section) => section.id === id)?.title || id;
-        return `<li class="${cls}" title="${title}">${index + 1}</li>`;
-      }).join("")}
-    </ol>
+    <div class="exam-strip" role="img" aria-label="${doneUntil} מתוך ${total} חלקים מאחורייך">
+      ${exam.sectionIds.map((id, index) => `<span class="${index < doneUntil ? "done" : index === exam.index ? "now" : ""}"></span>`).join("")}
+    </div>
   `;
+}
+
+// What comes next, shown on the break screen between two parts.
+function nextPartHtml() {
+  const exam = state.exam;
+  const next = SECTIONS.find((section) => section.id === exam.sectionIds[exam.index + 1]);
+  if (!next) return "";
+  const count = exam.demo ? DEMO_PER_SECTION : examQuestionCount(next);
+  const time = exam.demo ? formatClock(demoSeconds(next.id)) : formatMinutesLabel(examPartSeconds(next.id));
+  return `<p class="muted">הבא בתור: ${next.title} · ${count} שאלות · ${time}</p>`;
 }
 
 function renderExamManual() {
@@ -1677,7 +2001,7 @@ function renderExamGate() {
       ${examStrip()}
       <p class="kicker">חלק ${exam.index + 1} מתוך ${exam.sectionIds.length}</p>
       <h1>${section.title}</h1>
-      <p class="muted">${isolateMath(section.instruction)}</p>
+      <p class="muted">${isolateMath(sectionInstruction(section))}</p>
       <dl class="gate-meta">
         <div><dt>שאלות</dt><dd class="mono">${count}</dd></div>
         <div><dt>זמן</dt><dd class="mono">${formatClock(sectionSeconds(section))}</dd></div>
@@ -1784,6 +2108,7 @@ function receiptHtml({ title, rows, total, stamp = null, note = null }) {
 /* ---------- progress ---------- */
 
 function showProgress() {
+  if (lockedScreen()) return;
   clearTimers();
   setScreen("progress");
   setTimeTrack(false);
@@ -1985,6 +2310,7 @@ function saveCurrentAttempt() {
 }
 
 function openSection(sectionId, levelId = state.level, { skipExamples = false } = {}) {
+  if (lockedScreen()) return;
   clearTimers();
   state.sectionId = sectionId;
   state.level = levelId || "easy";
@@ -2104,7 +2430,7 @@ function renderRulesManual() {
 
 // The top of the question sheet: the instruction, and the way to open the rules document when there is one.
 function questionHeadHtml(section) {
-  const instruction = `<p class="q-instruction">${isolateMath(section.instruction)}</p>`;
+  const instruction = `<p class="q-instruction">${isolateMath(sectionInstruction(section))}</p>`;
   if (!section.hasManual) return `<div class="q-head">${instruction}</div>`;
   return `
     <div class="q-head">
@@ -2440,12 +2766,14 @@ function finishTest() {
         ${examStrip(true)}
         <p class="kicker">${currentSection().title}</p>
         <h1>${last ? "זהו, החלק האחרון מאחורייך!" : "סיימת את החלק הזה."}</h1>
-        <dl class="gate-meta">
+        <dl class="gate-meta three">
           <div><dt>נכונות</dt><dd class="mono">${score.correct}/${score.total}</dd></div>
           <div><dt>ציון</dt><dd class="mono">${score.percent}%</dd></div>
           <div><dt>זמן</dt><dd class="mono">${formatClock(score.seconds)}</dd></div>
         </dl>
-        <p class="muted">${last ? "הסיכום המלא מחכה לך." : "קחי נשימה רגע, וממשיכים לחלק הבא."}</p>
+        ${last
+          ? `<p class="muted">הסיכום המלא מחכה לך.</p>`
+          : `<div class="break-note"><strong>השעון עומד עכשיו</strong><p>קחי לגימת מים, כמה נשימות, ואפשר גם לקום להתמתח רגע.</p></div>${nextPartHtml()}`}
         <button type="button" class="primary wide" id="exam-next">${last ? "לסיכום המלא" : "לחלק הבא ←"}</button>
       </section>
     `;

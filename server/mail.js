@@ -1,4 +1,4 @@
-// Sends the verification and password-reset emails.
+// Sends the verification, password-reset and subscription emails.
 // Without SMTP settings in .env, the email is printed to the server log instead, for local testing.
 const nodemailer = require("nodemailer");
 
@@ -19,14 +19,14 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (ch) => ({ "&": 
 // Gmail drops dir from <html> and <body>, so the direction is set on every block as well.
 const RTL = "direction:rtl;text-align:right;unicode-bidi:embed";
 
-function layout(title, body, link, button) {
+function layout(title, body, link, button, requested = true) {
   return `<!DOCTYPE html>
 <html lang="he" dir="rtl"><body dir="rtl" style="margin:0;padding:24px;background:#f7f3ec;font-family:Arial,Helvetica,sans-serif;color:#1c1b19;${RTL}">
   <div dir="rtl" style="max-width:480px;margin:0 auto;background:#ffffff;border:1.5px solid #1c1b19;border-radius:16px;padding:28px;${RTL}">
     <h1 dir="rtl" style="margin:0 0 12px;font-size:22px;${RTL}">${title}</h1>
     <p dir="rtl" style="margin:0 0 22px;font-size:16px;line-height:1.6;${RTL}">${body}</p>
     <div dir="rtl" style="${RTL}"><a href="${link}" style="display:inline-block;background:#1c1b19;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:12px;font-weight:bold">${button}</a></div>
-    <p dir="rtl" style="margin:22px 0 0;font-size:13px;color:#7a7368;line-height:1.6;${RTL}">לא ביקשת את זה? אפשר להתעלם מהמייל בראש שקט.<br>הקישור: <span dir="ltr" style="direction:ltr;unicode-bidi:embed;word-break:break-all">${link}</span></p>
+    <p dir="rtl" style="margin:22px 0 0;font-size:13px;color:#7a7368;line-height:1.6;${RTL}">${requested ? "לא ביקשת את זה? אפשר להתעלם מהמייל בראש שקט.<br>" : ""}הקישור: <span dir="ltr" style="direction:ltr;unicode-bidi:embed;word-break:break-all">${link}</span></p>
   </div>
 </body></html>`;
 }
@@ -43,8 +43,8 @@ function sendVerification(to, name, link) {
   return send(
     to,
     "אימות כתובת המייל · TestTay",
-    `היי ${name}, נשאר רק ללחוץ ולאמת את המייל ומתחילים לתרגל: ${link}\nהקישור בתוקף ל־24 שעות.`,
-    layout(`היי ${escapeHtml(name)},`, "נשאר רק לאמת את המייל, ואפשר להתחיל לתרגל. הקישור בתוקף ל־24 שעות.", link, "אימות המייל"),
+    `היי ${name}, נשאר רק ללחוץ ולאמת את המייל: ${link}\nהקישור בתוקף ל־24 שעות.`,
+    layout(`היי ${escapeHtml(name)},`, "נשאר רק לאמת את המייל, ואפשר להמשיך באתר. הקישור בתוקף ל־24 שעות.", link, "אימות המייל"),
   );
 }
 
@@ -57,20 +57,30 @@ function sendReset(to, link) {
   );
 }
 
-// A message from the contact page, sent to the site's own mailbox (CONTACT_TO, or the SMTP account).
+// Sent when the subscription is opened (or extended) in the admin area. `until` is a date in words.
+function sendSubscriptionOpened(to, name, until, link) {
+  return send(
+    to,
+    "המנוי שלך פעיל · TestTay",
+    `היי ${name}, המנוי שלך פעיל עד ${until}, וכל האתר פתוח בפנייך. יאללה, מתחילות: ${link}`,
+    layout(`היי ${escapeHtml(name)},`, `המנוי שלך פעיל עד ${until}, וכל האתר פתוח בפנייך: כל הנושאים, המבחן המלא והגרפים.`, link, "יאללה לתרגל", false),
+  );
+}
+
+// A message from the contact page or a subscription request, sent to the site's own mailbox (CONTACT_TO, or the SMTP account).
 // "Reply" in the mailbox answers the sender, when she left an email.
-async function sendContactNotice({ name, email, message }) {
+async function sendContactNotice({ title = "פנייה חדשה מהאתר", name, email, phone, message }) {
   const to = process.env.CONTACT_TO || process.env.SMTP_USER;
-  const subject = `פנייה חדשה מהאתר${name ? ` · ${name}` : ""}`;
-  const text = `שם: ${name || "-"}\nמייל: ${email || "-"}\n\n${message}`;
+  const subject = `${title}${name ? ` · ${name}` : ""}`;
+  const text = `שם: ${name || "-"}\nמייל: ${email || "-"}${phone ? `\nטלפון: ${phone}` : ""}\n\n${message}`;
   if (!transport || !to) {
-    console.log(`\n[פנייה חדשה מ"צור קשר"]\n${text}\n`);
+    console.log(`\n[${title}]\n${text}\n`);
     return;
   }
   const html = `<!DOCTYPE html><html lang="he" dir="rtl"><body dir="rtl" style="font-family:Arial,Helvetica,sans-serif;color:#1c1b19;${RTL}">
-  <p dir="rtl" style="${RTL}"><b>שם:</b> ${escapeHtml(name || "-")}<br><b>מייל:</b> <span dir="ltr">${escapeHtml(email || "-")}</span></p>
+  <p dir="rtl" style="${RTL}"><b>שם:</b> ${escapeHtml(name || "-")}<br><b>מייל:</b> <span dir="ltr">${escapeHtml(email || "-")}</span>${phone ? `<br><b>טלפון:</b> <span dir="ltr">${escapeHtml(phone)}</span>` : ""}</p>
   <p dir="rtl" style="white-space:pre-wrap;line-height:1.6;${RTL}">${escapeHtml(message)}</p></body></html>`;
   await transport.sendMail({ from: FROM, to, subject: subject.replace(/[\r\n]+/g, " "), text, html, ...(email ? { replyTo: email } : {}) });
 }
 
-module.exports = { sendVerification, sendReset, sendContactNotice, mailConfigured: Boolean(transport) };
+module.exports = { sendVerification, sendReset, sendSubscriptionOpened, sendContactNotice, mailConfigured: Boolean(transport) };

@@ -851,17 +851,18 @@ const LEVELS = [
 const DRAW = {
   easy: { examples: 2, test: 10 },
   hard: { examples: 2, test: 12 },
-  exam: { examples: 0, test: 10 },
+  exam: { examples: 0, test: 20 },
 };
 
+// Time for a whole exam part (20 questions).
 const EXAM_SECONDS = {
-  syntax: 90,
-  pairs: 75,
-  numbers: 90,
-  shapes: 100,
-  boxes: 100,
-  diagram: 100,
-  nabiya: 360,
+  syntax: 180,
+  pairs: 150,
+  numbers: 180,
+  shapes: 200,
+  boxes: 200,
+  diagram: 200,
+  nabiya: 720,
 };
 
 function expandQuestionBanks() {
@@ -1596,6 +1597,11 @@ function drawSessionQuestions(sectionId, level, mode = "practice") {
     return drawDiagramSession(level, draw);
   }
   const pool = shuffleList(questionsForLevel(sectionId, level));
+  // An exam part is long: when the level's own bank is too small, the other level fills in.
+  if (mode === "exam") {
+    const own = new Set(pool);
+    pool.push(...shuffleList((QUESTIONS[sectionId] || []).filter((question) => !own.has(question))));
+  }
   const need = draw.examples + draw.test;
   const picked = [];
   const seen = new Set();
