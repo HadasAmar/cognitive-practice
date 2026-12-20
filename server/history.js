@@ -39,12 +39,16 @@ function historyRouter(db) {
   const attempts = db.collection("attempts");
 
   router.get("/", async (req, res) => {
-    const rows = await attempts
-      .find({ userId: req.user._id }, { projection: { _id: 0, userId: 0 } })
-      .sort({ at: -1 })
-      .limit(HISTORY_LIMIT)
-      .toArray();
-    res.json({ rows: rows.reverse() });
+    const [rows, practiced] = await Promise.all([
+      attempts
+        .find({ userId: req.user._id }, { projection: { _id: 0, userId: 0 } })
+        .sort({ at: -1 })
+        .limit(HISTORY_LIMIT)
+        .toArray(),
+      // Every topic with a practice round, however old: the full exam opens once all of them are here.
+      attempts.distinct("sectionId", { userId: req.user._id, kind: "practice" }),
+    ]);
+    res.json({ rows: rows.reverse(), practiced });
   });
 
   // Adds rows; a row already saved (same id) is left as is.

@@ -62,7 +62,7 @@
     },
 
     history: {
-      load: () => api("/history").then((data) => data.rows || []),
+      load: () => api("/history").then((data) => ({ rows: data.rows || [], practiced: data.practiced || [] })),
       save: (rows) => post("/history", { rows }),
       clear: () => api("/history", { method: "DELETE" }),
     },

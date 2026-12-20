@@ -518,8 +518,6 @@ function catalog() {
     { id: "bipy6-flat", level: "hard", family: "bipy6", title: "גביש משושה נמוך", verts: () => bipyramid(6, 0.6) },
     { id: "bipy8", level: "hard", family: "bipy8", title: "גביש מתומן", verts: () => bipyramid(8, 1.1) },
     { id: "ico-flat", level: "hard", family: "ico", title: "עשרימון שטוח", verts: () => icosaVerts(0.6) },
-    { id: "skew6", level: "hard", family: "skew", title: "פירמידה משושה עקומה", verts: () => pyramid(6, 1.3, 1, [0.4, -0.2]) },
-    { id: "skew7", level: "hard", family: "skew", title: "פירמידה משובעת עקומה", verts: () => pyramid(7, 1.25, 1, [0.38, 0.22]) },
   ];
 }
 
@@ -554,7 +552,7 @@ function main() {
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.mkdirSync(OUT, { recursive: true });
   const questions = [];
-  [["easy", easy, 16], ["hard", hard, 40]].forEach(([level, pool, count]) => {
+  [["easy", easy, 16], ["hard", hard, 36]].forEach(([level, pool, count]) => {
     let made = 0;
     let salt = 0;
     while (made < count) {

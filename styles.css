@@ -681,6 +681,10 @@ main:focus { outline: none; }
 
 .exam-card h2 { font-size: 1.9rem; margin-bottom: 4px; }
 
+/* Shown while some topics have no practice round yet. */
+.exam-lock { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; font-size: 0.95rem; line-height: 1.5; }
+.exam-lock svg { flex-shrink: 0; width: 18px; height: 18px; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
 .cat-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

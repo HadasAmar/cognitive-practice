@@ -153,6 +153,17 @@ function isPracticeRow(row) {
   return (!row.kind || row.kind === "practice") && SECTIONS.some((section) => section.id === row.sectionId);
 }
 
+// The full exam opens after one finished practice round, at any level, in every topic. These are the topics still missing.
+function topicsBeforeExam(history = loadHistory()) {
+  return SECTIONS.filter((section) => !account.practiced.has(section.id) && !sectionAttempts(section.id, history));
+}
+
+function examLockHtml(missing, names = false) {
+  const left = missing.length === 1 ? "נשאר לך עוד נושא אחד" : `נשארו לך עוד ${missing.length} נושאים`;
+  const list = names && missing.length <= 5 ? `: ${missing.map((section) => section.title).join(", ")}` : "";
+  return `<p class="exam-lock" id="exam-lock">${LOCK_ICON}<span>המבחן ייפתח אחרי סבב תרגול אחד לפחות בכל נושא. ${left}${list}.</span></p>`;
+}
+
 function sectionBest(sectionId, history = loadHistory(), level = null) {
   const rows = history.filter((row) => row.sectionId === sectionId && (!level || row.level === level) && isPracticeRow(row));
   if (!rows.length) return null;
@@ -694,6 +705,7 @@ const account = {
   ready: false,
   failed: false,
   user: null,
+  practiced: new Set(), // topics with a saved practice round, also ones older than the rounds kept in the history
   view: "signin",
   resetToken: window.location.pathname === "/reset" ? URL_PARAMS.get("token") : null,
   notice: URL_PARAMS.get("verify") === "invalid"
@@ -734,13 +746,16 @@ window.onAuthChange = async (user) => {
     if (hasAccess()) {
       try {
         // The server holds the history. Rows from this visit that have not gone up yet go up now.
-        const missing = mergeServerHistory(profile.id, await window.Auth.history.load());
+        const { rows, practiced } = await window.Auth.history.load();
+        account.practiced = new Set(practiced);
+        const missing = mergeServerHistory(profile.id, rows);
         if (missing.length) window.Auth.history.save(missing.slice(-50)).catch(() => {});
       } catch {
         /* offline: keep this browser's copy */
       }
     }
   } else {
+    account.practiced = new Set();
     clearActiveProfile();
   }
   // Never pull someone out of a question screen, a running exam or the demo.
@@ -1650,7 +1665,7 @@ function showHome() {
   const suggestion = homeSuggestion(history);
   const lastExam = [...history].reverse().find((row) => row.kind === "exam");
   const examSeconds = examTotalSeconds();
-  const topicsDone = SECTIONS.filter((section) => sectionBest(section.id, history)).length;
+  const missing = topicsBeforeExam(history);
 
   app.innerHTML = `
     <section class="page-head home-head">
@@ -1666,13 +1681,14 @@ function showHome() {
         <p class="kicker">סימולציה</p>
         <h2>מבחן מלא</h2>
         <p class="muted">${SECTIONS.length} חלקים · ${examTotalQuestions()} שאלות · כ־${Math.round(examSeconds / 60)} דקות${lastExam ? ` · אחרון <span class="mono">${lastExam.percent}%</span>` : ""}</p>
+        ${missing.length ? examLockHtml(missing) : ""}
       </div>
-      <button type="button" class="primary" id="exam-btn">יאללה למבחן</button>
+      <button type="button" class="primary" id="exam-btn"${missing.length ? ' disabled aria-describedby="exam-lock"' : ""}>יאללה למבחן</button>
     </section>
 
     <div class="row-head">
       <h2 class="h-sec">קטגוריות</h2>
-      <span class="muted"><span class="mono">${topicsDone}/${SECTIONS.length}</span> נושאים תורגלו</span>
+      <span class="muted"><span class="mono">${SECTIONS.length - missing.length}/${SECTIONS.length}</span> נושאים תורגלו</span>
     </div>
     <p class="path-home">בכל נושא מתחילים בדוגמאות בלי לחץ, ורק אחר כך עוברים לשאלות עם שעון.</p>
     <div class="cat-grid">
@@ -1855,6 +1871,7 @@ function showExamIntro() {
   setTimeTrack(false);
   setProfileTop();
   const exams = loadHistory().filter((row) => row.kind === "exam");
+  const missing = topicsBeforeExam();
   app.innerHTML = `
     <button type="button" class="back-link" id="back-home">→ חזרה</button>
     <section class="full-exam">
@@ -1894,7 +1911,8 @@ function showExamIntro() {
               <div><dt>דקות</dt><dd class="mono">${examTotalSeconds() / 60}</dd></div>
             </dl>
             <p>${examPartSizesText()} פני לעצמך כשעה וחצי, עם ההפסקות בין החלקים.</p>
-            <button type="button" class="primary wide" id="start-exam">אני מוכנה, מתחילים!</button>
+            <button type="button" class="primary wide" id="start-exam"${missing.length ? ' disabled aria-describedby="exam-lock"' : ""}>אני מוכנה, מתחילים!</button>
+            ${missing.length ? examLockHtml(missing, true) : ""}
             ${exams.length ? `<p class="fx-record">שיא <span class="mono">${Math.max(...exams.map((row) => row.percent))}%</span> · אחרון <span class="mono">${exams[exams.length - 1].percent}%</span> · ${exams.length === 1 ? "מבחן אחד" : `${exams.length} מבחנים`}</p>` : ""}
           </section>
           <ol class="fx-rules">
@@ -1924,6 +1942,10 @@ function showExamIntro() {
 
 function startExam(level = "hard") {
   if (lockedScreen()) return;
+  if (topicsBeforeExam().length) {
+    showExamIntro();
+    return;
+  }
   const examLevel = level === "easy" ? "easy" : "hard";
   state.level = examLevel;
   state.exam = {
@@ -2210,6 +2232,7 @@ function showProgress() {
     });
     if (!ok) return;
     saveHistory([]);
+    account.practiced = new Set();
     showProgress();
   });
 }
@@ -2311,6 +2334,7 @@ function saveCurrentAttempt() {
     at: new Date().toISOString(),
   });
   saveHistory(history);
+  if (!state.exam) account.practiced.add(score.sectionId);
   if (state.exam) {
     state.exam.results.push(score);
   }
