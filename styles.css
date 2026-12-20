@@ -631,6 +631,30 @@ main:focus { outline: none; }
   animation: tai-bubble 0.4s 0.08s both;
 }
 
+/* Tai checks that the study sheet was read: leans in, looks to both sides and waits. */
+.tai-check { animation: tai-fade 0.2s ease-out; }
+.tai-check .tai-guide-card { width: min(520px, 100%); overflow-x: hidden; }
+.tai-check .tai-img {
+  transform-origin: 50% 94%;
+  animation: tai-pop 0.45s ease-out, tai-doubt 3.2s 0.6s ease-in-out infinite;
+}
+.tai-check.cheer .tai-img { animation: tai-jump 0.5s ease-in-out 2; }
+.tai-check-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+
+@keyframes tai-fade { from { opacity: 0; } }
+
+@keyframes tai-doubt {
+  0%, 60%, 100% { transform: none; }
+  10%, 22% { transform: rotate(-9deg) scale(1.05); }
+  32%, 44% { transform: rotate(9deg) scale(1.05); }
+  50% { transform: scale(1.02, 0.95); }
+}
+
+@keyframes tai-jump {
+  0%, 100% { transform: scale(1.05, 0.94); }
+  45% { transform: translateY(-14px) scale(0.98, 1.04); }
+}
+
 @keyframes tai-pop {
   from { transform: translateY(16px) scale(0.86); opacity: 0; }
   to { transform: none; opacity: 1; }
@@ -650,7 +674,8 @@ main:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   .tai-pop .tai-img,
   .tai-pop .tai-mark,
-  .tai-pop .tai-bubble { animation: none; }
+  .tai-pop .tai-bubble,
+  .tai-check, .tai-check .tai-img, .tai-check.cheer .tai-img { animation: none; }
 }
 
 /* ---------- home ---------- */

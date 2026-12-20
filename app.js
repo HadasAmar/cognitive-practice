@@ -2406,6 +2406,56 @@ function openSection(sectionId, levelId = state.level, { skipExamples = false } 
   startExamples(sectionId);
 }
 
+// Before leaving the study sheet Tai checks, with a smile, that it was really read.
+function askIfReallyRead(onYes) {
+  const opener = document.activeElement;
+  const overlay = document.createElement("div");
+  overlay.className = "tai-guide tai-check";
+  overlay.innerHTML = `
+    <div class="tai-guide-card" role="dialog" aria-modal="true" aria-labelledby="tai-check-title" aria-describedby="tai-check-text">
+      ${tai("think", "רגע, רגע... קראת הכול? עליי לא עובדים!", { extra: "tai-pop" })}
+      <div class="tai-guide-copy">
+        <h2 id="tai-check-title">בטוחה שקראת את הדף?</h2>
+        <p id="tai-check-text">הדף הזה כאן בשבילך. כדאי להשקיע בו עוד כמה דקות עכשיו, והשאלות אחר כך ירגישו הרבה יותר קלות.</p>
+        <div class="tai-check-btns">
+          <button type="button" class="primary" data-yes>כן, קראתי באמת</button>
+          <button type="button" class="ghost" data-back>אחזור לקרוא עוד קצת</button>
+        </div>
+      </div>
+    </div>
+  `;
+  app.append(overlay);
+  const yes = overlay.querySelector("[data-yes]");
+  const back = overlay.querySelector("[data-back]");
+  const close = () => {
+    overlay.remove();
+    opener?.focus({ preventScroll: true });
+  };
+  back.addEventListener("click", close);
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay && !yes.disabled) close();
+  });
+  overlay.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !yes.disabled) close();
+    if (event.key === "Tab") {
+      event.preventDefault();
+      (document.activeElement === yes ? back : yes).focus();
+    }
+  });
+  yes.addEventListener("click", () => {
+    // A short cheer, and off to the examples.
+    yes.disabled = true;
+    back.disabled = true;
+    overlay.classList.add("cheer");
+    overlay.querySelector(".tai-img").src = "assets/tai/cheer.svg?v=33";
+    overlay.querySelector(".tai-text").textContent = "איזה יופי! יוצאים לדוגמאות.";
+    setTimeout(() => {
+      if (overlay.isConnected) onYes();
+    }, 1000);
+  });
+  yes.focus({ preventScroll: true });
+}
+
 function renderStudyIntro() {
   const section = currentSection();
   setScreen("manual");
@@ -2421,7 +2471,7 @@ function renderStudyIntro() {
       </div>
     </section>
   `;
-  document.getElementById("manual-continue").addEventListener("click", () => startExamples(section.id));
+  document.getElementById("manual-continue").addEventListener("click", () => askIfReallyRead(() => startExamples(section.id)));
   document.getElementById("back-home").addEventListener("click", showHome);
 }
 
