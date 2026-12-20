@@ -1667,152 +1667,217 @@ function buildDiagramQuestions(rand, level) {
   const steps = (k, one, many) => (k === 1 ? one : `${k} ${many}`);
   const sorted = (list) => list.slice().sort((a, b) => a - b);
 
-  // The pattern is shown at least twice, and every wrong option breaks exactly one rule.
-  const EASY = {
-    orbit() {
-      const kind = pick(["circle", "square", "hexagon", "pentagon", "star"]);
-      const k = pick([1, 2, 3]);
-      const s = int(0, 7);
-      const alternate = rand() < 0.6;
-      const fills = alternate ? shuffle([BLACK, WHITE]) : [pick([BLACK, WHITE])];
-      const frame = (i) => ({ kind, size: 40, fill: fills[i % fills.length], orbit: mod(s + i * k, 8) });
-      const n = 5;
-      const answer = frame(n);
-      return {
-        sequence: range(n).map(frame),
-        answer,
-        wrong: [
-          { ...answer, orbit: mod(answer.orbit + 1, 8) },
-          { ...answer, orbit: mod(s - n * k, 8) },
-          alternate ? { ...answer, fill: fills[(n + 1) % 2] } : { ...answer, orbit: mod(answer.orbit - 1, 8) },
-        ],
-        explain: `הנקודה הכתומה זזה ${steps(k, "מקום אחד", "מקומות")} עם כיוון השעון בכל צעד${alternate ? ", והמילוי של הצורה מתחלף בין שחור ללבן" : ", והצורה עצמה לא משתנה"}.`,
-      };
-    },
-    wheel() {
-      const sectors = pick([4, 6, 8]);
-      const step = sectors === 4 ? 1 : pick([1, 2]);
-      const dir = rand() < 0.6 ? 1 : -1;
-      const wide = sectors > 4 && rand() < 0.5;
-      const s = int(0, sectors - 1);
-      const fill = pick([BLACK, ORANGE]);
-      const block = (a) => sorted(wide ? [a, mod(a + 1, sectors)] : [a]);
-      const frame = (i) => ({ kind: "wheel", sectors, fill, shade: block(mod(s + dir * step * i, sectors)) });
-      const n = 5;
-      const answer = frame(n);
-      return {
-        sequence: range(n).map(frame),
-        answer,
-        wrong: [
-          { ...answer, shade: block(mod(s - dir * step * n, sectors)) },
-          { ...answer, shade: block(mod(s + dir * (step + 1) * n, sectors)) },
-          frame(n - 1),
-        ],
-        explain: `השטח הצבוע מסתובב ${step === 1 ? "בפלח אחד" : `ב־${step} פלחים`} ${dir === 1 ? "עם" : "נגד"} כיוון השעון בכל צעד.`,
-      };
-    },
-    sides() {
-      const up = rand() < 0.6;
-      const start = up ? pick([3, 4]) : 8;
-      const d = up ? 1 : -1;
-      const cycle = rand() < 0.5 ? distinct(2, [BLACK, WHITE, ORANGE]) : distinct(3, [BLACK, WHITE, ORANGE]);
-      const frame = (i) => ({ kind: "polygon", sides: start + d * i, fill: cycle[i % cycle.length] });
-      const n = 4;
-      const answer = frame(n);
-      return {
-        sequence: range(n).map(frame),
-        answer,
-        wrong: [
-          { ...answer, sides: answer.sides + d },
-          { ...answer, sides: answer.sides - d },
-          { ...answer, fill: cycle[(n + 1) % cycle.length] },
-        ],
-        explain: `בכל צעד ${up ? "נוספת" : "יורדת"} צלע אחת, והצבעים חוזרים במחזור של ${cycle.length}: ${cycle.map((c) => COLOR[c]).join(", ")}.`,
-      };
-    },
-    count() {
-      const unit = pick(Object.keys(UNITS));
-      const up = rand() < 0.6;
-      const n = pick([4, 5]);
-      const start = up ? int(1, 9 - n - 1) : int(n + 2, 9);
-      const d = up ? 1 : -1;
-      const alternate = rand() < 0.5;
-      const fills = alternate ? shuffle([BLACK, WHITE]) : [pick([BLACK, ORANGE])];
-      const frame = (i) => ({ kind: "group", unit, count: start + d * i, fill: fills[i % fills.length] });
-      const answer = frame(n);
-      const otherUnit = pick(Object.keys(UNITS).filter((u) => u !== unit));
-      return {
-        sequence: range(n).map(frame),
-        answer,
-        wrong: [
-          { ...answer, count: answer.count + d },
-          { ...answer, count: answer.count - d },
-          alternate ? { ...answer, fill: fills[(n + 1) % 2] } : { ...answer, unit: otherUnit },
-        ],
-        explain: `בכל צעד ${up ? "נוספת" : "יורדת"} צורה אחת${alternate ? ", והמילוי מתחלף בין שחור ללבן" : ""}. לכן בשלב הבא יש ${answer.count} ${UNITS[unit]}.`,
-      };
-    },
-    swap() {
-      const [a, b, c] = distinct(3, ["circle", "square", "triangle", "hexagon", "star"]);
-      const innerFill = pick([BLACK, ORANGE]);
-      const outerFill = WHITE;
-      const frame = (i) => (i % 2 === 0
-        ? { kind: a, fill: outerFill, inner: { kind: b, fill: innerFill } }
-        : { kind: b, fill: outerFill, inner: { kind: a, fill: innerFill } });
-      const n = 5;
-      const answer = frame(n);
-      return {
-        sequence: range(n).map(frame),
-        answer,
-        wrong: [
-          frame(n - 1),
-          { ...answer, inner: { kind: c, fill: innerFill } },
-          { ...answer, inner: { kind: a, fill: innerFill === BLACK ? ORANGE : BLACK } },
-        ],
-        explain: `ה${KIND[a]} וה${KIND[b]} מחליפים מקום בכל צעד: פעם אחת בחוץ ופעם אחת בפנים. לכן עכשיו ה${KIND[b]} בחוץ וה${KIND[a]} בפנים.`,
-      };
-    },
-    mirror() {
-      const long = rand() < 0.5;
-      const kinds = distinct(long ? 4 : 3, ["circle", "square", "triangle", "hexagon", "star", "cross", "pentagon"]);
-      const items = kinds.map((kind) => ({ kind, fill: pick([BLACK, WHITE, ORANGE]) }));
-      const half = items.slice(0, items.length);
-      const sequence = half.concat(half.slice(1).reverse()).slice(0, half.length * 2 - 1);
-      const answer = items[0];
-      const repeat = items[1];
-      return {
-        sequence,
-        answer,
-        wrong: [
-          repeat,
-          { ...answer, fill: answer.fill === WHITE ? BLACK : WHITE },
-          items[items.length - 1],
-        ],
-        explain: "הסדרה בנויה כמו מראה: אחרי הצורה שבאמצע הצורות חוזרות בסדר הפוך, ולכן הצורה האחרונה היא כמו הראשונה.",
-      };
-    },
-  };
+  const GREEN = "#8fcf9f";
+  const BLUE = "#8ac4ec";
+  const PURPLE = "#b99be6";
+  const YELLOW = "#f5cf57";
+  Object.assign(COLOR, { [GREEN]: "ירוק", [BLUE]: "תכלת", [PURPLE]: "סגול", [YELLOW]: "צהוב" });
+  const BRIGHT = [GREEN, BLUE, PURPLE, YELLOW, ORANGE];
+  const colorList = (list) => list.map((c) => COLOR[c]).join(", ");
+  const withClock = (d) => `${d > 0 ? "עם" : "נגד"} כיוון השעון`;
+  const scene = (items) => ({ kind: "scene", items });
 
-  const HARD = {
-    orbitGrow() {
-      const kinds = distinct(3, ["circle", "square", "hexagon", "pentagon", "star"]);
-      const s = int(0, 7);
-      const fill = pick([BLACK, WHITE]);
-      const pos = (i) => mod(s + (i * (i + 1)) / 2, 8);
-      const frame = (i) => ({ kind: kinds[i % 3], size: 40, fill, orbit: pos(i) });
-      const n = 5;
-      const answer = frame(n);
-      return {
-        sequence: range(n).map(frame),
-        answer,
-        wrong: [
-          { ...answer, orbit: mod(pos(n - 1) + n - 1, 8) },
-          { ...answer, orbit: mod(pos(n) + 1, 8) },
-          { ...answer, kind: kinds[(n + 1) % 3] },
-        ],
-        explain: `הנקודה הכתומה מתקדמת עם כיוון השעון, ובכל צעד במקום אחד יותר: 1, 2, 3, 4, ועכשיו 5. במקביל הצורות חוזרות במחזור של שלוש (${kinds.map((k) => KIND[k]).join(", ")}).`,
-      };
-    },
+  // Two of the rules are taken, and the options are all four mixes of right and wrong in them. No option is
+  // "the one most like the others", so the answer cannot be guessed without both rules.
+  // `draw` gets the value of every rule; `rules` holds [right, wrong] for each.
+  function mixed(draw, rules) {
+    const right = Object.fromEntries(Object.entries(rules).map(([name, pair]) => [name, pair[0]]));
+    const [a, b] = distinct(2, Object.keys(rules));
+    const wrongA = { [a]: rules[a][1] };
+    const wrongB = { [b]: rules[b][1] };
+    return {
+      answer: draw(right),
+      wrong: [draw({ ...right, ...wrongA }), draw({ ...right, ...wrongB }), draw({ ...right, ...wrongA, ...wrongB })],
+    };
+  }
+
+  // Three or four places in a box. A coloured mark goes round, and the shape it leaves turns into the other one.
+  function trail(hard) {
+    const spots = hard ? [[18, 18], [46, 18], [46, 46], [18, 46]] : [[17, 20], [47, 20], [32, 46]];
+    const kinds = distinct(2, ["circle", "triangle", "square"]);
+    const marks = hard ? distinct(3, [BLACK, ORANGE, BLUE, GREEN]) : [BLACK];
+    const dir = pick([1, -1]);
+    const n = hard ? 5 : 4;
+    const states = [{ at: int(0, spots.length - 1), types: spots.map(() => int(0, 1)) }];
+    if (new Set(states[0].types).size === 1) return null;
+    for (let i = 0; i < n; i += 1) {
+      const { at, types } = states[i];
+      states.push({ at: mod(at + dir, spots.length), types: types.map((type, spot) => (spot === at ? 1 - type : type)) });
+    }
+    const draw = ({ at, types, mark }) => scene(spots.map(([x, y], spot) => ({ kind: kinds[types[spot]], x, y, size: 24, fill: spot === at ? mark : WHITE })));
+    const end = states[n];
+    const rules = { at: [end.at, pick([states[n - 1].at, mod(end.at + dir, spots.length)])], types: [end.types, pick([states[n - 1].types, end.types.map((type, spot) => (spot === end.at ? 1 - type : type))])] };
+    if (hard) rules.mark = [marks[n % 3], marks[(n + 1) % 3]];
+    return {
+      sequence: states.slice(0, n).map((state, i) => draw({ ...state, mark: marks[i % marks.length] })),
+      ...mixed((v) => draw({ mark: marks[n % marks.length], ...v }), rules),
+      explain: `הצורה הצבועה עוברת בכל צעד מקום אחד ${withClock(dir)}, ובמקום שהצבע עזב הצורה מתחלפת: ${KIND[kinds[0]]} הופך ל${KIND[kinds[1]]}, ו${KIND[kinds[1]]} הופך ל${KIND[kinds[0]]}.${hard ? ` גם הצבע עצמו מתחלף, במחזור של שלושה: ${colorList(marks)}.` : ""}`,
+    };
+  }
+
+  // A shape that stretches or squashes a little in every step.
+  function stretch(hard) {
+    const kind = pick(hard ? ["peak", "rect", "ellipse", "rhombus"] : ["peak", "rect", "rhombus"]);
+    const n = 4;
+    const grow = rand() < 0.5;
+    const width = (i) => (grow ? 12 + 9 * i : 48 - 9 * i);
+    const height = (i) => (hard ? (grow ? 52 - 9 * i : 16 + 9 * i) : 46);
+    const colors = hard ? distinct(3, BRIGHT) : shuffle([WHITE, pick(BRIGHT)]);
+    const tip = kind === "peak" ? int(0, 1) : 0;
+    const draw = ({ w, h, fill, turn }) => scene([{ kind, w, h, fill, rotate: turn ? 180 : 0 }]);
+    const color = (i) => colors[i % colors.length];
+    const turned = (i) => (kind === "peak" && hard ? (i + tip) % 2 : tip);
+    const rules = { w: [width(n), width(n - 1)], fill: [color(n), color(n + 1)] };
+    if (hard) rules.h = [height(n), height(n - 1)];
+    if (kind === "peak" && hard) rules.turn = [turned(n), 1 - turned(n)];
+    const fixed = { w: width(n), h: height(n), fill: color(n), turn: turned(n) };
+    const name = { peak: "המשולש", rect: "המלבן", ellipse: "האליפסה", rhombus: "המעוין" }[kind];
+    const she = kind === "ellipse";
+    return {
+      sequence: range(n).map((i) => draw({ w: width(i), h: height(i), fill: color(i), turn: turned(i) })),
+      ...mixed((v) => draw({ ...fixed, ...v }), rules),
+      explain: `בכל צעד ${name} ${she ? "נעשית" : "נעשה"} ${grow ? (she ? "רחבה" : "רחב") : (she ? "צרה" : "צר")} יותר באותה מידה${hard ? `, ובאותו זמן ${grow ? (she ? "נמוכה" : "נמוך") : (she ? "גבוהה" : "גבוה")} יותר` : ", והגובה לא משתנה"}. הצבעים חוזרים במחזור של ${colors.length}: ${colorList(colors)}.${rules.turn ? " בנוסף, המשולש מתהפך בכל צעד." : ""}`,
+    };
+  }
+
+  // Columns in a chart, each with a rule of its own.
+  function columns(hard) {
+    const n = hard ? 5 : 4;
+    const spare = 5 - n;
+    const up = int(1, 1 + spare);
+    const down = int(6 - spare, 6);
+    const [a, b] = pick([[2, 5], [1, 4], [5, 2], [6, 3], [3, 6], [4, 1]]);
+    const rulesOf = [(i) => up + i, (i) => down - i, (i) => (i % 2 ? b : a)];
+    if (hard) rulesOf.push((i) => Math.min(6, 1 + Math.floor(i / 2) * 2));
+    const order = shuffle(range(rulesOf.length));
+    const count = order.length;
+    const s = int(0, count - 1);
+    const dir = pick([1, -1]);
+    const gap = hard ? 14 : 18;
+    const color = pick([ORANGE, GREEN, BLUE, PURPLE]);
+    const draw = ({ list, at }) => scene([
+      ...order.map((rule, place) => {
+        const h = list[rule] * 8.5;
+        return { kind: "rect", x: 32 + (place - (count - 1) / 2) * gap, y: 58 - h / 2, w: gap - 4, h, fill: place === at ? color : WHITE };
+      }),
+    ]);
+    const list = (i) => rulesOf.map((rule) => rule(i));
+    const at = (i) => mod(s + dir * i, count);
+    const broken = list(n).slice();
+    const slip = int(0, 2);
+    broken[slip] = list(n - 1)[slip];
+    return {
+      sequence: range(n).map((i) => draw({ list: list(i), at: at(i) })),
+      ...mixed(draw, { list: [list(n), broken], at: [at(n), at(n - 1)] }),
+      explain: `לכל עמודה יש חוק משלה: אחת עולה במדרגה בכל צעד, אחת יורדת במדרגה, ואחת קופצת בין שני גבהים${hard ? ". העמודה הרביעית עולה בשתי מדרגות, אבל רק בכל צעד שני" : ""}. במקביל, הצבע עובר בכל צעד לעמודה הסמוכה ${dir === 1 ? "מימין" : "משמאל"}, ומהקצה הוא חוזר לצד השני.`,
+    };
+  }
+
+  // Squares that walk around a 3×3 board, and a middle square with its own colours.
+  function board(hard) {
+    const ring = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1]];
+    const n = 5;
+    const da = pick([1, -1, 2, -2]);
+    const db = pick([1, -1, 2, -2, 3, -3].filter((d) => d !== da));
+    const a0 = int(0, 7);
+    const b0 = int(0, 7);
+    const A = (i) => mod(a0 + da * i, 8);
+    const B = (i) => mod(b0 + db * i, 8);
+    const middle = hard ? [WHITE, ...distinct(2, [GREEN, BLUE, YELLOW])] : [WHITE, pick([GREEN, BLUE, YELLOW])];
+    const mid = (i) => middle[i % middle.length];
+    const wrongA = mod(A(n) + pick([1, -1]), 8);
+    const wrongB = mod(B(n) + pick([1, -1]), 8);
+    if (hard && (range(n + 1).some((i) => A(i) === B(i)) || wrongA === B(n) || wrongB === A(n) || wrongA === wrongB)) return null;
+    const draw = ({ a, b, c }) => scene([
+      ...ring.map(([x, y], place) => ({ kind: "rect", x: 13 + x * 19, y: 13 + y * 19, w: 19, h: 19, fill: place === a ? BLACK : hard && place === b ? ORANGE : WHITE })),
+      { kind: "rect", x: 32, y: 32, w: 19, h: 19, fill: c },
+    ]);
+    const move = (d) => `${steps(Math.abs(d), "משבצת אחת", "משבצות")} ${withClock(d)}`;
+    const rules = { a: [A(n), wrongA], c: [mid(n), mid(n + 1)] };
+    if (hard) rules.b = [B(n), wrongB];
+    return {
+      sequence: range(n).map((i) => draw({ a: A(i), b: B(i), c: mid(i) })),
+      ...mixed((v) => draw({ b: B(n), ...v }), rules),
+      explain: `המשבצת השחורה מתקדמת לאורך המסגרת ${move(da)} בכל צעד${hard ? `, והכתומה ${move(db)}` : ""}. המשבצת האמצעית מחליפה צבעים במחזור של ${middle.length}: ${colorList(middle)}.`,
+    };
+  }
+
+  // A clock face with two hands that move at different speeds.
+  function clock(hard) {
+    const n = hard ? 4 : 5;
+    const dirLong = pick([1, -1]);
+    const stepLong = hard ? 1 : pick([1, 2, 3]);
+    const stepShort = pick([1, -1, 2, -2, 3, -3].filter((d) => d !== dirLong * stepLong));
+    const l0 = int(0, 11);
+    const s0 = int(0, 11);
+    const long = (i) => mod(l0 + dirLong * (hard ? (i * (i + 1)) / 2 : stepLong * i), 12);
+    const short = (i) => mod(s0 + stepShort * i, 12);
+    const wrongLong = hard ? mod(long(n) - dirLong, 12) : mod(long(n) + dirLong, 12);
+    const wrongShort = mod(short(n) + pick([1, -1]), 12);
+    if (range(n + 1).some((i) => long(i) === short(i)) || wrongLong === short(n) || wrongShort === long(n) || wrongLong === wrongShort) return null;
+    const draw = ({ l, s }) => scene([
+      { kind: "ellipse", w: 58, h: 58, fill: WHITE },
+      ...range(12).map((i) => ({ kind: "ellipse", w: i % 3 ? 0.6 : 2.4, h: i % 3 ? 0.6 : 2.4, x: 32 + 24.5 * Math.sin((i * Math.PI) / 6), y: 32 - 24.5 * Math.cos((i * Math.PI) / 6), fill: BLACK })),
+      { kind: "line", h: 20, w: 3, rotate: l * 30, fill: BLACK },
+      { kind: "line", h: 12, w: 5, rotate: s * 30, fill: ORANGE },
+    ]);
+    const hours = (k) => (k === 1 ? "שעה אחת" : k === 2 ? "שעתיים" : `${k} שעות`);
+    return {
+      sequence: range(n).map((i) => draw({ l: long(i), s: short(i) })),
+      ...mixed(draw, { l: [long(n), wrongLong], s: [short(n), wrongShort] }),
+      explain: `כל מחוג זז לפי חוק משלו. השחור זז ${withClock(dirLong)}, ${hard ? "ובכל צעד בשעה אחת יותר: 1, 2, 3, ועכשיו 4" : `${hours(stepLong)} בכל צעד`}. הכתום זז ${withClock(stepShort)}, ${hours(Math.abs(stepShort))} בכל צעד.`,
+    };
+  }
+
+  // Coloured arrows that turn.
+  function arrows(hard) {
+    const turns = hard ? pick([[135, -45], [90, 45], [-90, -45], [-135, 45], [90, 135]]) : [pick([90, -90, 45, -45, 135, -135])];
+    const n = hard ? 6 : 5;
+    const angles = [pick([0, 90, 180, 270])];
+    for (let i = 0; i < n; i += 1) angles.push(mod(angles[i] + turns[i % turns.length], 360));
+    const colors = distinct(3, BRIGHT);
+    const sizes = [46, 46, 27, 27];
+    const size = (i) => (hard ? sizes[i % 4] : 46);
+    const draw = ({ angle, fill, big }) => scene([{ kind: "arrow", size: big, rotate: angle, fill }]);
+    const slip = hard ? mod(angles[n - 1] + turns[n % 2], 360) : pick([mod(angles[n] + 180, 360), angles[n - 1]]);
+    const rules = { angle: [angles[n], slip], fill: [colors[n % 3], colors[(n + pick([1, 2])) % 3]] };
+    if (hard) rules.big = [size(n), size(n) === 46 ? 27 : 46];
+    const turnText = (d) => `${Math.abs(d)} מעלות ${withClock(d)}`;
+    return {
+      sequence: range(n).map((i) => draw({ angle: angles[i], fill: colors[i % 3], big: size(i) })),
+      ...mixed((v) => draw({ big: size(n), ...v }), rules),
+      explain: `${hard ? `הסיבוב של החץ מתחלף: פעם ${turnText(turns[0])}, ופעם ${turnText(turns[1])}` : `החץ מסתובב בכל צעד ${turnText(turns[0])}`}. הצבעים חוזרים במחזור של שלושה: ${colorList(colors)}.${hard ? " גם הגודל חוזר על עצמו: שני חיצים גדולים, ואחריהם שני קטנים." : ""}`,
+    };
+  }
+
+  // Four different shapes that change corners, with a colour that goes its own way.
+  function corners(hard) {
+    const spots = [[17, 17], [47, 17], [47, 47], [17, 47]];
+    const kinds = distinct(4, ["circle", "square", "triangle", "star", "cross"]);
+    const dir = pick([1, -1]);
+    const colors = distinct(3, [BLACK, ORANGE, BLUE, GREEN]);
+    const n = hard ? 5 : 4;
+    const s = int(0, 3);
+    const shift = (i) => mod(dir * i, 4);
+    const at = (i) => (hard ? mod(s - dir * i, 4) : mod(s + dir * i, 4)); // the corner with the colour
+    const draw = ({ turn, corner, fill }) => scene(spots.map(([x, y], spot) => ({ kind: kinds[mod(spot - turn, 4)], x, y, size: 25, fill: spot === corner ? fill : WHITE })));
+    const rules = { turn: [shift(n), shift(n + 2)], fill: [colors[n % 3], colors[(n + 1) % 3]] };
+    if (hard) rules.corner = [at(n), at(n + 1)];
+    return {
+      sequence: range(n).map((i) => draw({ turn: shift(i), corner: at(i), fill: colors[i % 3] })),
+      ...mixed((v) => draw({ corner: hard ? at(n) : mod(s + v.turn, 4), ...v }), rules),
+      explain: `בכל צעד ארבע הצורות עוברות לפינה הבאה ${withClock(dir)}. ${hard ? `הצבע זז בנפרד, פינה אחת ${withClock(-dir)}` : "הצבע נשאר תמיד על אותה צורה"}, והוא מתחלף במחזור של שלושה: ${colorList(colors)}.`,
+    };
+  }
+
+  const EASY = {
+    trail: () => trail(false),
+    stretch: () => stretch(false),
+    columns: () => columns(false),
+    board: () => board(false),
+    clock: () => clock(false),
+    arrows: () => arrows(false),
+    corners: () => corners(false),
     twoWheel() {
       const a0 = int(0, 7);
       const b0 = int(0, 7);
@@ -1904,24 +1969,6 @@ function buildDiagramQuestions(rand, level) {
         explain: `הצורה החיצונית עוברת במחזור של שלוש (${kinds.map((k) => KIND[k]).join(", ")}), והצורה הפנימית היא תמיד הצורה החיצונית מהשלב הקודם. הצבע של הצורה הפנימית מתחלף בכל צעד.`,
       };
     },
-    spin() {
-      const base = pick([30, 45]);
-      const start = pick([0, 90, 180, 270]);
-      const angle = (i) => mod(start + (base * i * (i + 1)) / 2, 360);
-      const frame = (i) => ({ kind: "arrow", rotate: angle(i), dots: i % 2 });
-      const n = 5;
-      const answer = frame(n);
-      return {
-        sequence: range(n).map(frame),
-        answer,
-        wrong: [
-          { ...answer, rotate: mod(angle(n - 1) + base * (n - 1), 360) },
-          { ...answer, rotate: mod(answer.rotate + base, 360) },
-          { ...answer, dots: 1 - answer.dots },
-        ],
-        explain: `החץ מסתובב עם כיוון השעון, והסיבוב גדל בכל צעד: ${base}, ${base * 2}, ${base * 3}, ${base * 4}, ועכשיו ${base * 5} מעלות. במקביל הנקודה מופיעה רק בכל צעד שני.`,
-      };
-    },
     weave() {
       const rot = pick([90, -90]);
       const kind = pick(["triangle", "arrow"]);
@@ -1966,14 +2013,103 @@ function buildDiagramQuestions(rand, level) {
     },
   };
 
-  // Hand-written items always had the answer first; spread it over the four options.
-  QUESTIONS.shapes.forEach((question) => {
-    const correct = question.choices[question.answer];
-    question.choices = shuffle(question.choices);
-    question.answer = question.choices.indexOf(correct);
-  });
+  const HARD = {
+    trail: () => trail(true),
+    stretch: () => stretch(true),
+    columns: () => columns(true),
+    board: () => board(true),
+    clock: () => clock(true),
+    arrows: () => arrows(true),
+    corners: () => corners(true),
+    // A hook that is turned in one step and mirrored in the next.
+    hook() {
+      const d = pick([90, -90]);
+      const n = pick([4, 5]);
+      const colors = distinct(3, BRIGHT);
+      const turn = ({ rotate, mirror }) => ({ rotate: mod(rotate + d, 360), mirror });
+      const flip = ({ rotate, mirror }) => ({ rotate: mod(-rotate, 360), mirror: !mirror });
+      const states = [{ rotate: pick([0, 90, 180, 270]), mirror: rand() < 0.5 }];
+      for (let i = 0; i < n; i += 1) states.push(i % 2 ? flip(states[i]) : turn(states[i]));
+      const draw = ({ state, fill }) => scene([{ kind: "hook", ...state, fill }]);
+      const last = states[n - 1];
+      return {
+        sequence: range(n).map((i) => draw({ state: states[i], fill: colors[i % 3] })),
+        ...mixed(draw, { state: [states[n], n % 2 ? flip(last) : turn(last)], fill: [colors[n % 3], colors[(n + 1) % 3]] }),
+        explain: `שתי פעולות מתחלפות: בצעד אחד הצורה מסתובבת ברבע סיבוב ${withClock(d)}, ובצעד הבא היא מתהפכת מימין לשמאל כמו במראה. עכשיו תורו של ${n % 2 ? "הסיבוב" : "ההיפוך"}. הצבעים חוזרים במחזור של שלושה: ${colorList(colors)}.`,
+      };
+    },
+    // Three shapes one inside the other; a new one enters from outside and pushes the rest inwards.
+    layers() {
+      const kinds = distinct(4, ["circle", "square", "diamond", "pentagon"]);
+      const names = { ...KIND, diamond: "מעוין" };
+      const color = pick([BLACK, ORANGE, BLUE]);
+      const s = int(0, 2);
+      const n = 5;
+      const sizes = [60, 35, 15];
+      const draw = ({ order, at }) => scene(order.map((kind, layer) => ({ kind: kind === "diamond" ? "square" : kind, rotate: kind === "diamond" ? 45 : 0, size: sizes[layer], fill: layer === at ? color : WHITE })));
+      const order = (i) => [0, 1, 2].map((layer) => kinds[mod(i - layer, 4)]);
+      const at = (i) => mod(s - i, 3);
+      const [x, y, z] = order(n);
+      return {
+        sequence: range(n).map((i) => draw({ order: order(i), at: at(i) })),
+        ...mixed(draw, { order: [order(n), [x, z, y]], at: [at(n), at(n + 1)] }),
+        explain: `בכל צעד צורה חדשה עוטפת את הקודמות, וכל צורה נדחפת שכבה אחת פנימה. הצורות החיצוניות חוזרות במחזור של ארבע: ${kinds.map((kind) => names[kind]).join(", ")}. הצבע נע הפוך, שכבה אחת החוצה בכל צעד, ומהשכבה החיצונית הוא חוזר לפנימית.`,
+      };
+    },
+    orbitGrow() {
+      const kinds = distinct(3, ["circle", "square", "hexagon", "pentagon", "star"]);
+      const s = int(0, 7);
+      const fill = pick([BLACK, WHITE]);
+      const pos = (i) => mod(s + (i * (i + 1)) / 2, 8);
+      const frame = (i) => ({ kind: kinds[i % 3], size: 40, fill, orbit: pos(i) });
+      const n = 5;
+      const answer = frame(n);
+      return {
+        sequence: range(n).map(frame),
+        answer,
+        wrong: [
+          { ...answer, orbit: mod(pos(n - 1) + n - 1, 8) },
+          { ...answer, orbit: mod(pos(n) + 1, 8) },
+          { ...answer, kind: kinds[(n + 1) % 3] },
+        ],
+        explain: `הנקודה הכתומה מתקדמת עם כיוון השעון, ובכל צעד במקום אחד יותר: 1, 2, 3, 4, ועכשיו 5. במקביל הצורות חוזרות במחזור של שלוש (${kinds.map((k) => KIND[k]).join(", ")}).`,
+      };
+    },
+    spin() {
+      const base = pick([30, 45]);
+      const start = pick([0, 90, 180, 270]);
+      const angle = (i) => mod(start + (base * i * (i + 1)) / 2, 360);
+      const frame = (i) => ({ kind: "arrow", rotate: angle(i), dots: i % 2 });
+      const n = 5;
+      const answer = frame(n);
+      return {
+        sequence: range(n).map(frame),
+        answer,
+        wrong: [
+          { ...answer, rotate: mod(angle(n - 1) + base * (n - 1), 360) },
+          { ...answer, rotate: mod(answer.rotate + base, 360) },
+          { ...answer, dots: 1 - answer.dots },
+        ],
+        explain: `החץ מסתובב עם כיוון השעון, והסיבוב גדל בכל צעד: ${base}, ${base * 2}, ${base * 3}, ${base * 4}, ועכשיו ${base * 5} מעלות. במקביל הנקודה מופיעה רק בכל צעד שני.`,
+      };
+    },
+  };
 
-  const TARGET = 48;
+  // The same idea as in `mixed`, for families that list their wrong options one by one: when two of them break
+  // different rules, the third option breaks both.
+  function crossed(answer, wrong) {
+    const broken = wrong.map((option) => Object.keys(option).filter((key) => canon(option[key]) !== canon(answer[key])));
+    for (let i = 0; i < wrong.length; i += 1) {
+      for (let j = i + 1; j < wrong.length; j += 1) {
+        const [a, b] = [broken[i], broken[j]];
+        if (a.length !== 1 || b.length !== 1 || a[0] === b[0] || answer.kind === "scene") continue;
+        return [wrong[i], wrong[j], { ...wrong[i], [b[0]]: wrong[j][b[0]] }];
+      }
+    }
+    return wrong;
+  }
+
+  const TARGET = 72;
   [["easy", EASY], ["hard", HARD]].forEach(([level, kinds]) => {
     const names = Object.keys(kinds);
     const cap = Math.ceil(TARGET / names.length) + 2;
@@ -1985,7 +2121,7 @@ function buildDiagramQuestions(rand, level) {
       if (made[name] >= Math.min(cap, Math.floor(i / (40 * names.length)) + 1)) continue;
       const q = kinds[name]();
       if (!q) continue;
-      const all = [q.answer, ...q.wrong];
+      const all = [q.answer, ...crossed(q.answer, q.wrong)];
       if (new Set(all.map(canon)).size !== 4) continue;
       const key = `shapes:${canon(q.sequence)}`;
       if (keys.has(key)) continue;

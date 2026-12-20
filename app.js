@@ -453,7 +453,7 @@ const CATEGORY_GUIDES = {
   shapes: {
     lead: "סדרת צורות מתקדמת לפי כמה חוקים במקביל, וצריך לבחור את הצורה הבאה.",
     rules: [
-      "כל תכונה יכולה להשתנות בנפרד: סוג הצורה, סיבוב, מילוי, גודל ומספר הנקודות.",
+      "כל תכונה יכולה להשתנות בנפרד: סוג הצורה, מיקום, סיבוב, צבע, גודל וכמות.",
       "המסיחים דומים מאוד לצורה הנכונה.",
       "חוק אחד נכון לא מספיק אם תכונה אחרת לא מתאימה.",
     ],
@@ -3699,7 +3699,7 @@ function shapeElement(kind, size, fill, sides = 0, width = 2.2) {
     const pts = [[-b, -a], [b, -a], [b, -b], [a, -b], [a, b], [b, b], [b, a], [-b, a], [-b, b], [-a, b], [-a, -b], [-b, -b]];
     return `<polygon points="${pts.map(([x, y]) => `${32 + x},${32 + y}`).join(" ")}" fill="${fill}" ${stroke}/>`;
   }
-  if (kind === "arrow") return `<polygon points="12,26 36,26 36,18 52,32 36,46 36,38 12,38" fill="#1c1b19" stroke="#1c1b19" stroke-width="1.5"/>`;
+  if (kind === "arrow") return `<polygon points="12,26 36,26 36,18 52,32 36,46 36,38 12,38" fill="${fill}" ${stroke}/>`;
   return "";
 }
 
@@ -3728,7 +3728,26 @@ const GROUP_LAYOUT = {
   9: [[18, 18], [32, 18], [46, 18], [18, 32], [32, 32], [46, 32], [18, 46], [32, 46], [46, 46]],
 };
 
+// One piece of a "scene": a small drawing made of several shapes, each with its own place, size and angle.
+function sceneItem(item) {
+  const { kind, x = 32, y = 32, size = 46, fill = "#1c1b19", rotate = 0, mirror = false, w = 0, h = 0 } = item;
+  const stroke = 'stroke="#1c1b19" stroke-width="2" stroke-linejoin="round"';
+  const free = {
+    line: () => `<line x1="0" y1="0" x2="0" y2="${-h}" stroke="${fill}" stroke-width="${w}" stroke-linecap="round"/>`,
+    rect: () => `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" fill="${fill}" ${stroke}/>`,
+    ellipse: () => `<ellipse rx="${w / 2}" ry="${h / 2}" fill="${fill}" ${stroke}/>`,
+    peak: () => `<polygon points="0,${-h / 2} ${w / 2},${h / 2} ${-w / 2},${h / 2}" fill="${fill}" ${stroke}/>`,
+    rhombus: () => `<polygon points="0,${-h / 2} ${w / 2},0 0,${h / 2} ${-w / 2},0" fill="${fill}" ${stroke}/>`,
+    hook: () => `<polygon points="-11,-20 15,-20 15,-9 0,-9 0,20 -11,20" fill="${fill}" ${stroke}/>`,
+  };
+  const drawn = free[kind] ? free[kind]()
+    : kind === "arrow" ? `<g transform="scale(${size / 46}) translate(-32 -32)">${shapeElement(kind, 46, fill)}</g>`
+      : `<g transform="translate(-32 -32)">${shapeElement(kind, size, fill, item.sides, 2)}</g>`;
+  return `<g transform="translate(${x} ${y}) rotate(${rotate})${mirror ? " scale(-1 1)" : ""}">${drawn}</g>`;
+}
+
 function shapeSvg(shape) {
+  if (shape.kind === "scene") return `<svg width="64" height="64" viewBox="0 0 64 64">${shape.items.map(sceneItem).join("")}</svg>`;
   const size = shape.size || 46;
   const fill = shape.fill || "#1c1b19";
   const rotate = shape.rotate || 0;
