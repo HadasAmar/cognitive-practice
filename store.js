@@ -91,6 +91,7 @@ function saveHistory(entries) {
 function syncHistory(profileId, previous, entries) {
   if (!String(profileId).startsWith("acct-") || !window.Auth?.history) return;
   if (!entries.length) {
+    clearSeen(); // the server clears it together with the history
     window.Auth.history.clear().catch(() => {});
     return;
   }
@@ -118,6 +119,53 @@ function loadHistoryFor(profileId) {
   return Array.isArray(rows) ? rows : [];
 }
 
+// ---------------------------------------------------------------- questions already met
+
+// Per topic, short question keys from the oldest to the latest. The draw (questions.js) prefers what is not here.
+// seenPending holds what the server has not got yet; it goes up once per round, not once per question.
+let seenKeys = {};
+let seenPending = {};
+
+function seenIn(sectionId) {
+  return seenKeys[sectionId] || [];
+}
+
+function pushSeen(target, sectionId, keys) {
+  const fresh = new Set(keys);
+  target[sectionId] = (target[sectionId] || []).filter((key) => !fresh.has(key)).concat([...fresh]);
+}
+
+function noteSeen(sectionId, question) {
+  const key = questionKey(sectionId, question);
+  pushSeen(seenKeys, sectionId, [key]);
+  pushSeen(seenPending, sectionId, [key]);
+}
+
+function clearSeen() {
+  seenKeys = {};
+  seenPending = {};
+}
+
+// The server's list, with whatever this page has not sent yet on top.
+function setSeen(fromServer) {
+  seenKeys = { ...fromServer };
+  Object.entries(seenPending).forEach(([sectionId, keys]) => pushSeen(seenKeys, sectionId, keys));
+}
+
+// Sends what is waiting. If it fails, it waits for the next time.
+function flushSeen() {
+  const profileId = readStore().activeId;
+  if (!Object.keys(seenPending).length || !String(profileId).startsWith("acct-") || !window.Auth?.seen) return;
+  const batch = seenPending;
+  seenPending = {};
+  window.Auth.seen.save(batch).catch(() => {
+    if (readStore().activeId !== profileId) return;
+    const later = seenPending;
+    seenPending = batch;
+    Object.entries(later).forEach(([sectionId, keys]) => pushSeen(seenPending, sectionId, keys));
+  });
+}
+
 // Signed-in accounts get their own profile, keyed by the account id.
 function upsertAccountProfile({ uid, name, email }) {
   const current = readStore();
@@ -136,5 +184,6 @@ function upsertAccountProfile({ uid, name, email }) {
 }
 
 function clearActiveProfile() {
+  clearSeen();
   writeStore(emptyStore());
 }

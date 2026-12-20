@@ -8,6 +8,7 @@ const express = require("express");
 const { connect } = require("./db");
 const { authRouter, loadSession, requireAccess, AuthError, GOOGLE_CLIENT_ID } = require("./auth");
 const { historyRouter } = require("./history");
+const { seenRouter } = require("./seen");
 const { contactRouter } = require("./contact");
 const { subscriptionRouter } = require("./subscription");
 const { adminRouter, adminPages } = require("./admin");
@@ -88,6 +89,7 @@ async function main() {
   api.get("/config", (_req, res) => res.json({ googleClientId: GOOGLE_CLIENT_ID || null }));
   api.use("/auth", authRouter(db));
   api.use("/history", requireAccess, historyRouter(db));
+  api.use("/seen", requireAccess, seenRouter(db));
   api.use("/subscription", subscriptionRouter(db));
   api.use("/contact", contactRouter(db));
   api.use("/admin", adminRouter(db));

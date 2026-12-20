@@ -154,6 +154,7 @@ function adminRouter(db) {
   const router = express.Router();
   const users = db.collection("users");
   const attempts = db.collection("attempts");
+  const seen = db.collection("seen");
   const messages = db.collection("messages");
   const sessions = db.collection("sessions");
   const tokens = db.collection("tokens");
@@ -350,7 +351,7 @@ function adminRouter(db) {
 
   router.delete("/users/:id/history", async (req, res) => {
     const user = await findRegularUser(req.params.id);
-    await attempts.deleteMany({ userId: user._id });
+    await Promise.all([attempts.deleteMany({ userId: user._id }), seen.deleteMany({ userId: user._id })]);
     res.json({ ok: true });
   });
 
@@ -359,7 +360,7 @@ function adminRouter(db) {
     const user = await findRegularUser(req.params.id);
     const userId = user._id;
     await Promise.all([sessions.deleteMany({ userId }), tokens.deleteMany({ userId })]);
-    await attempts.deleteMany({ userId });
+    await Promise.all([attempts.deleteMany({ userId }), seen.deleteMany({ userId })]);
     await messages.updateMany({ userId }, { $set: { userId: null } });
     await users.deleteOne({ _id: userId });
     res.json({ ok: true });

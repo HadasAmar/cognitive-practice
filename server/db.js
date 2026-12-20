@@ -23,6 +23,8 @@ async function connect() {
     db.collection("tokens").createIndex({ userId: 1, type: 1 }),
     db.collection("attempts").createIndex({ userId: 1, id: 1 }, { unique: true }),
     db.collection("attempts").createIndex({ userId: 1, at: -1 }),
+    // One document per user and topic (server/seen.js).
+    db.collection("seen").createIndex({ userId: 1, sectionId: 1 }, { unique: true }),
     // For the admin area.
     db.collection("attempts").createIndex({ at: -1 }),
     db.collection("messages").createIndex({ createdAt: -1 }),

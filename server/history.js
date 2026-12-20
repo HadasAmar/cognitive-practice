@@ -67,7 +67,10 @@ function historyRouter(db) {
   });
 
   router.delete("/", async (req, res) => {
-    await attempts.deleteMany({ userId: req.user._id });
+    await Promise.all([
+      attempts.deleteMany({ userId: req.user._id }),
+      db.collection("seen").deleteMany({ userId: req.user._id }),
+    ]);
     res.json({ ok: true });
   });
 

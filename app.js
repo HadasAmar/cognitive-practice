@@ -10,6 +10,8 @@ const CHOICE_LETTERS = ["א", "ב", "ג", "ד", "ה", "ו", "ז", "ח"];
 
 // Focus screens: no grid paper, no Tai, no navigation. Only the question.
 const FOCUS_MODES = new Set(["manual", "examples", "gate", "test", "exam-gate", "exam-part"]);
+// Inside a round: the questions met so far are saved together when it ends.
+const ROUND_MODES = new Set(["manual", "examples", "gate", "test"]);
 const GRID_MODES = new Set(["home", "results", "progress", "profiles", "exam-results", "welcome", "subscription"]);
 const NAV_FOR_MODE = {
   home: "home",
@@ -219,6 +221,7 @@ function clearTimers() {
 }
 
 function setScreen(mode) {
+  if (!ROUND_MODES.has(mode)) flushSeen(); // one save per round
   state.mode = mode;
   document.body.classList.toggle("focus", FOCUS_MODES.has(mode));
   document.body.classList.toggle("grid-paper", GRID_MODES.has(mode));
@@ -746,7 +749,11 @@ window.onAuthChange = async (user) => {
     if (hasAccess()) {
       try {
         // The server holds the history. Rows from this visit that have not gone up yet go up now.
-        const { rows, practiced } = await window.Auth.history.load();
+        const [{ rows, practiced }, seen] = await Promise.all([
+          window.Auth.history.load(),
+          window.Auth.seen.load().catch(() => null), // without it the draw is simply random
+        ]);
+        if (seen) setSeen(seen);
         account.practiced = new Set(practiced);
         const missing = mergeServerHistory(profile.id, rows);
         if (missing.length) window.Auth.history.save(missing.slice(-50)).catch(() => {});
@@ -762,6 +769,12 @@ window.onAuthChange = async (user) => {
   if (FOCUS_MODES.has(state.mode) || state.exam) return;
   showEntry();
 };
+
+// Leaving in the middle of a round still saves the questions met in it.
+window.addEventListener("pagehide", flushSeen);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") flushSeen();
+});
 
 window.onAuthFailed = () => {
   account.ready = true;
@@ -1415,7 +1428,7 @@ function demoQuestions(sectionId) {
   });
   const count = Math.min(DEMO_PER_SECTION, pool.length);
   const step = pool.length / count;
-  return Array.from({ length: count }, (_, i) => pool[Math.floor(i * step)]);
+  return Array.from({ length: count }, (_, i) => shuffleChoices(sectionId, pool[Math.floor(i * step)]));
 }
 
 function examQuestionCount(section) {
@@ -2513,6 +2526,7 @@ function renderExample() {
   const examples = exampleQuestions();
   const question = examples[state.exampleIndex];
   const last = state.exampleIndex === examples.length - 1;
+  noteSeen(section.id, question);
   focusBar({ count: `דוגמה ${state.exampleIndex + 1} מתוך ${examples.length} · בלי שעון` });
   window.scrollTo(0, 0);
 
@@ -2685,6 +2699,7 @@ function renderTest() {
   const question = questions[state.testIndex];
   const selected = state.answers[state.testIndex];
   const isLast = state.testIndex === questions.length - 1;
+  if (!state.exam?.demo) noteSeen(section.id, question);
   const unanswered = state.answers.filter((answer) => answer === null).length;
   focusBar({ count: `שאלה <span class="mono">${state.testIndex + 1}</span> מתוך <span class="mono">${questions.length}</span>`, timer: true });
   updateTimerDisplay();

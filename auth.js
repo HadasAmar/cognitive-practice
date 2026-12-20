@@ -1,11 +1,12 @@
 // Talks to the site's own server (/api) for accounts and history.
 // Exposes window.Auth and reports every sign-in change to window.onAuthChange(user | null).
 (() => {
-  async function api(path, { method = "GET", body } = {}) {
+  async function api(path, { method = "GET", body, keepalive = false } = {}) {
     let response;
     try {
       response = await fetch(`/api${path}`, {
         method,
+        keepalive, // lets a small save finish while the page is closing
         credentials: "same-origin",
         headers: body ? { "Content-Type": "application/json" } : {},
         body: body ? JSON.stringify(body) : undefined,
@@ -65,6 +66,12 @@
       load: () => api("/history").then((data) => ({ rows: data.rows || [], practiced: data.practiced || [] })),
       save: (rows) => post("/history", { rows }),
       clear: () => api("/history", { method: "DELETE" }),
+    },
+
+    // Questions this account has already met: { sectionId: [keys, oldest first] }.
+    seen: {
+      load: () => api("/seen").then((data) => data.seen || {}),
+      save: (seen) => api("/seen", { method: "POST", body: { seen }, keepalive: true }),
     },
   };
 

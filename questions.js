@@ -1568,6 +1568,65 @@ function questionsForLevel(sectionId, level) {
   return exact.concat(other);
 }
 
+// A short, stable name for a question (a 32-bit hash of its content). An edited question counts as a new one.
+const questionKeys = new WeakMap();
+function questionKey(sectionId, question) {
+  if (question.seenKey) return question.seenKey;
+  if (!questionKeys.has(question)) {
+    const text = questionFingerprint(sectionId, question);
+    let hash = 2166136261;
+    for (let i = 0; i < text.length; i += 1) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
+    questionKeys.set(question, (hash >>> 0).toString(36));
+  }
+  return questionKeys.get(question);
+}
+
+// Random order, but new items first, and then the ones met longest ago.
+// rank: -1 = never met, otherwise the place in the list of met questions (higher = more recent).
+function freshFirst(list, rank) {
+  return shuffleList(list)
+    .map((item) => ({ item, rank: rank(item) }))
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ item }) => item);
+}
+
+function seenRank(sectionId) {
+  const places = new Map(seenIn(sectionId).map((key, index) => [key, index]));
+  return (question) => places.get(questionKey(sectionId, question)) ?? -1;
+}
+
+// In these topics the answers are a fixed list (line א to ה, the states of the panel), so their order stays.
+const FIXED_CHOICES = new Set(["instructions", "nabiya"]);
+const LAST_CHOICE = "אף תשובה לא נכונה";
+
+// Explanations that go over the answers one by one ("באפשרות 2 …") follow the new order, with the letters on the buttons.
+function explainInOrder(explain, order) {
+  const sentence = /באפשרות (\d)([^.]*\.)/g;
+  const about = [...String(explain || "").matchAll(sentence)]
+    .map((match) => ({ place: order.indexOf(Number(match[1]) - 1), rest: match[2] }))
+    .sort((a, b) => a.place - b.place);
+  if (!about.length) return explain;
+  return String(explain).replace(sentence, () => {
+    const { place, rest } = about.shift();
+    return `באפשרות ${"אבגדהוזח"[place]}׳${rest}`;
+  });
+}
+
+// A copy of the question with its answers in a new order. The answer is either the text itself or its place.
+function shuffleChoices(sectionId, question) {
+  if (!Array.isArray(question.choices) || FIXED_CHOICES.has(sectionId)) return question;
+  const places = question.choices.map((_, index) => index);
+  const isLast = (index) => question.choices[index] === LAST_CHOICE;
+  const order = shuffleList(places.filter((index) => !isLast(index))).concat(places.filter(isLast));
+  return {
+    ...question,
+    seenKey: questionKey(sectionId, question),
+    choices: order.map((index) => question.choices[index]),
+    explain: explainInOrder(question.explain, order),
+    answer: typeof question.answer === "number" ? order.indexOf(question.answer) : question.answer,
+  };
+}
+
 // Diagram questions come in groups that share one diagram; keep each group together.
 function drawDiagramSession(level, draw) {
   const groups = new Map();
@@ -1576,13 +1635,17 @@ function drawDiagramSession(level, draw) {
     if (!groups.has(id)) groups.set(id, []);
     groups.get(id).push(question);
   });
-  const pool = shuffleList([...groups.values()]);
+  const rank = seenRank("diagram");
+  const pool = freshFirst([...groups.values()], (group) => Math.max(...group.map(rank)));
   const examples = draw.examples ? pool.shift().slice(0, draw.examples) : [];
-  const test = [];
+  const picked = [];
+  let left = draw.test;
   pool.forEach((group) => {
-    if (test.length < draw.test) test.push(...group.slice(0, draw.test - test.length));
+    if (left <= 0) return;
+    picked.push(group.slice(0, left));
+    left -= group.length;
   });
-  return { examples, test };
+  return { examples, test: shuffleList(picked).flat() };
 }
 
 function sessionDraw(sectionId, level, mode) {
@@ -1592,15 +1655,22 @@ function sessionDraw(sectionId, level, mode) {
 }
 
 function drawSessionQuestions(sectionId, level, mode = "practice") {
+  const { examples, test } = pickSessionQuestions(sectionId, level, mode);
+  const ready = (list) => list.map((question) => shuffleChoices(sectionId, question));
+  return { examples: ready(examples), test: ready(test) };
+}
+
+function pickSessionQuestions(sectionId, level, mode) {
   const draw = sessionDraw(sectionId, level, mode);
   if (sectionId === "diagram" && QUESTIONS.diagram.some((question) => question.diagram?.main)) {
     return drawDiagramSession(level, draw);
   }
-  const pool = shuffleList(questionsForLevel(sectionId, level));
+  const rank = seenRank(sectionId);
+  const pool = freshFirst(questionsForLevel(sectionId, level), rank);
   // An exam part is long: when the level's own bank is too small, the other level fills in.
   if (mode === "exam") {
     const own = new Set(pool);
-    pool.push(...shuffleList((QUESTIONS[sectionId] || []).filter((question) => !own.has(question))));
+    pool.push(...freshFirst((QUESTIONS[sectionId] || []).filter((question) => !own.has(question)), rank));
   }
   const need = draw.examples + draw.test;
   const picked = [];
@@ -1616,7 +1686,7 @@ function drawSessionQuestions(sectionId, level, mode = "practice") {
   const exampleCount = Math.min(draw.examples, picked.length);
   return {
     examples: picked.slice(0, exampleCount),
-    test: picked.slice(exampleCount, exampleCount + draw.test),
+    test: shuffleList(picked.slice(exampleCount, exampleCount + draw.test)),
   };
 }
 
