@@ -881,7 +881,7 @@ function topicsOverviewHtml() {
     <section class="topics" aria-labelledby="topics-title">
       <header class="topics-head">
         <h2 id="topics-title">מה מחכה לך בפנים?</h2>
-        <p><b>${SECTIONS.length}</b> נושאים. בכל אחד מתחילים בדוגמאות רגועות עם הסבר, ורק אחר כך יש שעון.</p>
+        <p>האתר מכיל <b>${SECTIONS.length}</b> נושאים שונים. בכל אחד מהנושאים מתחילים עם דוגמאות פשוטות והסבר כללי, ומשם עוברים לתרגול אמיתי עם טיימר.</p>
       </header>
       ${groups.map((group) => `
         <div class="topics-row">
@@ -1344,7 +1344,7 @@ function showSubscription({ again = false } = {}) {
   app.innerHTML = `
     <section class="page-head subscription-head">
       <div class="greet">
-        <h1>שלום, ${escapeXml(getActiveProfile().name)}.</h1>
+        <h1>שלום ${escapeXml(getActiveProfile().name)}.</h1>
         <p class="greet-sub">${endsAt
           ? `המנוי שלך הסתיים ב־${formatLongDate(endsAt)}. בא לך <em>להמשיך</em>?`
           : "נשאר רק לפתוח <em>מנוי</em>, ואפשר להתחיל לתרגל."}</p>
@@ -1356,14 +1356,14 @@ function showSubscription({ again = false } = {}) {
       <div class="welcome-side">
         ${tai(waiting ? "cheer" : "pencil", bubble, { size: "s" })}
         <section class="sheet demo-card">
-          <p class="kicker">מנוי אישי</p>
-          <h2>${SUBSCRIPTION_DAYS} יום, והכול פתוח</h2>
-          <p class="price"><bdi>${SUBSCRIPTION_PRICE} ₪</bdi> <span>תשלום אחד ל־${SUBSCRIPTION_DAYS} יום</span></p>
+          <p class="kicker">רכישת מנוי אישי</p>
+          <h2>מנוי תקף ל${SUBSCRIPTION_DAYS} יום, וכולל את כל התכונות</h2>
+          <p class="price"><bdi>${SUBSCRIPTION_PRICE} ₪</bdi> <span>תשלום חד פעמי</span></p>
           <ul class="included">
             <li>כל ${SECTIONS.length} הנושאים, עם דוגמאות, הסברים ורמות שונות</li>
-            <li>מבחן מלא עם שעון, כמו בסימולציה אמיתית</li>
+            <li>מבחן מלא עם טיימר שמהווה סימולציה אמיתית</li>
             <li>גרפים והיסטוריה שנשמרים בחשבון שלך</li>
-            <li>למשתמשת אחת, מכל מכשיר שלך</li>
+            <li>המנוי מיועד למשתמשת אחת</li>
           </ul>
         </section>
       </div>
@@ -1705,7 +1705,7 @@ function showHome() {
   app.innerHTML = `
     <section class="page-head home-head">
       <div class="greet">
-        <h1>שלום, ${escapeXml(profile.name)}.</h1>
+        <h1>שלום ${escapeXml(profile.name)}.</h1>
         <p class="greet-sub">על מה בא לך להתאמן <em>היום</em>?</p>
       </div>
       ${tai("pencil", suggestion.text, { action: suggestionAction(suggestion) })}
