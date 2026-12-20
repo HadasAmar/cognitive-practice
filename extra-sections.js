@@ -2000,258 +2000,141 @@ function buildDiagramQuestions(rand, level) {
 
 // ---------------------------------------------------------------- irrigation station (rules document)
 
+// More rounds for the bank in irrigation.js. The answers come from the same runStation and stationNeed.
 (function buildIrrigationBank() {
   const rand = makeSeededRandom(20261225);
-  const STATUS = ["תקין", "אזהרה", "שגיאה", "תקיעה"];
-  const PARTS = ["מים", "חנקן", "זרחן", "אשלגן", "מגן"];
-  const PIPES = ["מים", "דשן", "מגן"];
-  const PIPE_PARTS = { "מים": [0], "דשן": [1, 2, 3], "מגן": [4] };
-  const TRAY = 24;
+  const PLANTS = Object.keys(STATION_PLANTS);
   const int = (lo, hi) => lo + Math.floor(rand() * (hi - lo + 1));
   const pick = (list) => list[Math.floor(rand() * list.length)];
-  function shuffle(list) {
-    const copy = list.slice();
-    for (let i = copy.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(rand() * (i + 1));
-      [copy[i], copy[j]] = [copy[j], copy[i]];
-    }
-    return copy;
-  }
-  const num = (x) => (x < 0 ? `−${-x}` : String(x));
-  const total = (rec) => rec.reduce((a, b) => a + b, 0);
-  const recipeText = (rec) => rec.map((x, i) => `${PARTS[i]} ${num(x)}`).join(", ");
-  const sumText = (rec) => `${rec.map(num).join(" + ")} = ${num(total(rec))}`;
-  const needs = (rec, pipe) => PIPE_PARTS[pipe].some((i) => rec[i] > 0);
-  function pipesText(closed) {
-    if (!closed.length) return "כל הצינורות פתוחים.";
-    if (closed.length === 1) return `צינור ה${closed[0]} סגור.`;
-    return `צינורות ה${closed[0]} וה${closed[1]} סגורים.`;
+  const extrasOf = (hard) => pick(hard ? [[], ["מזון"], ["תרסיס"], ["מזון", "תרסיס"]] : [[], [], ["מזון"], ["תרסיס"]]);
+  const limit = STATION_RULES.remindBelow;
+
+  // Four different numbers from small to large: the answer, the likely mistakes, and then its neighbours.
+  function options(answer, mistakes) {
+    const near = [2, -2, 4, -4, 6, 8].map((step) => answer + step);
+    const list = [...new Set([answer, ...mistakes, ...near])].filter((x) => Number.isInteger(x) && x >= 0);
+    return list.slice(0, 4).sort((a, b) => a - b);
   }
 
-  // Splits `sum` into positive whole parts on the chosen places; the other places stay 0.
-  function recipe(sum, zeros, step) {
-    const rec = [0, 0, 0, 0, 0];
-    let left = sum / step;
-    const places = shuffle([0, 1, 2, 3, 4]).slice(0, Math.min(5 - zeros, left));
-    places.forEach((place, i) => {
-      const rest = places.length - i - 1;
-      const part = i === places.length - 1 ? left : int(1, Math.max(1, left - rest));
-      rec[place] = part * step;
-      left -= part;
+  function round(hard) {
+    const station = { plant: pick(PLANTS), pots: int(5, hard ? 20 : 14), hot: rand() < (hard ? 0.5 : 0.25), extras: extrasOf(hard), soil: int(1, 6) };
+    const need = stationNeed(station).cups;
+    // Hard rounds end close to a limit: the tank is just enough, or just too small.
+    station.water = hard ? need + pick([-2, -1, 0, 4, limit - 1, limit, limit + 1, limit + 8]) : 5 * int(4, 12);
+    ["fert", "shield"].forEach((tank, i) => {
+      const wanted = station.extras.includes(["מזון", "תרסיס"][i]);
+      station[tank] = rand() < (wanted ? 0.2 : hard ? 0.6 : 0.3) ? 0 : int(1, 3);
     });
-    return rec;
+    if (rand() < 0.25) station.soil = int(7, hard ? 8 : 10);
+    return station.water > 0 && station.water <= STATION_TANK ? station : null;
   }
 
-  // Runs the checks in the order of the document and stops at the first one that fails.
-  function run(v) {
-    const rec = v.rec;
-    const sum = total(rec);
-    const notes = [];
-    const negative = rec.findIndex((x) => x < 0);
-    if (negative >= 0) return { status: "שגיאה", why: `${PARTS[negative]} ${num(rec[negative])} הוא ערך שלילי, וזה אסור: שגיאה. בדיקת המתכון באה ראשונה, אז לא ממשיכים לצינורות ולמשטח.` };
-    const broken = rec.findIndex((x) => !Number.isInteger(x));
-    if (broken >= 0) return { status: "שגיאה", why: `${PARTS[broken]} ${rec[broken]} הוא לא מספר שלם: שגיאה. בדיקת המתכון באה ראשונה, אז לא ממשיכים לצינורות ולמשטח.` };
-    if (sum > 100) return { status: "שגיאה", why: `הסכום הוא ${sumText(rec)}, מעל 100: שגיאה. בדיקת המתכון באה ראשונה, אז לא ממשיכים לצינורות ולמשטח.` };
-    notes.push(`הסכום הוא ${sumText(rec)}, אז המתכון תקין.`);
-    for (const pipe of v.closed) {
-      const used = PIPE_PARTS[pipe].map((i) => `${PARTS[i]} ${rec[i]}`).join(", ");
-      if (needs(rec, pipe)) return { status: "תקיעה", why: `${notes.join(" ")} צינור ה${pipe} סגור, והמתכון צריך ממנו (${used}): תקיעה.` };
-      notes.push(`צינור ה${pipe} סגור, אבל המתכון לא צריך ממנו כלום (${used}), אז זה לא מפריע.`);
-    }
-    const free = TRAY - v.used;
-    const need = v.plant[0] * v.plant[1];
-    if (need > free) return { status: "תקיעה", why: `${notes.join(" ")} השתיל ${v.plant[0]}×${v.plant[1]} תופס ${need} תאים, ופנויים רק ${TRAY} − ${v.used} = ${free}: תקיעה.` };
-    notes.push(`השתיל תופס ${need} תאים, ופנויים ${free}, אז יש מקום.`);
-    if (sum < 40) return { status: "אזהרה", why: `${notes.join(" ")} הסכום ${sum} קטן מ־40: אזהרה (המערכת רצה בכל זאת).` };
-    return { status: "תקין", why: `${notes.join(" ")} הסכום ${sum} הוא 40 ומעלה: תקין.` };
-  }
-
-  // How many things in the scenario are there to trip over.
-  function traps(v) {
-    const sum = total(v.rec);
-    let count = 0;
-    if (v.rec.some((x) => x < 0 || !Number.isInteger(x)) || sum > 100) count += 1;
-    count += v.closed.length;
-    const free = TRAY - v.used;
-    const need = v.plant[0] * v.plant[1];
-    if (need > free) count += 1;
-    if (need === free || need === free + 1) count += 1;
-    if ([39, 40, 100, 101].includes(sum)) count += 1;
-    if (v.closed.includes("דשן") && [1, 2, 3].filter((i) => v.rec[i] > 0).length === 1) count += 1;
-    return count;
-  }
-
-  function plantFor(cells) {
-    const pairs = [];
-    for (let r = 1; r <= 4; r += 1) for (let c = 1; c <= 6; c += 1) if (r * c === cells) pairs.push([r, c]);
-    return pairs.length ? pick(pairs) : null;
-  }
-
-  function scenario(level) {
-    const hard = level === "hard";
-    const step = hard ? 1 : 5;
-    const sum = hard
-      ? pick([int(15, 39), int(40, 99), int(40, 99), 100, 40, 39, int(101, 106)])
-      : pick([5 * int(4, 7), 5 * int(8, 20), 5 * int(8, 20), 5 * int(21, 22)]);
-    const rec = recipe(sum, hard ? pick([0, 1, 1, 2, 3]) : pick([0, 0, 1, 2]), step);
-    if (hard && sum <= 100 && rand() < 0.2) {
-      const i = rec.findIndex((x) => x > 0);
-      if (rand() < 0.5) rec[i] = -int(1, 9);
-      else rec[i] += 0.5;
-    }
-    const closed = [];
-    PIPES.forEach((pipe) => {
-      const chance = needs(rec, pipe) ? (hard ? 0.25 : 0.12) : (hard ? 0.65 : 0.3);
-      if (rand() < chance && closed.length < 2) closed.push(pipe);
-    });
-    const used = hard ? int(0, 20) : int(0, 14);
-    let plant = [int(1, 4), int(1, 5)];
-    if (hard && rand() < 0.45) plant = plantFor(TRAY - used + pick([0, 0, 1])) || plant;
-    return { rec, closed, used, plant };
-  }
-
-  function describe(v) {
-    return `${recipeText(v.rec)}. ${pipesText(v.closed)} במשטח ${v.used} תאים תפוסים, והשתיל החדש בגודל ${v.plant[0]}×${v.plant[1]}.`;
-  }
-
-  function options(answer, candidates) {
-    const out = [String(answer)];
-    for (const c of candidates) {
-      if (out.length === 4) break;
-      if (Number.isInteger(c) && c >= 0 && !out.includes(String(c))) out.push(String(c));
-    }
-    for (let step = 1; out.length < 4; step += 1) {
-      [answer + step, answer - step].forEach((c) => { if (out.length < 4 && c >= 0 && !out.includes(String(c))) out.push(String(c)); });
-    }
-    return shuffle(out);
-  }
-
-  // A valid recipe with every pipe it needs open.
-  function cleanRecipe(lo, hi, zeros = int(0, 2)) {
-    return recipe(int(lo, hi), zeros, 1);
+  // A round that has everything it needs, with at least `spare` cups left.
+  function cleanRound(hard, spare = 0) {
+    const station = round(hard);
+    if (!station) return null;
+    const ready = { ...station, soil: int(1, 6), fert: int(1, 3), shield: int(1, 3) };
+    return runStation(ready).left >= spare && ["הושלם", "תזכורת"].includes(runStation(ready).state) ? ready : null;
   }
 
   const makers = {
-    status(level) {
-      const v = scenario(level);
-      if (level === "hard" && traps(v) < 2) return null;
-      const r = run(v);
-      return { prompt: `${describe(v)} מה יוצג בלוח?`, choices: STATUS.slice(), answer: r.status, explain: r.why, tag: r.status };
+    run(hard) {
+      const station = round(hard);
+      if (!station) return null;
+      const q = stationRun(hard ? "hard" : "easy", station);
+      return { ...q, tag: q.answer };
     },
-    air() {
-      const rec = recipe(5 * int(8, 19), pick([0, 1]), 5);
-      const sum = total(rec);
-      return {
-        prompt: `${recipeText(rec)}. כמה אחוזי אוויר יש במתכון?`,
-        choices: options(100 - sum, [sum, 100 - sum + 5, 100 - sum - 5]),
-        answer: String(100 - sum),
-        explain: `הסכום הוא ${sumText(rec)}. מה שנשאר עד 100 הוא אוויר: 100 − ${sum} = ${100 - sum}.`,
-      };
+    need(hard) {
+      const station = cleanRound(hard);
+      if (!station) return null;
+      const { cups, why } = stationNeed(station);
+      const base = station.pots * STATION_PLANTS[station.plant];
+      return { station, prompt: "כמה כוסות מים ייקח הסבב הזה?", answer: cups, choices: options(cups, [base, base + station.extras.length * 5, cups + 5]), explain: why };
     },
-    cells() {
-      const used = int(0, 14);
-      const plant = [int(1, 4), int(1, 5)];
-      const need = plant[0] * plant[1];
-      const left = TRAY - used - need;
-      if (left < 0) return null;
-      return {
-        prompt: `במשטח ${used} תאים תפוסים. נכנס שתיל בגודל ${plant[0]}×${plant[1]}. כמה תאים יישארו פנויים?`,
-        choices: options(left, [TRAY - need, TRAY - used, TRAY - used - plant[0] - plant[1]]),
-        answer: String(left),
-        explain: `במשטח ${TRAY} תאים, ${used} תפוסים, אז ${TRAY - used} פנויים. השתיל תופס ${plant[0]} × ${plant[1]} = ${need} תאים, ונשארים ${TRAY - used} − ${need} = ${left}.`,
-      };
+    left(hard) {
+      const station = cleanRound(hard);
+      if (!station) return null;
+      const { cups, why } = stationNeed(station);
+      const left = station.water - cups;
+      return { station, prompt: "כמה כוסות מים יישארו במכל אחרי הסבב?", answer: left, choices: options(left, [cups, left + 5, left + station.pots]), explain: `${why} במכל יש ${station.water}, ונשארות ${station.water} − ${cups} = ${left}.` };
     },
-    missing() {
-      const rec = cleanRecipe(40, 95, 0);
-      const air = 100 - total(rec);
-      const others = total(rec.slice(0, 4));
+    most(hard) {
+      const station = cleanRound(hard);
+      if (!station) return null;
+      const { each } = stationNeed(station);
+      const mix = station.extras.length * 5;
+      const forPots = station.water - mix;
+      const answer = Math.floor(forPots / each);
+      if (each === 1 || answer < 4) return null;
+      const spare = forPots - answer * each;
+      const start = mix ? `${mix} כוסות הולכות לערבוב התוספות, ולעציצים נשארות ${station.water} − ${mix} = ${forPots}.` : `כל ${station.water} הכוסות הולכות לעציצים.`;
       return {
-        prompt: `${recipeText(rec.slice(0, 4))}, ומגן לא ידוע. במתכון יש ${air}% אוויר. כמה מגן יש במתכון?`,
-        choices: options(rec[4], [100 - others, others, air, rec[4] + air]),
-        answer: String(rec[4]),
-        explain: `בלי האוויר, הרכיבים מגיעים ל־100 − ${air} = ${100 - air}. ארבעת הערכים הידועים: ${others}. אז מגן = ${100 - air} − ${others} = ${rec[4]}.`,
-      };
-    },
-    maxShield() {
-      const rec = cleanRecipe(45, 92, int(0, 1));
-      const others = total(rec.slice(0, 4));
-      if (others >= 100 || others < 30) return null;
-      const answer = 100 - others;
-      return {
-        prompt: `${recipeText(rec.slice(0, 4))}. מה ערך המגן הגדול ביותר שאפשר להזין בלי לקבל שגיאה?`,
-        choices: options(answer, [answer - 1, answer + 1, others, Math.max(0, 40 - others)]),
-        answer: String(answer),
-        explain: `הסכום חייב להיות 100 לכל היותר. ארבעת הערכים הם ${others}, אז מגן יכול להיות עד 100 − ${others} = ${answer}.`,
-      };
-    },
-    minAdd() {
-      const rec = recipe(int(12, 38), int(0, 2), 1);
-      const sum = total(rec);
-      const answer = 40 - sum;
-      return {
-        prompt: `${recipeText(rec)}. כל הצינורות פתוחים ויש מקום במשטח. כמה אחוזים לכל הפחות צריך להוסיף למים כדי שהלוח לא יציג אזהרה?`,
-        choices: options(answer, [answer + 1, 100 - sum, answer - 1, sum]),
-        answer: String(answer),
-        explain: `הסכום הוא ${sumText(rec)}. אזהרה מופיעה כשהסכום קטן מ־40, אז צריך להגיע בדיוק ל־40: 40 − ${sum} = ${answer}.`,
-      };
-    },
-    closable() {
-      const rec = recipe(int(40, 100), pick([1, 2, 2, 3, 3]), 1);
-      const free = PIPES.filter((pipe) => !needs(rec, pipe));
-      const notes = PIPES.map((pipe) => {
-        const used = PIPE_PARTS[pipe].map((i) => `${PARTS[i]} ${rec[i]}`).join(", ");
-        return needs(rec, pipe) ? `צינור ה${pipe} נחוץ (${used}).` : `צינור ה${pipe} לא נחוץ (${used}).`;
-      });
-      return {
-        prompt: `${recipeText(rec)}. יש מקום במשטח. כמה מבין שלושת הצינורות אפשר לסגור בלי לגרום לתקיעה?`,
-        choices: ["0", "1", "2", "3"],
-        answer: String(free.length),
-        explain: `${notes.join(" ")} צינור שסגור לא מפריע רק אם כל הרכיבים שהוא מזין הם 0. אפשר לסגור ${free.length}.`,
-        tag: String(free.length),
-      };
-    },
-    twoPlants() {
-      const rec = cleanRecipe(25, 100);
-      const sum = total(rec);
-      const used = int(0, 12);
-      const first = [int(1, 4), int(1, 4)];
-      const second = [int(1, 4), int(2, 5)];
-      const a = first[0] * first[1];
-      const b = second[0] * second[1];
-      const free = TRAY - used;
-      if (a > free) return null;
-      const fits = b <= free - a;
-      const answer = fits ? (sum < 40 ? "אזהרה" : "תקין") : "תקיעה";
-      return {
-        prompt: `${recipeText(rec)}. כל הצינורות פתוחים. במשטח ${used} תאים תפוסים. קודם נכנס שתיל ${first[0]}×${first[1]}, ואחריו שתיל ${second[0]}×${second[1]}. מה יוצג בלוח בריצה של השתיל השני?`,
-        choices: STATUS.slice(),
+        station: { ...station, pots: null },
+        prompt: "מספר העציצים עוד לא נקבע. כמה עציצים לכל היותר אפשר להשקות בלי להגיע ל„המתנה”?",
         answer,
-        explain: `המתכון תקין (סכום ${sum}). פנויים ${free} תאים, השתיל הראשון תופס ${a} ונשארים ${free - a}. השתיל השני תופס ${b}: ${fits ? `יש מקום, והסכום ${sum} ${sum < 40 ? "קטן מ־40: אזהרה" : "הוא 40 ומעלה: תקין"}.` : "אין מספיק מקום: תקיעה."}`,
-        tag: answer,
+        choices: options(answer, [Math.floor(station.water / each), answer + 1, answer - 1]),
+        explain: `${start} כל עציץ מקבל ${each}. ${answer} עציצים לוקחים ${answer} × ${each} = ${answer * each}, ${spare ? `ומה שנשאר לא מספיק לעוד עציץ` : "וזה בדיוק מה שיש"}.`,
+      };
+    },
+    fill(hard) {
+      const station = cleanRound(hard);
+      if (!station) return null;
+      const { cups, why } = stationNeed(station);
+      const water = cups - int(2, 9);
+      const answer = cups + limit - water;
+      if (water < 1 || cups + limit > STATION_TANK) return null;
+      return {
+        station: { ...station, water },
+        prompt: "כמה כוסות לכל הפחות צריך להוסיף למכל המים כדי שהלוח יציג „הושלם”?",
+        answer,
+        choices: options(answer, [cups - water, answer - 1, limit]),
+        explain: `${why} בסוף צריכות להישאר ${limit} כוסות, ולכן דרושות במכל ${cups} + ${limit} = ${cups + limit}. יש בו ${water}, וחסרות ${cups + limit} − ${water} = ${answer}.`,
+      };
+    },
+    second(hard) {
+      const station = cleanRound(hard);
+      if (!station) return null;
+      const next = { plant: pick(PLANTS), pots: int(4, 14), hot: station.hot };
+      const first = stationNeed(station);
+      const water = first.cups + stationNeed(next).cups + pick([-3, -1, 0, 6, limit - 1, limit, limit + 5]);
+      if (water > STATION_TANK || water < first.cups) return null;
+      const left = water - first.cups;
+      const result = runStation({ ...next, soil: 1, water: left });
+      const need = stationNeed(next);
+      const end = result.state === "המתנה" ? "זה לא מספיק, ולכן הלוח מציג המתנה."
+        : `בסוף נשארות ${left} − ${need.cups} = ${result.left}, ${result.left < limit ? `פחות מ־${limit}, ולכן הלוח מציג תזכורת.` : `ותזכורת מופיעה רק מתחת ל־${limit}. לכן הלוח מציג הושלם.`}`;
+      return {
+        station: { ...station, water },
+        prompt: `אחרי הסבב הזה מגיע מיד סבב של ${next.pots} עציצי ${next.plant}, בלי תוספות, באותו מזג אוויר ובאדמה יבשה. מה יציג הלוח בסבב השני?`,
+        answer: result.state,
+        choices: STATION_STATES,
+        explain: `בסבב הראשון: ${first.why} במכל נשארות ${water} − ${first.cups} = ${left}. בסבב השני: ${need.why} ${end}`,
+        tag: result.state,
       };
     },
   };
 
   const PLAN = {
-    easy: { status: 14, air: 6, cells: 6 },
-    hard: { status: 24, missing: 5, maxShield: 4, minAdd: 4, closable: 5, twoPlants: 6 },
+    easy: { run: 14, need: 6, left: 6 },
+    hard: { run: 24, need: 4, left: 4, most: 5, fill: 5, second: 6 },
   };
   Object.entries(PLAN).forEach(([level, plan]) => {
-    const keys = new Set();
     Object.entries(plan).forEach(([kind, target]) => {
+      const keys = new Set(QUESTIONS.nabiya.map((question) => question.key));
       const tags = {};
-      const spread = kind === "status" ? 4 : kind === "twoPlants" ? 3 : 4;
+      const perTag = Math.ceil(target / (kind === "second" ? 3 : 4));
       let made = 0;
       for (let i = 0; i < 8000 && made < target; i += 1) {
-        const q = makers[kind](level);
-        if (!q || !q.choices.includes(q.answer) || new Set(q.choices).size !== q.choices.length) continue;
-        if (q.tag && (tags[q.tag] || 0) >= Math.ceil(target / spread)) continue;
-        const key = `irrigation:${level}:${q.prompt}`;
-        if (keys.has(key)) continue;
-        keys.add(key);
-        if (q.tag) tags[q.tag] = (tags[q.tag] || 0) + 1;
+        const draft = makers[kind](level === "hard");
+        if (!draft) continue;
+        const { tag, ...q } = draft;
+        if (tag && (tags[tag] || 0) >= perTag) continue;
+        const question = { level, kind, key: `watering:${kind}:${q.prompt}:${JSON.stringify(q.station)}`, ...q, answer: String(q.answer), choices: q.choices.map(String) };
+        if (question.choices.length !== 4 || keys.has(question.key)) continue;
+        keys.add(question.key);
+        if (tag) tags[tag] = (tags[tag] || 0) + 1;
         made += 1;
-        QUESTIONS.nabiya.push({ level, prompt: q.prompt, choices: q.choices, answer: q.answer, explain: q.explain, key, kind });
+        QUESTIONS.nabiya.push(question);
       }
     });
   });

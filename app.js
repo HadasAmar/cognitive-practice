@@ -433,13 +433,13 @@ function tai(pose, text, { size = "l", extra = "", action = null, mark = "" } = 
 
 const CATEGORY_GUIDES = {
   nabiya: {
-    lead: "כאן קוראים מפרט של מערכת השקיה, ועונים רק לפי מה שכתוב בו.",
+    lead: "כאן קוראים את כללי ההשקיה של גינה קטנה, ועונים רק לפי מה שכתוב בהם.",
     rules: [
       "אין צורך בידע מוקדם. כל הכללים מופיעים במסמך.",
-      "אם המתכון לא תקין, עוצרים שם ולא בודקים צינורות או מקום.",
-      "סדר הבדיקות קובע את מצב הלוח: תקין, אזהרה, שגיאה או תקיעה.",
+      "אם האדמה רטובה מספיק, מדלגים על הסבב ולא בודקים את המכלים.",
+      "סדר הבדיקות קובע מה יציג הלוח: הושלם, תזכורת, המתנה או דילוג.",
     ],
-    approach: "סכמי על דף את חלקי המערכת, חמשת ערכי המתכון, סדר הבדיקות ומצבי הלוח. אחר כך עברי על כל שאלה לפי אותו סדר.",
+    approach: "סכמי על דף כמה מים מקבל כל צמח, מה מוסיפים החום והתוספות, סדר הבדיקות ומצבי הלוח. אחר כך עברי על כל שאלה לפי אותו סדר.",
   },
   numbers: {
     lead: "מופיעה סדרת מספרים, וצריך למצוא את המספר הבא.",
@@ -2483,7 +2483,7 @@ function renderManualIntro() {
   app.innerHTML = `
     <section class="q-screen">
       ${stageTrailHtml("manual")}
-      <p class="q-instruction">קראי את המסמך עד הסוף. ${state.skipExamples ? "אחר כך ממשיכים ישר לשאלות עם שעון." : `אחר כך ${practiceExampleCount(section)} דוגמאות רגועות בלי שעון, ורק אז השאלות.`} שווה לשרבט לעצמך על דף: את חלקי המערכת, הגדלים, סדר הבדיקות וארבעת מצבי הלוח.</p>
+      <p class="q-instruction">קראי את המסמך עד הסוף. ${state.skipExamples ? "אחר כך ממשיכים ישר לשאלות עם שעון." : `אחר כך ${practiceExampleCount(section)} דוגמאות רגועות בלי שעון, ורק אז השאלות.`} שווה לשרבט לעצמך על דף: את כמויות המים, הגבולות, סדר הבדיקות וארבעת מצבי הלוח.</p>
       ${renderRulesManual()}
       <div class="q-footer">
         <button type="button" class="link-btn" id="back-home">חזרה לקטגוריות</button>
@@ -2502,78 +2502,72 @@ function renderRulesManual() {
   return `
     <article class="manual">
       <header class="manual-head">
-        <h2>מפרט תפעול: מערכת השקייה</h2>
-        <p>תחנת מינון והשקיה אוטומטית לשתילים בחממה. לא צריך שום ידע מוקדם, כל הכללים מופיעים כאן.</p>
+        <h2>כללי ההשקיה של הגינה</h2>
+        <p>המערכת משקה עציצים בסבבים, מגש אחרי מגש. לא צריך שום ידע מוקדם, כל הכללים מופיעים כאן.</p>
       </header>
 
       <figure class="manual-figure">
-        <img class="manual-illustration" src="assets/irrigation.svg" width="1080" height="340" alt="תחנת ההשקיה: שלושה מיכלים, מעבד מינון, מגש שתילים ולוח חיווי" />
-        <figcaption>משמאל לימין: שלושה מיכלים (מים, דשן, מגן), מעבד מינון, מגש שתילים <span dir="ltr">4×6</span> ולוח חיווי.</figcaption>
+        <img class="manual-illustration" src="assets/irrigation.svg" width="1080" height="340" alt="מערכת ההשקיה: שלושה מכלים, בקר השקיה, מגש עציצים ולוח חיווי" />
+        <figcaption>משמאל לימין: שלושה מכלים (מים, מזון, תרסיס), בקר השקיה, מגש עציצים ולוח חיווי.</figcaption>
       </figure>
 
       <section class="manual-block">
-        <h3>1. חלקי המערכת</h3>
+        <h3>1. מה יש בכל סבב</h3>
         <ul>
-          <li><strong>צינורות הזנה:</strong> שלושה: מים, דשן, מגן. אפשר לפתוח או לסגור כל אחד.</li>
-          <li><strong>מעבד מינון:</strong> מקבל מתכון של חמישה ערכים ומערבב לפיהם.</li>
-          <li><strong>משטח שתילה:</strong> רשת של 4 שורות × 6 עמודות = <strong>24 תאים</strong>.</li>
-          <li><strong>לוח חיווי:</strong> מראה מה קרה בריצה אחרי שכל הבדיקות הסתיימו.</li>
+          <li><strong>צמח ומספר עציצים:</strong> בכל סבב יש סוג אחד של צמח.</li>
+          <li><strong>מזג אוויר:</strong> יום רגיל או יום חם.</li>
+          <li><strong>תוספות:</strong> מזון לצמחים, תרסיס נגד חרקים, שניהם או בלי.</li>
+          <li><strong>לחות האדמה:</strong> מספר מ־1 (יבשה לגמרי) עד 10 (רטובה לגמרי).</li>
         </ul>
       </section>
 
       <section class="manual-block">
-        <h3>2. חמשת ערכי המתכון</h3>
-        <p>כל מתכון כולל באחוזים: <strong>מים</strong>, <strong>חנקן</strong>, <strong>זרחן</strong>, <strong>אשלגן</strong>, <strong>מגן</strong>.</p>
-        <ul>
-          <li>כל ערך חייב להיות מספר שלם ≥ 0.</li>
-          <li>סכום חמשת הערכים חייב להיות ≤ 100.</li>
-          <li>מה שנשאר עד 100 נחשב <strong>אוויר</strong> (לא נחשב רכיב פעיל).</li>
-          <li>חנקן, זרחן ואשלגן מגיעים מ<strong>צינור הדשן</strong> המשותף, והמעבד מפריד ביניהם לפי המתכון.</li>
-          <li>מים מגיעים מצינור המים, ומגן מצינור המגן.</li>
-        </ul>
-      </section>
-
-      <section class="manual-block">
-        <h3>3. סדר הבדיקות (חשוב!)</h3>
-        <ol>
-          <li><strong>תקינות מתכון:</strong> אם ערך שלילי, לא שלם, או שהסכום גדול מ־100 ← <em>שגיאה</em>, ועוצרים כאן.</li>
-          <li><strong>צינורות:</strong> אם רכיב נדרש גדול מ־0 והצינור שמזין אותו סגור ← <em>תקיעה</em>.</li>
-          <li><strong>מקום במשטח:</strong> אם השתיל דורש יותר תאים ממה שפנוי במשטח ← <em>תקיעה</em>.</li>
-        </ol>
-        <p>אם המתכון לא תקין, בכלל לא בודקים צינורות או מקום, ומקבלים ישר שגיאה.</p>
-      </section>
-
-      <section class="manual-block">
-        <h3>4. מצבי לוח החיווי</h3>
+        <h3>2. כמה מים לוקח סבב</h3>
         <div class="manual-table">
-          <div><strong>תקין</strong><span>מתכון תקין, צינורות תקינים, יש מקום, וסכום ≥ 40</span></div>
-          <div><strong>אזהרה</strong><span>הכול מוכן לריצה, אבל סכום המתכון קטן מ־40 (חסר מזון). המערכת רצה בכל זאת</span></div>
-          <div><strong>שגיאה</strong><span>מתכון לא חוקי</span></div>
-          <div><strong>תקיעה</strong><span>צינור סגור לרכיב שהמתכון דורש, או שאין מספיק מקום במשטח</span></div>
+          <div><strong>תבלין</strong><span>כוס אחת לכל עציץ</span></div>
+          <div><strong>ירק</strong><span>2 כוסות לכל עציץ</span></div>
+          <div><strong>שיח</strong><span>3 כוסות לכל עציץ</span></div>
         </div>
+        <ul>
+          <li>ביום חם <strong>כל עציץ</strong> מקבל עוד כוס אחת.</li>
+          <li>כל תוספת מערבבים עם <strong>5 כוסות</strong> ממכל המים, פעם אחת לכל הסבב.</li>
+          <li>הסידור של העציצים במגש לא משנה את כמות המים. רק המספר שלהם קובע.</li>
+        </ul>
+        <p>למשל, 10 עציצי ירק עם מזון ביום חם: כל עציץ מקבל 3 כוסות, ביחד 30, ועוד 5 לערבוב. הסבב לוקח 35 כוסות.</p>
       </section>
 
       <section class="manual-block">
-        <h3>5. גודל שתיל ויחס בלוקים</h3>
+        <h3>3. המכלים</h3>
         <ul>
-          <li>גודל שתיל = מספר התאים שהוא תופס (למשל <span dir="ltr">2×4 = 8</span> תאים).</li>
-          <li>שינוי יחס הבלוקים (למשל מ־<span dir="ltr">2×4</span> ל־<span dir="ltr">4×2</span>) משנה רק את <strong>סידור</strong> התאים במשטח.</li>
-          <li>כל עוד מכפלת השורות והעמודות לא משתנה, <strong>מספר התאים לא משתנה</strong>.</li>
-          <li>יחס הבלוקים <strong>לא משפיע</strong> על ערכי המתכון שבמעבד. המתכון נקבע בנפרד.</li>
-          <li>שתיל שנכנס למשטח נשאר בו, והתאים שלו נחשבים תפוסים לשתיל הבא.</li>
+          <li>מכל מים מלא מכיל <strong>60 כוסות</strong>.</li>
+          <li>במכלי המזון והתרסיס סופרים <strong>מנות</strong>. כל תוספת בסבב לוקחת מנה אחת מהמכל שלה.</li>
+          <li>המכלים לא מתמלאים לבד. מה שירד בסבב אחד חסר בסבב הבא.</li>
         </ul>
       </section>
 
       <section class="manual-block">
-        <h3>6. אחרי הריצה</h3>
-        <ul>
-          <li><strong>תקין או אזהרה:</strong> השתיל נשתל, והתאים שלו נשארים תפוסים גם לשתילים הבאים.</li>
-          <li><strong>שגיאה או תקיעה:</strong> השתיל לא נשתל ולא תופס מקום. ממשיכים לשתיל הבא.</li>
-        </ul>
+        <h3>4. סדר הבדיקות (חשוב!)</h3>
+        <ol>
+          <li><strong>אדמה:</strong> אם הלחות היא 7 ומעלה, הלוח מציג <em>דילוג</em> ועוצרים כאן.</li>
+          <li><strong>תוספות:</strong> אם הסבב ביקש תוספת והמכל שלה ריק, הלוח מציג <em>המתנה</em> ועוצרים.</li>
+          <li><strong>מים:</strong> אם במכל יש פחות מים ממה שהסבב לוקח, הלוח מציג <em>המתנה</em> ועוצרים.</li>
+        </ol>
+        <p>עברנו את שלוש הבדיקות? משקים. מכל ריק של תוספת שלא ביקשו לא מפריע לאף אחד.</p>
       </section>
 
       <section class="manual-block">
-        <h3>7. פתק מהחממה</h3>
+        <h3>5. מה מציג הלוח</h3>
+        <div class="manual-table">
+          <div><strong>הושלם</strong><span>העציצים הושקו, ובמכל נשארו 10 כוסות או יותר</span></div>
+          <div><strong>תזכורת</strong><span>העציצים הושקו, אבל במכל נשארו פחות מ־10 כוסות וכדאי למלא</span></div>
+          <div><strong>המתנה</strong><span>חסרים מים או תוספת. לא משקים</span></div>
+          <div><strong>דילוג</strong><span>האדמה רטובה מספיק. לא משקים</span></div>
+        </div>
+        <p>בהמתנה ובדילוג לא יורד כלום מהמכלים, וממשיכים לסבב הבא.</p>
+      </section>
+
+      <section class="manual-block">
+        <h3>6. פתק מהגננת</h3>
         <p>בחלק מהשאלות מחכה לך פתק צהוב עם עדכון של אותו היום.</p>
         <ul>
           <li>הפתק תקף <strong>רק לשאלה שבה הוא מופיע</strong>. בשאלה הבאה חוזרים לכללים הרגילים.</li>
@@ -2584,7 +2578,7 @@ function renderRulesManual() {
 
       <section class="manual-block tip">
         <h3>מה שווה לרשום על דף</h3>
-        <p>4 חלקים · 5 ערכים · סכום עד 100 · סדר הבדיקות · 4 מצבי לוח · משטח של 24 תאים · סידור הבלוקים לא משנה את המתכון · פתק תקף לשאלה אחת.</p>
+        <p>תבלין 1, ירק 2, שיח 3 · יום חם: עוד כוס לכל עציץ · כל תוספת: 5 כוסות ומנה אחת · מכל מלא: 60 · קודם אדמה, אחר כך תוספות, ובסוף מים · דילוג מלחות 7 · תזכורת מתחת ל־10 · פתק תקף לשאלה אחת.</p>
       </section>
     </article>
   `;
@@ -3350,7 +3344,7 @@ function renderBody(sectionId, question, selected = null) {
 
   if (sectionId === "nabiya") {
     const short = question.choices.every((choice) => String(choice).length <= 12);
-    return stackQuestion(stationFigure(question), choiceList(question.choices, selected, short ? "omr-line" : "omr-text"));
+    return stackQuestion(stationFigure(question), choiceList(question.choices, selected, short ? "omr-line omr-station" : "omr-text"));
   }
 
   if (isKnowledge(sectionId)) {
@@ -3375,23 +3369,30 @@ function renderBody(sectionId, question, selected = null) {
   );
 }
 
-// The irrigation station as it stands now: the recipe, the three pipes and the tray.
-function stationHtml({ recipe, closed = [], taken = 0, plant }) {
-  const value = (number) => (number === null ? "?" : String(number).replace("-", "−"));
+// The irrigation station as it stands now: the round that arrived, the soil and the three tanks.
+function stationHtml({ plant, pots, hot = false, extras = [], soil, water, fert = 0, shield = 0 }) {
+  const portions = (count) => (count === 0 ? "ריק" : count === 1 ? "מנה אחת" : `${count} מנות`);
+  const tanks = [
+    ["מים", "water", water / STATION_TANK, cupsText(water)],
+    ["מזון", "fert", fert / 3, portions(fert)],
+    ["תרסיס", "shield", shield / 3, portions(shield)],
+  ];
   return `
     <div class="station">
-      <dl class="st-recipe">
-        ${STATION_PARTS.map((part, index) => `<div class="${recipe[index] === null ? "open" : ""}"><dt>${part}</dt><dd><bdi dir="ltr">${value(recipe[index])}</bdi></dd></div>`).join("")}
+      <dl class="st-round">
+        <div><dt>צמח</dt><dd>${plant}</dd></div>
+        <div class="${pots === null ? "open" : ""}"><dt>עציצים</dt><dd>${pots ?? "?"}</dd></div>
+        <div><dt>תוספות</dt><dd>${extrasText(extras)}</dd></div>
+        <div><dt>מזג אוויר</dt><dd class="${hot ? "hot" : ""}">${hot ? "יום חם" : "יום רגיל"}</dd></div>
       </dl>
-      <ul class="st-pipes">
-        ${["מים", "דשן", "מגן"].map((pipe) => {
-          const shut = closed.includes(pipe);
-          return `<li class="${shut ? "shut" : ""}"><span>צינור ה${pipe}</span><b>${shut ? "סגור" : "פתוח"}</b></li>`;
-        }).join("")}
-      </ul>
-      <div class="st-tray">
-        <span class="st-cells" aria-hidden="true">${Array.from({ length: STATION_CELLS }, (_, index) => `<i class="${index < taken ? "on" : ""}"></i>`).join("")}</span>
-        <p><span>תאים תפוסים: <b>${taken}</b></span><span>שתיל חדש: <b><bdi dir="ltr">${plant[0]}×${plant[1]}</bdi></b></span></p>
+      <div class="st-side">
+        <ul class="st-tanks">
+          ${tanks.map(([name, id, full, label]) => `<li class="${id}"><span class="st-tank" aria-hidden="true"><i style="height:${Math.round(Math.min(1, full) * 100)}%"></i></span><span>${name}<b>${label}</b></span></li>`).join("")}
+        </ul>
+        <div class="st-soil">
+          <span>לחות האדמה: <b>${soil}</b> מתוך 10</span>
+          <span class="st-scale" aria-hidden="true">${Array.from({ length: 10 }, (_, index) => `<i class="${index < soil ? "on" : ""}"></i>`).join("")}</span>
+        </div>
       </div>
     </div>
   `;
@@ -3399,7 +3400,7 @@ function stationHtml({ recipe, closed = [], taken = 0, plant }) {
 
 function stationFigure(question) {
   return `
-    ${question.note ? `<div class="station-note" role="note"><p class="st-note-title">פתק מהחממה <small>רק בשאלה הזו</small></p><p>${isolateMath(question.note)}</p></div>` : ""}
+    ${question.note ? `<div class="station-note" role="note"><p class="st-note-title">פתק מהגננת <small>רק בשאלה הזו</small></p><p>${isolateMath(question.note)}</p></div>` : ""}
     ${question.station ? stationHtml(question.station) : ""}
     <p class="prompt">${isolateMath(question.prompt)}</p>
   `;

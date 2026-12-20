@@ -1,72 +1,89 @@
-// The irrigation station: questions about the rules document (renderNabiyaManual in app.js).
-// A question can show the station itself (recipe, pipes, tray) and can carry a "note from the
-// greenhouse" that changes one rule for that question only.
+// The irrigation station: questions about the rules document (renderRulesManual in app.js).
+// A round waters a tray of pots. Its plant, weather and extras set how many cups it takes, and the tanks
+// empty from one round to the next. A question can show the station itself (the round, soil and tanks) and
+// can carry a "note from the gardener" that changes one rule for that question only.
 
-const STATION_PARTS = ["מים", "חנקן", "זרחן", "אשלגן", "מגן"];
-const STATION_CELLS = 24;
-const STATION_STATES = ["תקין", "אזהרה", "שגיאה", "תקיעה"];
+const STATION_PLANTS = { "תבלין": 1, "ירק": 2, "שיח": 3 }; // cups for one pot on a regular day
+const STATION_TANK = 60; // cups in a full water tank
+const STATION_STATES = ["הושלם", "תזכורת", "המתנה", "דילוג"];
 const STATION_RULES = {
-  warnBelow: 40, // a smaller sum runs, with a warning
-  maxSum: 100,
-  decimals: false,
-  shieldPipe: "מגן",
-  blocked: 0, // tray cells that cannot be used
-  scale: 1, // cells taken for each cell of the plant
-  stationFirst: false, // pipes and room are checked before the recipe
+  skipFrom: 7, // soil this wet is not watered
+  remindBelow: 10, // fewer cups left after the round: it ran, with a reminder
+  heatExtra: 1, // cups added to each pot on a hot day
+  dilute: 5, // cups that each extra takes from the water tank
+  scale: 1, // cups given for each cup of the rules
+  lost: 0, // cups that are written on the tank but are not there
+  shieldTank: "תרסיס",
+  soilLast: false, // tanks are checked before the soil
 };
 
 // What each note says, the rule it changes, and how the explanation recalls it.
 const STATION_NOTES = {
-  warn50: { text: "היום סף האזהרה גבוה יותר: אזהרה מופיעה כשהסכום קטן מ־50, ולא מ־40.", rules: { warnBelow: 50 }, recall: "לפי הפתק, סף האזהרה הוא היום 50." },
-  max90: { text: "המעבד עובד היום בעומס מופחת: הסכום המותר הוא עד 90, ולא עד 100.", rules: { maxSum: 90 }, recall: "לפי הפתק, הסכום המותר הוא היום עד 90." },
-  air15: { text: "היום חייבים להשאיר לפחות 15% אוויר. פחות מזה נחשב שגיאה.", rules: { maxSum: 85 }, recall: "לפי הפתק חייבים להשאיר 15% אוויר, ולכן הסכום יכול להגיע רק עד 85." },
-  row: { text: "שורה ריקה אחת במשטח סגורה היום לתיקון. אי אפשר לשתול ב־6 התאים שלה.", rules: { blocked: 6 }, recall: "לפי הפתק, 6 מהתאים הפנויים סגורים היום." },
-  double: { text: "השתילים של היום גדולים במיוחד: כל שתיל תופס פי 2 תאים מהרשום.", rules: { scale: 2 }, recall: "לפי הפתק, השתיל תופס היום פי 2 תאים." },
-  decimals: { text: "הגיע מעבד מדויק יותר: היום מותר להזין גם ערכים לא שלמים.", rules: { decimals: true }, recall: "לפי הפתק, היום מותר להזין גם ערכים לא שלמים." },
-  shield: { text: "צינור המגן בתיקון. היום המגן מגיע דרך צינור המים.", rules: { shieldPipe: "מים" }, recall: "לפי הפתק, המגן מגיע היום דרך צינור המים." },
-  order: { text: "היום סדר הבדיקות הפוך: קודם צינורות ומקום, ורק בסוף המתכון.", rules: { stationFirst: true }, recall: "לפי הפתק, היום בודקים צינורות ומקום לפני המתכון." },
-  hour: { text: "היום מתחילים להשקות ב־7:00 בבוקר, ולא ב־6:00.", rules: {}, recall: "הפתק הזה לא משנה שום כלל של הבדיקות, אז עובדים כרגיל." },
-  turn: { text: "היום מסובבים את כל השתילים: השורות הופכות לעמודות, והעמודות לשורות.", rules: {}, recall: "הפתק משנה רק את הסידור. מספר התאים נשאר אותו דבר, אז עובדים כרגיל." },
+  soil5: { text: "היום מדלגים כבר מלחות 5 ומעלה, ולא מ־7.", rules: { skipFrom: 5 }, recall: "לפי הפתק, היום מדלגים כבר מלחות 5." },
+  remind15: { text: "היום התזכורת מופיעה כשנשארות במכל פחות מ־15 כוסות, ולא פחות מ־10.", rules: { remindBelow: 15 }, recall: "לפי הפתק, גבול התזכורת הוא היום 15 כוסות." },
+  leak: { text: "הייתה נזילה במכל המים: יש בו 6 כוסות פחות ממה שרשום.", rules: { lost: 6 }, recall: "לפי הפתק, במכל יש 6 כוסות פחות ממה שרשום." },
+  double: { text: "העציצים של היום גדולים במיוחד: כל עציץ מקבל כמות מים כפולה.", rules: { scale: 2 }, recall: "לפי הפתק, כל עציץ מקבל היום כמות כפולה." },
+  ready: { text: "המזון והתרסיס הגיעו היום מוכנים לשימוש, ולא צריך לערבב אותם עם מים.", rules: { dilute: 0 }, recall: "לפי הפתק, היום לא מערבבים את התוספות עם מים." },
+  shield: { text: "מכל התרסיס בתיקון. היום גם התרסיס נלקח ממכל המזון.", rules: { shieldTank: "מזון" }, recall: "לפי הפתק, התרסיס נלקח היום ממכל המזון." },
+  shade: { text: "פרסנו היום רשת צל: גם אם חם, כל עציץ מקבל כמו ביום רגיל.", rules: { heatExtra: 0 }, recall: "לפי הפתק, היום לא מוסיפים מים בגלל החום." },
+  order: { text: "היום סדר הבדיקות הפוך: קודם תוספות ומים, ורק בסוף לחות האדמה.", rules: { soilLast: true }, recall: "לפי הפתק, היום בודקים את האדמה רק בסוף." },
+  hour: { text: "היום מתחילים להשקות ב־7:00 בבוקר, ולא ב־6:00.", rules: {}, recall: "הפתק הזה לא משנה שום כלל, אז עובדים כרגיל." },
+  turn: { text: "היום העציצים מסודרים בטורים ולא בשורות.", rules: {}, recall: "הפתק משנה רק את הסידור. מספר העציצים נשאר אותו דבר, אז עובדים כרגיל." },
 };
 
-function cellsText(count) {
-  return count === 1 ? "תא אחד" : `${count} תאים`;
+function cupsText(count) {
+  return count === 1 ? "כוס אחת" : `${count} כוסות`;
 }
 
-function stationSum(recipe) {
-  return recipe.reduce((sum, value) => sum + value, 0);
+function extrasText(extras) {
+  return extras.length ? extras.join(" ו") : "בלי";
 }
 
-// Runs the three checks by the document and returns the panel's state, with the reason in words.
-function runStation({ recipe, closed = [], taken = 0, plant }, changes = {}) {
+// The cups that a round takes from the water tank, and the calculation in words.
+function stationNeed({ plant, pots, hot = false, extras = [] }, changes = {}) {
   const rules = { ...STATION_RULES, ...changes };
-  const sum = stationSum(recipe);
-  const need = plant[0] * plant[1] * rules.scale;
-  const free = STATION_CELLS - taken - rules.blocked;
-  const pipeOf = (part) => (part === "מים" ? "מים" : part === "מגן" ? rules.shieldPipe : "דשן");
+  const regular = STATION_PLANTS[plant] * rules.scale;
+  const heat = hot ? rules.heatExtra : 0;
+  const each = regular + heat;
+  const diluted = extras.length * rules.dilute;
+  const cups = pots * each + diluted;
+  const perPot = heat
+    ? `כל עציץ ${plant} מקבל ${cupsText(regular)}, ועוד אחת בגלל החום`
+    : `כל עציץ ${plant} מקבל ${cupsText(regular)}`;
+  const mix = diluted ? ` מוסיפים ${diluted} כוסות לערבוב ה${extras.join(" וה")}, וביחד צריך ${cups}.` : "";
+  return { cups, each, why: `${perPot}: ${pots} × ${each} = ${pots * each}.${mix}` };
+}
 
-  const checkRecipe = () => {
-    if (recipe.some((value) => value < 0)) return { state: "שגיאה", why: "יש במתכון ערך שלילי, וזה אסור. לכן מתקבלת שגיאה." };
-    if (!rules.decimals && recipe.some((value) => !Number.isInteger(value))) return { state: "שגיאה", why: "יש במתכון ערך שהוא לא מספר שלם, ולכן מתקבלת שגיאה, גם אם הסכום בסדר." };
-    if (sum > rules.maxSum) return { state: "שגיאה", why: `הסכום הוא ${recipe.filter(Boolean).join(" + ")} = ${sum}, מעל ${rules.maxSum}. לכן מתקבלת שגיאה.` };
+// Runs the three checks by the document. Returns the panel's state, the reason in words and the cups left.
+function runStation(round, changes = {}) {
+  const rules = { ...STATION_RULES, ...changes };
+  const { soil, extras = [], water } = round;
+  const stock = { "מזון": round.fert ?? 0, "תרסיס": round.shield ?? 0 };
+  const there = water - rules.lost;
+
+  const checkSoil = () => (soil >= rules.skipFrom
+    ? { state: "דילוג", why: `לחות האדמה היא ${soil}, וזה ${soil === rules.skipFrom ? "בדיוק הגבול" : `מעל הגבול, שהוא ${rules.skipFrom}`}. האדמה רטובה מספיק, ולכן הלוח מציג דילוג.`, left: there }
+    : null);
+  const need = stationNeed(round, changes);
+  const checkTanks = () => {
+    const asked = { "מזון": 0, "תרסיס": 0 };
+    extras.forEach((extra) => { asked[extra === "תרסיס" ? rules.shieldTank : extra] += 1; });
+    const short = Object.keys(asked).find((tank) => asked[tank] > stock[tank]);
+    if (short) {
+      const why = stock[short] ? `הסבב צריך ${asked[short]} מנות ממכל ה${short}, ויש בו רק אחת.` : `הסבב צריך מנה ממכל ה${short}, והמכל ריק.`;
+      return { state: "המתנה", why: `${why} לכן הלוח מציג המתנה.`, left: there };
+    }
+    if (need.cups > there) return { state: "המתנה", why: `${need.why} במכל יש רק ${there}, ולכן הלוח מציג המתנה.`, left: there };
     return null;
   };
-  const checkStation = () => {
-    const index = recipe.findIndex((value, i) => value > 0 && closed.includes(pipeOf(STATION_PARTS[i])));
-    if (index !== -1) return { state: "תקיעה", why: `המתכון דורש ${STATION_PARTS[index]}, וצינור ה${pipeOf(STATION_PARTS[index])} סגור. לכן מתקבלת תקיעה.` };
-    if (need > free) return { state: "תקיעה", why: `השתיל צריך ${cellsText(need)}, ופנויים רק ${free}. לכן מתקבלת תקיעה.` };
-    return null;
-  };
 
-  const fault = rules.stationFirst ? checkStation() || checkRecipe() : checkRecipe() || checkStation();
+  const fault = rules.soilLast ? checkTanks() || checkSoil() : checkSoil() || checkTanks();
   if (fault) return fault;
-  const idle = closed.length === 0 ? "" : closed.length === 1
-    ? " הצינור הסגור לא מפריע, כי הוא לא נדרש כאן."
-    : " הצינורות הסגורים לא מפריעים, כי הם לא נדרשים כאן.";
-  if (sum < rules.warnBelow) {
-    return { state: "אזהרה", why: `המתכון חוקי ויש מקום.${idle} הסכום הוא ${sum}, מתחת ל־${rules.warnBelow}, ולכן מופיעה אזהרה. המערכת בכל זאת רצה.` };
-  }
-  return { state: "תקין", why: `הסכום הוא ${sum}, בתוך הטווח המותר.${idle} השתיל צריך ${cellsText(need)}, ו${free >= need * 2 ? "יש מספיק מקום" : `פנויים ${free}`}. לכן הכול תקין.` };
+  const left = there - need.cups;
+  const start = `לחות האדמה היא ${soil}, אז משקים. ${need.why} במכל יש ${there}, ונשארות ${there} − ${need.cups} = ${left}.`;
+  return left < rules.remindBelow
+    ? { state: "תזכורת", why: `${start} זה פחות מ־${rules.remindBelow}, ולכן העציצים הושקו והלוח מציג תזכורת.`, left }
+    : { state: "הושלם", why: `${start} תזכורת מופיעה רק מתחת ל־${rules.remindBelow}, ולכן הלוח מציג הושלם.`, left };
 }
 
 function stationRun(level, station, { note = null, trap = "" } = {}) {
@@ -81,7 +98,7 @@ function stationRun(level, station, { note = null, trap = "" } = {}) {
     choices: STATION_STATES,
     answer: result.state,
     explain: [extra?.recall, result.why, trap].filter(Boolean).join(" "),
-    key: `nabiya:run:${JSON.stringify(station)}:${note || ""}`,
+    key: `watering:run:${JSON.stringify(station)}:${note || ""}`,
   };
 }
 
@@ -95,184 +112,168 @@ function stationAsk(level, kind, prompt, answer, choices, explain, { note = null
     choices: choices.map(String),
     answer: String(answer),
     explain,
-    key: `nabiya:${kind}:${prompt}:${JSON.stringify(station)}:${note || ""}`,
+    key: `watering:${kind}:${prompt}:${JSON.stringify(station)}:${note || ""}`,
   };
 }
 
 QUESTIONS.nabiya = [
   /* ---------- level 1: one check at a time ---------- */
-  stationRun("easy", { recipe: [20, 20, 20, 20, 20], taken: 10, plant: [3, 4] }),
-  stationRun("easy", { recipe: [0, 40, 30, 20, 10], closed: ["מים"], taken: 4, plant: [2, 4] }),
-  stationRun("easy", { recipe: [40, 0, 0, 0, 0], closed: ["דשן"], taken: 12, plant: [3, 4] }),
-  stationRun("easy", { recipe: [15, 15, 5, 5, 0], closed: ["מגן"], taken: 18, plant: [2, 3] }),
-  stationRun("easy", { recipe: [10, 10, 5, 5, 5], taken: 0, plant: [2, 4] }),
-  stationRun("easy", { recipe: [12, 8, 8, 6, 4], taken: 6, plant: [3, 3] }),
-  stationRun("easy", { recipe: [39, 0, 0, 0, 0], closed: ["דשן"], taken: 8, plant: [2, 5] }),
-  stationRun("easy", { recipe: [20, 5, 5, 5, 0], closed: ["מגן"], taken: 20, plant: [2, 2] }),
-  stationRun("easy", { recipe: [30, 25, 25, 15, 10], taken: 5, plant: [2, 3] }),
-  stationRun("easy", { recipe: [-5, 30, 30, 30, 15], taken: 0, plant: [3, 3] }),
-  stationRun("easy", { recipe: [12.5, 20, 20, 20, 17.5], taken: 6, plant: [2, 4] }),
-  stationRun("easy", { recipe: [50, 20, 15, 10, 6], taken: 12, plant: [1, 5] }),
-  stationRun("easy", { recipe: [30, 15, 10, 10, 15], closed: ["מגן"], taken: 4, plant: [2, 3] }),
-  stationRun("easy", { recipe: [25, 20, 20, 15, 10], taken: 14, plant: [3, 4] }),
-  stationRun("easy", { recipe: [20, 0, 10, 0, 20], closed: ["דשן"], taken: 0, plant: [1, 5] }),
-  stationRun("easy", { recipe: [35, 10, 10, 5, 0], taken: 17, plant: [2, 4] }),
+  stationRun("easy", { plant: "ירק", pots: 10, soil: 3, water: 50, fert: 2, shield: 2 }),
+  stationRun("easy", { plant: "תבלין", pots: 20, soil: 8, water: 60, fert: 1, shield: 3 }),
+  stationRun("easy", { plant: "שיח", pots: 12, soil: 4, water: 30, fert: 2, shield: 1 }),
+  stationRun("easy", { plant: "ירק", pots: 8, extras: ["מזון"], soil: 2, water: 40, fert: 3, shield: 0 }, { trap: "מכל התרסיס ריק, אבל בסבב הזה לא ביקשו תרסיס." }),
+  stationRun("easy", { plant: "תבלין", pots: 12, extras: ["תרסיס"], soil: 5, water: 45, fert: 2, shield: 0 }),
+  stationRun("easy", { plant: "שיח", pots: 8, soil: 3, water: 30, fert: 1, shield: 1 }),
+  stationRun("easy", { plant: "ירק", pots: 6, hot: true, soil: 4, water: 40, fert: 2, shield: 2 }),
+  stationRun("easy", { plant: "תבלין", pots: 15, hot: true, soil: 2, water: 35, fert: 0, shield: 2 }),
+  stationRun("easy", { plant: "ירק", pots: 14, soil: 9, water: 20, fert: 2, shield: 3 }),
+  stationRun("easy", { plant: "שיח", pots: 5, extras: ["מזון"], soil: 1, water: 25, fert: 1, shield: 2 }),
+  stationRun("easy", { plant: "ירק", pots: 15, soil: 5, water: 25, fert: 3, shield: 1 }),
+  stationRun("easy", { plant: "תבלין", pots: 10, extras: ["מזון"], soil: 3, water: 45, fert: 0, shield: 3 }),
+  stationRun("easy", { plant: "שיח", pots: 10, soil: 7, water: 55, fert: 1, shield: 1 }),
+  stationRun("easy", { plant: "תבלין", pots: 16, extras: ["תרסיס"], soil: 4, water: 50, fert: 0, shield: 2 }),
+  stationRun("easy", { plant: "ירק", pots: 11, soil: 6, water: 26, fert: 2, shield: 2 }),
+  stationRun("easy", { plant: "שיח", pots: 6, hot: true, soil: 2, water: 20, fert: 2, shield: 3 }),
 
-  stationAsk("easy", "rule", "חנקן, זרחן ואשלגן מגיעים מאיזה צינור?", "צינור הדשן",
-    ["צינור המים", "צינור הדשן", "צינור המגן", "כל אחד מצינור נפרד"],
-    "שלושתם זורמים יחד בצינור הדשן, והמעבד מפריד ביניהם לפי המתכון."),
-  stationAsk("easy", "rule", "מגיע מתכון חדש. מה המערכת בודקת קודם?", "את המתכון",
-    ["את המקום במשטח", "את המתכון", "את הצינורות", "את לוח החיווי"],
-    "הסדר קבוע: קודם המתכון, אחר כך הצינורות, ובסוף המקום במשטח."),
-  stationAsk("easy", "rule", "סכום המתכון הוא 80. כמה אחוזי אוויר יש בו?", 20,
-    [0, 20, 40, 80], "האוויר הוא מה שנשאר עד 100, כלומר 100 − 80 = 20."),
-  stationAsk("easy", "rule", "במתכון יש 35% אוויר. מה סכום חמשת הערכים?", 65,
-    [35, 55, 65, 100], "האוויר משלים את הסכום ל־100, ולכן הסכום הוא 100 − 35 = 65."),
-  stationAsk("easy", "rule", "שתיל מסודר בצורת 2×4, ומשנים אותו ל־4×2. כמה תאים הוא תופס עכשיו?", 8,
-    [4, 6, 8, 16], "בשני הסידורים יוצאים 8 תאים. שינוי הסידור לא משנה את הכמות."),
-  stationAsk("easy", "rule", "משנים רק את יחס הבלוקים של השתיל. מה קורה לערכי המתכון?", "נשארים זהים",
-    ["נשארים זהים", "מתאפסים", "משתנים לפי היחס", "רק המגן משתנה"],
-    "יחס הבלוקים קובע רק איך התאים מסודרים במשטח. המתכון נקבע בנפרד."),
-  stationAsk("easy", "rule", "סכום המתכון הוא בדיוק 40. הצינורות פתוחים ויש מקום. מה יציג הלוח?", "תקין",
-    STATION_STATES, "אזהרה מופיעה רק כשהסכום קטן מ־40. בדיוק 40 כבר נחשב תקין."),
-  stationAsk("easy", "rule", "סכום המתכון הוא בדיוק 100. הצינורות פתוחים ויש מקום. מה יציג הלוח?", "תקין",
-    STATION_STATES, "מותר להגיע עד 100, כולל 100 עצמו. פשוט לא נשאר אוויר."),
-  stationAsk("easy", "rule", "באיזה מצב המערכת רצה, למרות שמשהו לא מושלם?", "אזהרה",
-    STATION_STATES, "באזהרה חסר קצת מזון, אבל המערכת רצה בכל זאת. בשגיאה ובתקיעה היא לא רצה."),
-  stationAsk("easy", "rule", "סכום המתכון הוא 110, וגם אין מקום במשטח. מה יציג הלוח?", "שגיאה",
-    STATION_STATES, "המתכון נבדק ראשון. הוא לא חוקי, ולכן עוצרים בשגיאה ולא מגיעים לבדוק מקום."),
-  stationAsk("easy", "rule", "במשטח יש 9 תאים תפוסים. כמה תאים פנויים?", 15,
-    [9, 13, 15, 17], "במשטח יש 24 תאים, ולכן פנויים 24 − 9 = 15."),
-  stationAsk("easy", "rule", "שתיל בגודל 5×5 מגיע למשטח ריק. האם יש לו מקום?", "לא, חסר תא אחד",
-    ["כן, בדיוק", "כן, ונשאר תא אחד", "לא, חסר תא אחד", "תלוי במתכון"],
-    "השתיל צריך 5 × 5 = 25 תאים, ובמשטח יש רק 24."),
+  stationAsk("easy", "rule", "את המזון מערבבים עם מים לפני ההשקיה. מאיפה מגיעים המים האלה?", "ממכל המים",
+    ["ממכל המים", "ממכל המזון", "ממכל התרסיס", "ממקור נפרד"],
+    "כל תוספת מערבבים עם 5 כוסות מים, והן יורדות ממכל המים. לכן תוספת מגדילה גם את כמות המים של הסבב."),
+  stationAsk("easy", "rule", "מגיע סבב חדש. מה המערכת בודקת קודם?", "את לחות האדמה",
+    ["את כמות המים", "את לחות האדמה", "את התוספות", "את מזג האוויר"],
+    "הסדר קבוע: קודם לחות האדמה, אחר כך התוספות, ובסוף כמות המים."),
+  stationAsk("easy", "rule", "8 עציצי ירק ביום רגיל, בלי תוספות. כמה כוסות מים ייקח הסבב?", 16,
+    [8, 16, 18, 24], "כל עציץ ירק מקבל 2 כוסות ביום רגיל, ולכן 8 × 2 = 16."),
+  stationAsk("easy", "rule", "6 עציצי שיח ביום חם, בלי תוספות. כמה כוסות מים ייקח הסבב?", 24,
+    [18, 19, 24, 30], "שיח מקבל 3 כוסות, ועוד אחת בגלל החום. התוספת היא לכל עציץ, ולכן 6 × 4 = 24."),
+  stationAsk("easy", "rule", "10 עציצי תבלין עם מזון ביום רגיל. כמה כוסות מים ייקח הסבב?", 15,
+    [10, 11, 15, 20], "העציצים מקבלים 10 × 1 = 10 כוסות, ועוד 5 כוסות הולכות לערבוב המזון. ביחד 15."),
+  stationAsk("easy", "rule", "12 עציצים עומדים ב־3 שורות של 4, ומסדרים אותם מחדש ב־2 שורות של 6. מה קורה לכמות המים?", "נשארת זהה",
+    ["גדלה", "קטנה", "נשארת זהה", "תלוי בצמח"],
+    "בשני הסידורים יש 12 עציצים. הסידור לא משנה את כמות המים."),
+  stationAsk("easy", "rule", "לחות האדמה היא בדיוק 7, וכל המכלים מלאים. מה יציג הלוח?", "דילוג",
+    STATION_STATES, "מדלגים מלחות 7 ומעלה, כולל 7 עצמו."),
+  stationAsk("easy", "rule", "הסבב הושקה, ובמכל נשארו בדיוק 10 כוסות מים. מה יציג הלוח?", "הושלם",
+    STATION_STATES, "תזכורת מופיעה רק כשנשארות פחות מ־10 כוסות. בדיוק 10 עדיין מספיק."),
+  stationAsk("easy", "rule", "באיזה מצב העציצים הושקו, אבל כדאי לטפל במשהו?", "תזכורת",
+    STATION_STATES, "בתזכורת ההשקיה בוצעה, ורק נשארו מעט מים במכל. בהמתנה ובדילוג לא משקים."),
+  stationAsk("easy", "rule", "לחות האדמה היא 9, וגם מכל המים ריק. מה יציג הלוח?", "דילוג",
+    STATION_STATES, "האדמה נבדקת ראשונה. היא רטובה מספיק, ולכן עוצרים בדילוג ולא מגיעים לבדוק את המים."),
+  stationAsk("easy", "rule", "במכל יש 45 כוסות, והסבב לוקח 28. כמה כוסות יישארו?", 17,
+    [13, 17, 23, 27], "הסבב מוריד מהמכל את מה שהוא צריך: 45 − 28 = 17."),
+  stationAsk("easy", "rule", "הלוח הציג „המתנה”. כמה כוסות ירדו ממכל המים?", "אף אחת",
+    ["אף אחת", "5", "10", "תלוי בצמח"],
+    "בהמתנה לא משקים, ולכן לא יורד שום דבר מהמכלים."),
 
-  stationRun("easy", { recipe: [15, 10, 10, 5, 5], taken: 3, plant: [2, 3] }, { note: "warn50" }),
-  stationRun("easy", { recipe: [20, 10, 10, 5, 5], taken: 8, plant: [2, 4] }, { note: "warn50", trap: "בדיוק 50 כבר לא נחשב קטן מ־50." }),
-  stationRun("easy", { recipe: [30, 20, 20, 15, 10], taken: 2, plant: [3, 4] }, { note: "max90" }),
-  stationRun("easy", { recipe: [20, 20, 10, 10, 10], taken: 10, plant: [2, 5] }, { note: "row" }),
-  stationRun("easy", { recipe: [30, 10, 10, 10, 20], closed: ["מגן"], taken: 6, plant: [2, 3] }, { note: "shield" }),
-  stationRun("easy", { recipe: [12.5, 20, 20, 20, 17.5], taken: 12, plant: [2, 5] }, { note: "decimals" }),
-  stationRun("easy", { recipe: [25, 15, 15, 10, 5], taken: 8, plant: [3, 3] }, { note: "double" }),
-  stationRun("easy", { recipe: [10, 10, 5, 5, 0], taken: 0, plant: [2, 2] }, { note: "hour" }),
+  stationRun("easy", { plant: "ירק", pots: 8, soil: 5, water: 50, fert: 1, shield: 1 }, { note: "soil5" }),
+  stationRun("easy", { plant: "תבלין", pots: 14, soil: 4, water: 40, fert: 2, shield: 0 }, { note: "soil5" }),
+  stationRun("easy", { plant: "שיח", pots: 10, soil: 3, water: 42, fert: 2, shield: 2 }, { note: "remind15" }),
+  stationRun("easy", { plant: "ירק", pots: 12, soil: 2, water: 28, fert: 1, shield: 3 }, { note: "leak" }),
+  stationRun("easy", { plant: "תבלין", pots: 12, extras: ["תרסיס"], soil: 4, water: 45, fert: 2, shield: 0 }, { note: "shield" }),
+  stationRun("easy", { plant: "ירק", pots: 10, soil: 3, water: 35, fert: 2, shield: 2 }, { note: "double" }),
+  stationRun("easy", { plant: "שיח", pots: 6, hot: true, soil: 2, water: 30, fert: 1, shield: 1 }, { note: "shade" }),
+  stationRun("easy", { plant: "תבלין", pots: 18, soil: 5, water: 25, fert: 2, shield: 2 }, { note: "hour" }),
 
-  /* ---------- level 2: two faults at once, and unneeded closed pipes ---------- */
-  stationRun("hard", { recipe: [40, 25, 20, 10, 10], closed: ["מגן"], taken: 20, plant: [2, 4] }, { trap: "גם הצינור וגם המקום בעייתיים, אבל לא מגיעים לבדוק אותם." }),
-  stationRun("hard", { recipe: [33, 22, 17, 19, 10], closed: ["מים"], taken: 3, plant: [3, 5] }, { trap: "צינור המים סגור, אבל המתכון נבדק לפניו." }),
-  stationRun("hard", { recipe: [45, 15, -1, 20, 10], closed: ["דשן"], taken: 0, plant: [2, 2] }, { trap: "צינור הדשן סגור, אבל עוצרים עוד לפני שבודקים אותו." }),
-  stationRun("hard", { recipe: [20, 5, 5, 5, 0], taken: 18, plant: [2, 4] }, { trap: "הסכום אמנם קטן מ־40, אבל אזהרה מופיעה רק כשהמערכת רצה." }),
-  stationRun("hard", { recipe: [28, 0, 1, 0, 10], closed: ["דשן"], taken: 5, plant: [2, 3] }, { trap: "גם אחוז אחד של זרחן צריך את הצינור." }),
-  stationRun("hard", { recipe: [24, 16, 0, 0, 0], closed: ["מגן"], taken: 11, plant: [2, 7] }, { trap: "חסר תא אחד בלבד, וזה מספיק כדי להיתקע." }),
-  stationRun("hard", { recipe: [0, 12, 13, 10, 0], closed: ["מים", "מגן"], taken: 12, plant: [3, 4] }),
-  stationRun("hard", { recipe: [18, 9, 7, 5, 0], closed: ["מגן"], taken: 0, plant: [4, 6] }, { trap: "השתיל ממלא את כל המשטח, וזה מותר." }),
-  stationRun("hard", { recipe: [55, 0, 0, 0, 45], closed: ["דשן"], taken: 9, plant: [3, 5] }),
-  stationRun("hard", { recipe: [33, 22, 17, 19, 9], taken: 8, plant: [4, 4] }),
-  stationRun("hard", { recipe: [0, 0, 0, 0, 40], closed: ["מים", "דשן"], taken: 23, plant: [1, 1] }, { trap: "שני צינורות סגורים, אבל רק המגן נדרש כאן." }),
-  stationRun("hard", { recipe: [26, 14, 18, 12, 0], closed: ["מגן"], taken: 3, plant: [3, 7] }),
+  /* ---------- level 2: two faults at once, and empty tanks that nobody needs ---------- */
+  stationRun("hard", { plant: "שיח", pots: 16, extras: ["מזון"], soil: 7, water: 40, fert: 0, shield: 2 }, { trap: "גם המזון וגם המים חסרים, אבל לא מגיעים לבדוק אותם." }),
+  stationRun("hard", { plant: "ירק", pots: 12, extras: ["תרסיס"], soil: 8, water: 50, fert: 2, shield: 0 }, { trap: "מכל התרסיס ריק, אבל האדמה נבדקת לפניו." }),
+  stationRun("hard", { plant: "ירק", pots: 18, extras: ["מזון"], soil: 6, water: 40, fert: 1, shield: 0 }, { trap: "בלי הערבוב היו מספיק מים. 5 הכוסות של המזון הן שמכריעות." }),
+  stationRun("hard", { plant: "תבלין", pots: 17, hot: true, extras: ["תרסיס"], soil: 5, water: 49, fert: 0, shield: 1 }, { trap: "נשארו בדיוק 10, וזה עדיין מספיק." }),
+  stationRun("hard", { plant: "שיח", pots: 9, hot: true, soil: 6, water: 45, fert: 0, shield: 0 }, { trap: "שני מכלים ריקים, אבל הסבב לא ביקש תוספות." }),
+  stationRun("hard", { plant: "ירק", pots: 13, hot: true, extras: ["מזון"], soil: 4, water: 43, fert: 2, shield: 0 }, { trap: "חסרה כוס אחת בלבד, וזה מספיק כדי לחכות." }),
+  stationRun("hard", { plant: "שיח", pots: 15, extras: ["מזון", "תרסיס"], soil: 3, water: 55, fert: 1, shield: 1 }, { trap: "הסבב מרוקן את המכל, וזה מותר." }),
+  stationRun("hard", { plant: "תבלין", pots: 22, extras: ["מזון", "תרסיס"], soil: 2, water: 60, fert: 3, shield: 0 }, { trap: "יש המון מים, אבל אחת משתי התוספות חסרה." }),
+  stationRun("hard", { plant: "ירק", pots: 16, extras: ["מזון", "תרסיס"], soil: 6, water: 52, fert: 1, shield: 2 }),
+  stationRun("hard", { plant: "תבלין", pots: 19, hot: true, soil: 5, water: 47, fert: 0, shield: 1 }),
+  stationRun("hard", { plant: "שיח", pots: 11, hot: true, extras: ["תרסיס"], soil: 1, water: 60, fert: 0, shield: 2 }),
+  stationRun("hard", { plant: "ירק", pots: 17, hot: true, soil: 7, water: 51, fert: 1, shield: 1 }, { trap: "המים היו מספיקים בדיוק, אבל לא מגיעים לבדוק אותם." }),
 
   /* think backwards: from the panel to the station, and one action that fixes it */
-  stationAsk("hard", "think", "המגן עוד לא נקבע. מה הערך הגדול ביותר שלו שלא ייתן שגיאה?", 25,
-    [15, 20, 25, 30], "שאר הערכים מסתכמים ב־30 + 20 + 15 + 10 = 75, ועד 100 נשארו 25.",
-    { station: { recipe: [30, 20, 15, 10, null], taken: 6, plant: [2, 3] } }),
-  stationAsk("hard", "think", "המגן עוד לא נקבע. מה הערך הקטן ביותר שלו שימנע אזהרה?", 15,
-    [10, 14, 15, 16], "שאר הערכים מסתכמים ב־10 + 5 + 5 + 5 = 25. כדי להגיע ל־40 חסרים 15, ובדיוק 40 כבר תקין.",
-    { station: { recipe: [10, 5, 5, 5, null], taken: 6, plant: [2, 3] } }),
-  stationAsk("hard", "think", "איזו פעולה אחת תספיק כדי שהלוח יציג „תקין”?", "להוריד את המגן ל־0",
-    ["להוריד את המים ל־30", "לפתוח את צינור המגן", "להוריד את המגן ל־0", "לסדר את השתיל אחרת"],
-    "יש כאן שתי תקלות: הסכום הוא 110, וצינור המגן סגור. כשהמגן יורד ל־0, הסכום הופך ל־100 והצינור הסגור כבר לא נדרש. פעולה אחת פותרת את שתיהן.",
-    { station: { recipe: [40, 25, 20, 15, 10], closed: ["מגן"], taken: 8, plant: [3, 4] } }),
-  stationAsk("hard", "think", "איזו פעולה אחת תספיק כדי שהלוח יציג „תקין”?", "לפתוח את צינור הדשן",
-    ["להעלות את המים ל־40", "לפתוח את צינור הדשן", "לסדר את השתיל אחרת", "להוריד את המגן ל־0"],
-    "הסכום הוא 60 ויש מקום. הבעיה היחידה היא שהמתכון דורש דשן, והצינור שלו סגור.",
-    { station: { recipe: [20, 15, 10, 5, 10], closed: ["דשן"], taken: 15, plant: [3, 3] } }),
-  stationAsk("hard", "think", "איזה צינור אפשר לסגור בלי לשנות את התוצאה?", "צינור המגן",
-    ["צינור המים", "צינור הדשן", "צינור המגן", "אף אחד מהם"],
-    "המתכון לא דורש מגן בכלל, ולכן הצינור שלו לא נבדק. מים ודשן נדרשים, וסגירה שלהם תגרום לתקיעה.",
-    { station: { recipe: [35, 20, 10, 15, 0], taken: 10, plant: [2, 6] } }),
-  stationAsk("hard", "think", "איזה צינור אפשר לסגור בלי לשנות את התוצאה?", "אף אחד מהם",
-    ["צינור המים", "צינור הדשן", "צינור המגן", "אף אחד מהם"],
-    "חנקן וזרחן הם 0, אבל האשלגן צריך גם הוא את צינור הדשן. לכן כל שלושת הצינורות נדרשים.",
-    { station: { recipe: [45, 0, 0, 10, 15], taken: 10, plant: [2, 6] } }),
-  stationAsk("hard", "think", "הלוח מציג „תקיעה”. מה בטוח נכון?", "המתכון חוקי",
-    ["יש צינור סגור", "אין מספיק מקום", "המתכון חוקי", "הסכום קטן מ־40"],
-    "לתקיעה מגיעים רק אחרי שהמתכון עבר את הבדיקה. הסיבה יכולה להיות צינור או מקום, ואי אפשר לדעת איזו מהן."),
-  stationAsk("hard", "think", "הלוח מציג „אזהרה”. מה בטוח נכון?", "יש מספיק מקום לשתיל",
-    ["יש מספיק מקום לשתיל", "כל הצינורות פתוחים", "השתיל לא נשתל", "אחד הערכים שלילי"],
-    "אזהרה מופיעה רק אחרי שכל הבדיקות עברו, ולכן יש מקום. צינור יכול להיות סגור, אם המתכון לא צריך אותו."),
-  stationAsk("hard", "think", "הלוח מציג „שגיאה”. מה אפשר לדעת על הצינורות?", "שום דבר, הם לא נבדקו",
-    ["כולם פתוחים", "לפחות אחד סגור", "רק צינור הדשן סגור", "שום דבר, הם לא נבדקו"],
-    "שגיאה עוצרת הכול כבר בבדיקת המתכון, אז לא יודעים כלום על הצינורות."),
-  stationAsk("hard", "think", "צינור הדשן סגור, במתכון יש 55% מים, והלוח מציג „תקין”. מה הערך הגדול ביותר האפשרי של המגן?", 45,
-    [30, 40, 45, 55], "הכול תקין למרות שצינור הדשן סגור, ולכן שלושת הדשנים הם 0. נשארים מים ומגן, ועד 100 חסרים 100 − 55 = 45."),
-  stationAsk("hard", "think", "במתכון יש 62% אוויר. הצינורות פתוחים ויש מקום. מה יציג הלוח?", "אזהרה",
-    STATION_STATES, "אם 62 הם אוויר, סכום המתכון הוא 100 − 62 = 38. זה פחות מ־40, ולכן מופיעה אזהרה."),
-  stationAsk("hard", "think", "סכום המתכון הוא 19, ומכפילים פי 2 כל אחד מהערכים. הצינורות פתוחים ויש מקום. מה יציג הלוח?", "אזהרה",
-    STATION_STATES, "הסכום החדש הוא 19 × 2 = 38. גם אחרי ההכפלה הוא קטן מ־40."),
-  stationAsk("hard", "think", "כל חמשת הערכים במתכון שווים. מה הערך הקטן ביותר שלא ייתן אזהרה?", 8,
-    [5, 8, 10, 20], "צריך להגיע לסכום של 40 לפחות, ולכן כל ערך הוא 40 ÷ 5 = 8."),
-  stationAsk("hard", "think", "שתיל בגודל 2×6 נתקע כי חסר לו תא אחד. איזה סידור אחר יעזור?", "אף סידור לא יעזור",
-    ["3×4", "4×3", "1×12", "אף סידור לא יעזור"],
-    "בכל הסידורים האלה השתיל תופס 12 תאים. הסידור משתנה, והכמות לא."),
-  stationAsk("hard", "think", "מתקנים רק את המים, והסכום יורד בדיוק ל־100. מה יציג הלוח עכשיו?", "תקיעה",
-    STATION_STATES, "המתכון כבר חוקי, אבל עכשיו מגיעים לבדיקת הצינורות, ומתגלה שצינור הדשן סגור. תקלה אחת הסתירה תקלה שנייה.",
-    { station: { recipe: [60, 20, 15, 15, 10], closed: ["דשן"], taken: 4, plant: [2, 5] } }),
+  stationAsk("hard", "think", "מספר העציצים עוד לא נקבע. כמה עציצים לכל היותר אפשר להשקות בלי להגיע ל„המתנה”?", 18,
+    [16, 18, 20, 22], "5 כוסות הולכות לערבוב המזון, ונשארות 41 − 5 = 36 לעציצים. כל עציץ מקבל 2, ולכן 36 ÷ 2 = 18.",
+    { station: { plant: "ירק", pots: null, extras: ["מזון"], soil: 4, water: 41, fert: 2, shield: 1 } }),
+  stationAsk("hard", "think", "מספר העציצים עוד לא נקבע. כמה עציצים לכל היותר אפשר להשקות כך שהלוח יציג „הושלם”?", 12,
+    [10, 12, 13, 15], "כדי שלא תופיע תזכורת צריכות להישאר 10 כוסות, ולכן לעציצים יש 46 − 10 = 36. כל שיח מקבל 3, ולכן 36 ÷ 3 = 12.",
+    { station: { plant: "שיח", pots: null, soil: 3, water: 46, fert: 1, shield: 0 } }),
+  stationAsk("hard", "think", "איזו פעולה אחת תספיק כדי שהלוח יציג „הושלם”?", "לוותר על התרסיס",
+    ["למלא את מכל התרסיס", "לוותר על התרסיס", "להוריד עציץ אחד", "לסדר את העציצים אחרת"],
+    "בלי התרסיס הסבב לוקח 14 × 2 = 28 כוסות, ונשארות 40 − 28 = 12. אם ממלאים את מכל התרסיס, הסבב לוקח גם 5 כוסות לערבוב, נשארות רק 7, ומופיעה תזכורת.",
+    { station: { plant: "ירק", pots: 14, extras: ["תרסיס"], soil: 4, water: 40, fert: 2, shield: 0 } }),
+  stationAsk("hard", "think", "איזו פעולה אחת תספיק כדי שהלוח יציג „הושלם”?", "להוריד 2 עציצים",
+    ["להוריד עציץ אחד", "להוריד 2 עציצים", "להוסיף מנות מזון", "לסדר את העציצים אחרת"],
+    "הסבב לוקח 35 כוסות ונשארות 5. חסרות עוד 5 כדי להגיע ל־10. עציץ אחד פחות חוסך רק 3 כוסות, ושני עציצים חוסכים 6.",
+    { station: { plant: "שיח", pots: 10, extras: ["מזון"], soil: 5, water: 40, fert: 1, shield: 2 } }),
+  stationAsk("hard", "think", "איזה מכל יכול להיות ריק בלי לשנות את התוצאה?", "מכל התרסיס",
+    ["מכל המים", "מכל המזון", "מכל התרסיס", "אף אחד מהם"],
+    "בסבב הזה לא ביקשו תרסיס, ולכן המכל שלו לא נבדק. מים ומזון נחוצים, ובלעדיהם הלוח יציג המתנה.",
+    { station: { plant: "ירק", pots: 9, extras: ["מזון"], soil: 2, water: 48, fert: 1, shield: 3 } }),
+  stationAsk("hard", "think", "איזה מכל יכול להיות ריק בלי לשנות את התוצאה?", "כל אחד מהם",
+    ["רק מכל המים", "רק מכל המזון", "רק מכל התרסיס", "כל אחד מהם"],
+    "האדמה רטובה, ולכן הלוח מציג דילוג עוד לפני שבודקים מכלים. מה שיש בהם לא משנה כאן.",
+    { station: { plant: "תבלין", pots: 13, extras: ["מזון", "תרסיס"], soil: 8, water: 50, fert: 2, shield: 1 } }),
+  stationAsk("hard", "think", "הלוח מציג „המתנה”. מה בטוח נכון?", "לחות האדמה נמוכה מ־7",
+    ["מכל המזון ריק", "אין מספיק מים", "לחות האדמה נמוכה מ־7", "היום יום חם"],
+    "להמתנה מגיעים רק אחרי שהאדמה עברה את הבדיקה. הסיבה יכולה להיות תוספת או מים, ואי אפשר לדעת איזו מהן."),
+  stationAsk("hard", "think", "הלוח מציג „תזכורת”. מה בטוח נכון?", "העציצים הושקו",
+    ["אחד המכלים ריק", "העציצים הושקו", "האדמה רטובה מדי", "היום יום חם"],
+    "תזכורת מופיעה רק אחרי שכל הבדיקות עברו וההשקיה בוצעה. היא אומרת רק שנשארו פחות מ־10 כוסות."),
+  stationAsk("hard", "think", "הלוח מציג „דילוג”. מה אפשר לדעת על המכלים?", "שום דבר, הם לא נבדקו",
+    ["כולם מלאים", "לפחות אחד ריק", "רק מכל המים ריק", "שום דבר, הם לא נבדקו"],
+    "דילוג עוצר הכול כבר בבדיקת האדמה, אז לא יודעים כלום על המכלים."),
+  stationAsk("hard", "think", "סבב של 8 עציצים לקח 24 כוסות ביום רגיל, בלי תוספות. איזה צמח היה בו?", "שיח",
+    ["תבלין", "ירק", "שיח", "אי אפשר לדעת"], "כל עציץ קיבל 24 ÷ 8 = 3 כוסות, וזו הכמות של שיח ביום רגיל."),
+  stationAsk("hard", "think", "סבב של 9 עציצי ירק לקח 28 כוסות ביום רגיל. כמה תוספות היו בו?", 2,
+    ["0", "1", "2", "אי אפשר לדעת"], "העציצים קיבלו 9 × 2 = 18 כוסות. נשארו 28 − 18 = 10 כוסות לערבוב, כלומר שתי תוספות."),
+  stationAsk("hard", "think", "אותו סבב, בלי תוספות, לקח 20 כוסות ביום רגיל ו־30 כוסות ביום חם. כמה עציצים יש בו?", 10,
+    [5, 10, 15, 20], "ביום חם כל עציץ מקבל כוס אחת נוספת. נוספו 30 − 20 = 10 כוסות, ולכן יש 10 עציצים."),
+  stationAsk("hard", "think", "סבב של תבלינים בלי תוספות עובר מיום רגיל ליום חם. מה קורה לכמות המים שלו?", "מוכפלת",
+    ["לא משתנה", "גדלה בכוס אחת", "גדלה ב־5 כוסות", "מוכפלת"],
+    "ביום רגיל כל תבלין מקבל כוס אחת, וביום חם 2. כל עציץ מקבל כפול, ולכן גם הסבב כולו."),
+  stationAsk("hard", "think", "סבב עם מזון לקח 25 כוסות. מכפילים את מספר העציצים, וכל השאר נשאר אותו דבר. כמה כוסות ייקח עכשיו?", 45,
+    [40, 45, 50, 55], "5 כוסות הלכו לערבוב ו־20 לעציצים. רק החלק של העציצים מוכפל: 20 × 2 = 40, ועוד 5 לערבוב הן 45."),
+  stationAsk("hard", "think", "ממלאים רק את מכל המים, עד הסוף. מה יציג הלוח עכשיו?", "המתנה",
+    STATION_STATES, "עכשיו יש מספיק מים, אבל גם מכל המזון ריק, והסבב ביקש מזון. תקלה אחת הסתירה תקלה שנייה.",
+    { station: { plant: "ירק", pots: 20, extras: ["מזון"], soil: 3, water: 30, fert: 0, shield: 2 } }),
+  stationAsk("hard", "think", "מחכים, והאדמה מתייבשת ללחות 5. מה יציג הלוח עכשיו?", "המתנה",
+    STATION_STATES, "האדמה כבר לא עוצרת את הסבב, ומגיעים לבדוק מים. צריך 9 × 4 = 36 כוסות, ועוד 5 לערבוב התרסיס, ביחד 41. במכל יש רק 40.",
+    { station: { plant: "שיח", pots: 9, hot: true, extras: ["תרסיס"], soil: 8, water: 40, fert: 1, shield: 1 } }),
+  stationAsk("hard", "think", "סבב של 2 שורות עם 6 עציצים בכל אחת מחכה, כי חסרה כוס מים אחת. איזה סידור אחר יעזור?", "אף סידור לא יעזור",
+    ["3 שורות של 4", "4 שורות של 3", "שורה אחת של 12", "אף סידור לא יעזור"],
+    "בכל הסידורים האלה יש 12 עציצים, והם צריכים אותה כמות מים."),
 
-  /* several plants, one after the other: the tray fills up */
-  stationAsk("hard", "chain", "המשטח ריק וכל המתכונים תקינים. מגיעים לפי הסדר שתילים בגודל 3×4, 2×4, 2×3 ו־1×4. כמה מהם יישתלו?", 3,
-    [1, 2, 3, 4], "הראשון והשני תופסים 12 + 8 = 20 תאים. לשלישי צריך 6 ונשארו רק 4, אז הוא נתקע ולא תופס מקום. הרביעי צריך 4, ונכנס בדיוק."),
-  stationAsk("hard", "chain", "במשטח 14 תאים תפוסים וכל המתכונים תקינים. מגיעים לפי הסדר שתילים בגודל 2×3, 1×5 ו־2×2. כמה תאים יישארו פנויים?", 0,
-    [0, 1, 4, 5], "פנויים 10 תאים. הראשון תופס 6 ונשארים 4. השני צריך 5 ונתקע. השלישי צריך 4, ואז לא נשאר אף תא."),
-  stationAsk("hard", "chain", "המשטח ריק והצינורות פתוחים. מגיעים לפי הסדר: שתיל 3×4 עם סכום 35, שתיל 2×5 עם סכום 105, ושתיל 3×4 עם סכום 60. כמה תאים יהיו תפוסים בסוף?", 24,
-    [10, 12, 22, 24], "הראשון מקבל אזהרה, ובכל זאת נשתל. השני מקבל שגיאה ולא נשתל. השלישי תקין, ולכן תפוסים 12 + 12 = 24 תאים."),
-  stationAsk("hard", "chain", "המשטח ריק והצינורות פתוחים. מגיעים לפי הסדר: שתיל 4×4 עם סכום 70, שתיל 3×3 עם סכום 80, ושתיל 2×4 עם סכום 30. מה יציג הלוח בשתיל השלישי?", "אזהרה",
-    STATION_STATES, "הראשון תופס 16 תאים ונשארים 8. השני צריך 9 ונתקע. לשלישי יש בדיוק 8 תאים, אבל הסכום שלו קטן מ־40, ולכן מופיעה אזהרה."),
-  stationAsk("hard", "chain", "במשטח 5 תאים תפוסים וכל המתכונים תקינים. כמה שתילים בגודל 2×3 אפשר עוד לשתול?", 3,
-    [2, 3, 4, 6], "פנויים 24 − 5 = 19 תאים. שלושה שתילים תופסים 18, ולרביעי נשאר רק תא אחד."),
-  stationAsk("hard", "chain", "המשטח ריק וכל המתכונים תקינים. מגיעים לפי הסדר שלושה שתילים בגודל 2×4, ואחריהם שתיל בגודל 1×1. מי ייתקע ראשון?", "הרביעי",
-    ["השני", "השלישי", "הרביעי", "אף אחד"], "שלושת הראשונים ממלאים בדיוק 24 תאים. לכן גם שתיל של תא אחד כבר לא נכנס."),
-  stationAsk("hard", "chain", "המשטח ריק, רק צינור המגן סגור, וכל הסכומים הם 60. מגיעים לפי הסדר: שתיל 2×3 בלי מגן, שתיל 3×3 עם מגן, ושתיל 3×5 בלי מגן. כמה תאים יישארו פנויים?", 3,
-    [0, 3, 9, 18], "השתיל השני דורש מגן ונתקע. הראשון והשלישי תופסים 6 + 15 = 21 תאים, ונשארים 3."),
+  /* several rounds, one after the other: the tanks empty */
+  stationAsk("hard", "chain", "מכל המים מלא, האדמה יבשה, היום רגיל ואין תוספות. מגיעים לפי הסדר: 10 עציצי שיח, 12 עציצי ירק, 8 עציצי תבלין ו־6 עציצי תבלין. כמה סבבים יושקו?", 3,
+    [1, 2, 3, 4], "הראשון לוקח 30 כוסות והשני 24, ונשארות 6. השלישי צריך 8, אז הוא מחכה ולא לוקח מים. הרביעי צריך בדיוק 6, ומושקה."),
+  stationAsk("hard", "chain", "במכל 40 כוסות, האדמה יבשה, היום רגיל ואין תוספות. מגיעים לפי הסדר: 8 עציצי ירק, 10 עציצי שיח ו־9 עציצי ירק. כמה כוסות יישארו במכל?", 6,
+    [0, 6, 8, 24], "הראשון לוקח 16 ונשארות 24. השני צריך 30 ומחכה. השלישי לוקח 18, ונשארות 24 − 18 = 6."),
+  stationAsk("hard", "chain", "מכל המים מלא והיום רגיל. מגיעים לפי הסדר: 10 עציצי ירק בלחות 3, 10 עציצי שיח בלחות 8, ו־9 עציצי ירק עם מזון בלחות 5. יש מספיק מזון. כמה כוסות יישארו במכל?", 17,
+    [10, 17, 22, 40], "הראשון לוקח 20 ונשארות 40. על השני מדלגים, כי האדמה שלו רטובה. השלישי לוקח 18 ועוד 5 לערבוב, ונשארות 40 − 23 = 17."),
+  stationAsk("hard", "chain", "מכל המים מלא, האדמה יבשה, היום רגיל, ויש מנת מזון אחת בלבד. מגיעים לפי הסדר: 6 עציצי ירק עם מזון, 10 עציצי תבלין עם מזון, ו־15 עציצי ירק בלי תוספות. מה יציג הלוח בסבב השלישי?", "הושלם",
+    STATION_STATES, "הראשון לוקח 17 כוסות ואת מנת המזון היחידה, ונשארות 43. השני מחכה למזון ולא לוקח מים. השלישי לוקח 30, ונשארות 13, מעל 10."),
+  stationAsk("hard", "chain", "במכל 50 כוסות, האדמה יבשה, היום רגיל ואין תוספות. כמה סבבים של 6 עציצי ירק אפשר להשקות בלי למלא את המכל?", 4,
+    [3, 4, 5, 8], "כל סבב לוקח 6 × 2 = 12 כוסות. ארבעה סבבים לוקחים 48, ולחמישי נשארות רק 2."),
+  stationAsk("hard", "chain", "מכל המים מלא, האדמה יבשה והיום רגיל. כל סבב הוא 7 עציצי ירק בלי תוספות. באיזה סבב תופיע תזכורת בפעם הראשונה?", "ברביעי",
+    ["בשני", "בשלישי", "ברביעי", "בחמישי"], "כל סבב לוקח 14 כוסות, ובמכל נשארות 46, אחר כך 32, אחר כך 18, ובסבב הרביעי 4. רק אז נשארות פחות מ־10."),
+  stationAsk("hard", "chain", "במכל 20 כוסות, האדמה יבשה והיום רגיל. משקים 5 עציצי שיח, ממלאים את המכל עד הסוף, ואז משקים 12 עציצי ירק עם תרסיס. כמה כוסות יישארו במכל?", 31,
+    [26, 31, 36, 60], "לא משנה כמה נשאר אחרי הסבב הראשון, כי ממלאים את המכל ל־60. הסבב השני לוקח 24 ועוד 5 לערבוב, ונשארות 60 − 29 = 31."),
 
-  /* a note from the greenhouse */
-  stationRun("hard", { recipe: [40, 25, 20, 10, 10], closed: ["מגן"], taken: 4, plant: [2, 3] }, { note: "order", trap: "גם הסכום גבוה מדי, אבל היום בודקים אותו רק בסוף." }),
-  stationRun("hard", { recipe: [50, 25, 20, 10, 0], closed: ["מגן"], taken: 10, plant: [2, 5] }, { note: "order", trap: "צינור המגן סגור, אבל המתכון לא דורש מגן, אז ממשיכים עד לבדיקת המתכון." }),
-  stationRun("hard", { recipe: [0, 20, 20, 10, 15], closed: ["מים"], taken: 6, plant: [2, 4] }, { note: "shield", trap: "המתכון בכלל לא דורש מים, אבל המגן צריך היום את הצינור שלהם." }),
-  stationRun("hard", { recipe: [30, 20, 15, 12, 10], taken: 2, plant: [3, 4] }, { note: "air15" }),
-  stationRun("hard", { recipe: [30, 20, 15, 10, 10], taken: 2, plant: [3, 4] }, { note: "air15", trap: "נשארים בדיוק 15% אוויר, וזה מספיק." }),
-  stationRun("hard", { recipe: [20, 10, 10, 5, 0], closed: ["מגן"], taken: 11, plant: [1, 7] }, { note: "row" }),
-  stationRun("hard", { recipe: [9, 9, 9, 9, 2], taken: 0, plant: [3, 4] }, { note: "double", trap: "השתיל ממלא היום את כל המשטח, וזה מותר." }),
-  stationRun("hard", { recipe: [16, 10, 9, 8, 6], closed: ["דשן"], taken: 3, plant: [2, 3] }, { note: "warn50", trap: "הסכום קטן מ־50, אבל לאזהרה מגיעים רק כשכל הבדיקות עברו." }),
-  stationRun("hard", { recipe: [40, 20, 15, 10, 5], taken: 12, plant: [2, 6] }, { note: "max90", trap: "בדיוק 90 עדיין מותר." }),
-  stationRun("hard", { recipe: [30, 25, 20, 18, 10], taken: 0, plant: [2, 4] }, { note: "hour" }),
-  stationRun("hard", { recipe: [25, 15, 10, 10, 5], taken: 13, plant: [3, 4] }, { note: "turn" }),
-  stationRun("hard", { recipe: [22.5, 20, 20, 20, 18], taken: 5, plant: [2, 5] }, { note: "decimals", trap: "ערך לא שלם מותר היום, אבל הסכום עדיין מוגבל." }),
-  stationRun("hard", { recipe: [10.5, 9.5, 8, 7, 4.5], taken: 5, plant: [2, 5] }, { note: "decimals" }),
-  stationAsk("hard", "note", "המגן עוד לא נקבע. מה הערך הגדול ביותר שלו שלא ייתן שגיאה?", 20,
-    [10, 20, 30, 40], "לפי הפתק, הסכום המותר הוא היום עד 90. שאר הערכים מסתכמים ב־30 + 20 + 10 + 10 = 70, ולכן נשארו 20.",
-    { note: "max90", station: { recipe: [30, 20, 10, 10, null], taken: 6, plant: [2, 3] } }),
-  stationAsk("hard", "note", "המשטח ריק וכל המתכונים תקינים. כמה שתילים בגודל 2×3 אפשר לשתול היום?", 3,
-    [2, 3, 4, 6], "לפי הפתק, 6 תאים סגורים ונשארים 24 − 6 = 18. כל שתיל תופס 6 תאים, ולכן נכנסים 18 ÷ 6 = 3 שתילים.",
-    { note: "row" }),
+  /* a note from the gardener */
+  stationRun("hard", { plant: "ירק", pots: 14, extras: ["מזון"], soil: 8, water: 50, fert: 0, shield: 2 }, { note: "order", trap: "גם האדמה רטובה, אבל היום בודקים אותה רק אחרי המכלים." }),
+  stationRun("hard", { plant: "תבלין", pots: 16, extras: ["מזון"], soil: 9, water: 30, fert: 1, shield: 0 }, { note: "order", trap: "במכלים יש כל מה שצריך, ולכן ממשיכים עד לבדיקת האדמה." }),
+  stationRun("hard", { plant: "ירק", pots: 10, extras: ["מזון", "תרסיס"], soil: 4, water: 55, fert: 1, shield: 3 }, { note: "shield", trap: "מנות התרסיס שבמכל שלו לא עוזרות היום." }),
+  stationRun("hard", { plant: "תבלין", pots: 14, extras: ["מזון", "תרסיס"], soil: 5, water: 40, fert: 2, shield: 0 }, { note: "shield" }),
+  stationRun("hard", { plant: "ירק", pots: 15, extras: ["תרסיס"], soil: 6, water: 50, fert: 0, shield: 1 }, { note: "remind15", trap: "נשארו בדיוק 15, וזה עדיין מספיק." }),
+  stationRun("hard", { plant: "תבלין", pots: 18, hot: true, soil: 3, water: 50, fert: 1, shield: 0 }, { note: "remind15" }),
+  stationRun("hard", { plant: "שיח", pots: 13, extras: ["מזון"], soil: 2, water: 48, fert: 2, shield: 1 }, { note: "leak", trap: "לפי מה שרשום על המכל היו מספיק מים." }),
+  stationRun("hard", { plant: "שיח", pots: 7, extras: ["תרסיס"], soil: 4, water: 47, fert: 0, shield: 2 }, { note: "double", trap: "ההכפלה היא רק של מה שהעציצים מקבלים, ולא של הערבוב." }),
+  stationRun("hard", { plant: "ירק", pots: 17, extras: ["מזון", "תרסיס"], soil: 6, water: 44, fert: 1, shield: 1 }, { note: "ready" }),
+  stationRun("hard", { plant: "תבלין", pots: 21, extras: ["תרסיס"], soil: 3, water: 50, fert: 2, shield: 0 }, { note: "ready", trap: "לא צריך מים לערבוב, אבל עדיין צריך מנה מהמכל." }),
+  stationRun("hard", { plant: "שיח", pots: 12, hot: true, extras: ["מזון"], soil: 5, water: 46, fert: 1, shield: 0 }, { note: "shade" }),
+  stationRun("hard", { plant: "ירק", pots: 18, hot: true, soil: 6, water: 53, fert: 0, shield: 0 }, { note: "soil5", trap: "גם המים לא מספיקים, אבל לא מגיעים לבדוק אותם." }),
+  stationRun("hard", { plant: "ירק", pots: 16, extras: ["תרסיס"], soil: 6, water: 46, fert: 2, shield: 1 }, { note: "turn" }),
+  stationAsk("hard", "note", "מספר העציצים עוד לא נקבע. כמה עציצים לכל היותר אפשר להשקות היום כך שהלוח יציג „הושלם”?", 15,
+    [12, 15, 17, 22], "לפי הפתק צריכות להישאר 15 כוסות, ולכן לעציצים יש 45 − 15 = 30. כל עציץ ירק מקבל 2, ולכן 30 ÷ 2 = 15.",
+    { note: "remind15", station: { plant: "ירק", pots: null, soil: 4, water: 45, fert: 1, shield: 1 } }),
+  stationAsk("hard", "note", "כמה כוסות ירדו היום ממכל המים בסבב הזה?", 24,
+    [24, 29, 34, 48], "לפי הפתק לא מערבבים היום את התוספות עם מים, ולכן סופרים רק את העציצים: 8 × 3 = 24.",
+    { note: "ready", station: { plant: "שיח", pots: 8, extras: ["מזון", "תרסיס"], soil: 2, water: 50, fert: 2, shield: 2 } }),
 ];
-
-// Every round mixes the kinds, so no round is one question in ten versions.
-const STATION_MIX = {
-  easy: { run: 5, rule: 3, note: 2 },
-  hard: { run: 3, think: 4, chain: 2, note: 3 },
-};
-
-// The two examples are a plain question and one with a note; in the round itself the notes
-// arrive only in the second half, once the regular rules have settled.
-function drawStationSession(level, draw) {
-  const mix = STATION_MIX[level === "hard" ? "hard" : "easy"];
-  const piles = {};
-  Object.keys(mix).forEach((kind) => {
-    piles[kind] = shuffleList(QUESTIONS.nabiya.filter((question) => question.kind === kind && question.level === (level === "hard" ? "hard" : "easy")));
-  });
-  const examples = draw.examples ? [piles.run.pop(), piles.note.pop()] : [];
-  const picked = Object.keys(mix).flatMap((kind) => piles[kind].splice(0, mix[kind]));
-  const test = shuffleList(picked).slice(0, draw.test);
-  const plain = test.filter((question) => !question.note);
-  const half = Math.ceil(test.length / 2);
-  return { examples, test: [...plain.slice(0, half), ...shuffleList([...plain.slice(half), ...test.filter((question) => question.note)])] };
-}

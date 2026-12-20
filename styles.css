@@ -1884,45 +1884,40 @@ main:focus { outline: none; }
   border-radius: 4px;
 }
 
-/* The irrigation station in a question: the recipe on top, pipes and tray under it. */
+/* The irrigation station in a question: the round on one side, tanks and soil on the other. */
 .station {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
   gap: 10px;
   width: 100%;
   max-width: 720px;
   margin: 0 auto 18px;
 }
-.st-recipe {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+.st-round, .st-side {
   margin: 0;
   background: var(--paper);
   border: 1.5px solid var(--line);
   border-radius: var(--r-sm);
 }
-.st-recipe div { padding: 8px 4px; text-align: center; }
-.st-recipe div + div { border-inline-start: 1.5px solid var(--line); }
-.st-recipe dt { color: var(--muted); font-size: 0.9rem; line-height: 1.4; }
-.st-recipe dd { margin: 0; font-family: var(--f-mono); font-size: 1.35rem; line-height: 1.4; }
-.st-recipe .open { background: var(--sticky); }
-.st-pipes, .st-tray {
-  margin: 0;
-  padding: 10px 16px;
-  background: var(--paper);
-  border: 1.5px solid var(--line);
-  border-radius: var(--r-sm);
-}
-.st-pipes { display: flex; flex-direction: column; justify-content: center; gap: 4px; list-style: none; }
-.st-pipes li { display: flex; justify-content: space-between; align-items: center; line-height: 1.5; }
-.st-pipes b { padding: 0 10px; border-radius: 999px; background: var(--ok-soft); color: #1f6a47; font-size: 0.85rem; }
-.st-pipes .shut b { background: var(--accent-soft); color: #9c3721; }
-.st-tray { display: flex; align-items: center; justify-content: center; gap: 18px; }
-.st-tray p { display: flex; flex-direction: column; gap: 4px; margin: 0; line-height: 1.5; }
-.st-cells { display: grid; grid-template-columns: repeat(6, 18px); grid-auto-rows: 18px; gap: 3px; flex-shrink: 0; }
-.st-cells i { background: var(--white); border: 1.5px solid var(--line); border-radius: 4px; }
-.st-cells .on { background: #8fbf9f; border-color: #5f9a74; }
+.st-round { display: flex; flex-direction: column; }
+.st-round div { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 16px; line-height: 1.4; }
+.st-round div + div { border-top: 1.5px dashed var(--line); }
+.st-round dt { color: var(--muted); font-size: 0.9rem; }
+.st-round dd { margin: 0; font-weight: 600; }
+.st-round .open { background: var(--sticky); }
+.st-round .hot { color: #9c3721; }
+.st-side { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 10px 16px; }
+.st-tanks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.st-tanks li { display: flex; align-items: center; gap: 8px; line-height: 1.35; }
+.st-tanks b { display: block; font-size: 0.9rem; white-space: nowrap; }
+.st-tank { position: relative; flex-shrink: 0; width: 30px; height: 50px; overflow: hidden; background: var(--white); border: 1.5px solid var(--ink, #1c1a18); border-radius: 8px; }
+.st-tank i { position: absolute; inset: auto 0 0; background: #c9d9e0; }
+.st-tanks .fert i { background: #8fbf9f; }
+.st-tanks .shield i { background: #f3d2c6; }
+.st-soil { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 8px; border-top: 1.5px dashed var(--line); line-height: 1.4; }
+.st-scale { display: flex; gap: 3px; }
+.st-scale i { width: 12px; height: 16px; background: var(--white); border: 1.5px solid var(--line); border-radius: 3px; }
+.st-scale .on { background: #b98f6b; border-color: #94694a; }
 
 .station-note {
   width: fit-content;
@@ -2930,12 +2925,15 @@ main:focus { outline: none; }
   .pc-lines { font-size: 0.95rem; }
 
   .station { gap: 8px; margin-bottom: 16px; }
-  .st-recipe dt { font-size: 0.8rem; }
-  .st-recipe dd { font-size: 1.15rem; }
-  .st-pipes, .st-tray { padding: 8px 10px; font-size: 0.88rem; }
-  .st-tray { flex-direction: column; gap: 6px; }
-  .st-tray p { flex-flow: row wrap; justify-content: center; gap: 0 12px; }
-  .st-cells { grid-template-columns: repeat(6, 14px); grid-auto-rows: 14px; gap: 2px; }
+  .station { grid-template-columns: minmax(0, 1fr); }
+  .omr-station .omr { flex-direction: column; gap: 6px; padding: 10px 6px; text-align: center; }
+  .st-round { display: grid; grid-template-columns: 1fr 1fr; }
+  .st-round div { padding: 5px 10px; font-size: 0.9rem; }
+  .st-round dt { font-size: 0.82rem; }
+  .st-round div:nth-child(2) { border-top: 0; }
+  .st-round div:nth-child(even) { border-inline-start: 1.5px dashed var(--line); }
+  .st-side { padding: 8px 10px; font-size: 0.88rem; }
+  .st-tank { width: 24px; height: 40px; }
   .station-note { padding: 8px 14px 10px; font-size: 0.95rem; }
 
   .q-sheet .q-footer { flex-flow: column; align-items: stretch; gap: 8px; margin-top: 22px; padding-block: 12px calc(10px + env(safe-area-inset-bottom)); }
@@ -2983,10 +2981,9 @@ main:focus { outline: none; }
   .pc-board { width: 300px; flex-basis: 300px; }
   .pc-layers li { min-height: 27px; }
   .station { gap: 8px; }
-  .st-recipe div { padding-block: 4px; }
-  .st-pipes, .st-tray { padding-block: 6px; }
-  .st-pipes { gap: 0; }
-  .st-cells { grid-template-columns: repeat(6, 15px); grid-auto-rows: 15px; gap: 2px; }
+  .st-round div { padding-block: 2px; }
+  .st-side { gap: 6px; padding-block: 6px; }
+  .st-tank { width: 26px; height: 40px; }
   .station-note { padding-block: 6px 8px; }
   .q-meta { margin-bottom: 10px; }
   .q-sheet .q-head { padding-block: 8px; }
