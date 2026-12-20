@@ -1795,6 +1795,7 @@ function showSectionLevels(sectionId) {
 /* ---------- full exam ---------- */
 
 const EXAM_PREP = [
+  { title: "מחשב, לא טלפון", text: "מומלץ מאוד להיבחן ממחשב ולא ממכשיר נייד, כדי לדמות את הבחינה האמיתית." },
   { title: "כוס מים לידך", text: "שימי מים בהישג יד, שלא תצטרכי לקום באמצע חלק." },
   { title: "רגע להירגע", text: "כמה נשימות עמוקות, כתפיים למטה. מתחילות בנחת." },
   { title: "אינטרנט יציב", text: "בדקי שהחיבור עובד טוב, כדי שהתוצאות יישמרו בסוף.", connection: true },
@@ -1819,6 +1820,14 @@ function examTotalSeconds() {
 
 function examTotalQuestions() {
   return SECTIONS.reduce((sum, section) => sum + examQuestionCount(section), 0);
+}
+
+// Most parts have the same number of questions; the others are named.
+function examPartSizesText() {
+  const usual = DRAW.exam.test;
+  const others = SECTIONS.filter((section) => examQuestionCount(section) !== usual);
+  if (!others.length) return `${usual} שאלות בכל חלק.`;
+  return `${usual} שאלות בכל חלק, חוץ מ${others.map((section) => `„${section.title}” (${examQuestionCount(section)})`).join(", ")}.`;
 }
 
 // Some instructions mention the practice round's time, which is different in the exam.
@@ -1884,7 +1893,7 @@ function showExamIntro() {
               <div><dt>חלקים</dt><dd class="mono">${SECTIONS.length}</dd></div>
               <div><dt>דקות</dt><dd class="mono">${examTotalSeconds() / 60}</dd></div>
             </dl>
-            <p>${DRAW.exam.test} שאלות בכל חלק. פני לעצמך כשעתיים, עם ההפסקות בין החלקים.</p>
+            <p>${examPartSizesText()} פני לעצמך כשעה וחצי, עם ההפסקות בין החלקים.</p>
             <button type="button" class="primary wide" id="start-exam">אני מוכנה, מתחילים!</button>
             ${exams.length ? `<p class="fx-record">שיא <span class="mono">${Math.max(...exams.map((row) => row.percent))}%</span> · אחרון <span class="mono">${exams[exams.length - 1].percent}%</span> · ${exams.length === 1 ? "מבחן אחד" : `${exams.length} מבחנים`}</p>` : ""}
           </section>

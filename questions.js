@@ -1623,3 +1623,47 @@ function drawSessionQuestions(sectionId, level, mode = "practice") {
 expandQuestionBanks();
 filterFairBoxesQuestions();
 assignQuestionLevels();
+
+// More hard series. Added after the levels were set, so the older series keep theirs.
+QUESTIONS.numbers.push(
+  { level: "hard", seq: [4, 12, 7, 21, 16, 48], choices: ["39", "43", "48", "53"], answer: "43", explain: "חוזרים על דפוס של שני צעדים: מכפילים ב־3, ואז מורידים 5." },
+  { level: "hard", seq: [5, 10, 13, 26, 29, 58], choices: ["58", "61", "64", "67"], answer: "61", explain: "חוזרים על דפוס של שני צעדים: מכפילים ב־2, ואז מוסיפים 3." },
+  { level: "hard", seq: [96, 48, 56, 28, 36], choices: ["14", "18", "22", "26"], answer: "18", explain: "חוזרים על דפוס של שני צעדים: מחלקים ב־2, ואז מוסיפים 8." },
+  { level: "hard", seq: [6, 10, 20, 24, 48, 52], choices: ["100", "104", "108", "164"], answer: "104", explain: "חוזרים על דפוס של שני צעדים: מוסיפים 4, ואז מכפילים ב־2." },
+  { level: "hard", seq: [3, 12, 6, 24, 18], choices: ["66", "72", "74", "78"], answer: "72", explain: "חוזרים על דפוס של שני צעדים: מכפילים ב־4, ואז מורידים 6." },
+  { level: "hard", seq: [120, 60, 56, 28, 24], choices: ["10", "12", "14", "16"], answer: "12", explain: "חוזרים על דפוס של שני צעדים: מחלקים ב־2, ואז מורידים 4." },
+  { level: "hard", seq: [2, 5, 14, 41, 122], choices: ["355", "364", "365", "366"], answer: "365", explain: "בכל צעד מכפילים ב־3 ומורידים 1." },
+  { level: "hard", seq: [1, 5, 17, 53, 161], choices: ["479", "483", "485", "487"], answer: "485", explain: "בכל צעד מכפילים ב־3 ומוסיפים 2." },
+  { level: "hard", seq: [6, 7, 9, 13, 21, 37], choices: ["64", "69", "70", "74"], answer: "69", explain: "בכל צעד מכפילים ב־2 ומורידים 5." },
+  { level: "hard", seq: [3, 10, 24, 52, 108], choices: ["216", "220", "224", "226"], answer: "220", explain: "בכל צעד מכפילים ב־2 ומוסיפים 4." },
+  { level: "hard", seq: [5, 9, 17, 29, 45], choices: ["61", "63", "65", "69"], answer: "65", explain: "ההפרשים קופצים ב־4 בכל צעד: מוסיפים 4, 8, 12, 16, ובסוף 20." },
+  { level: "hard", seq: [90, 87, 82, 75, 66, 55], choices: ["40", "42", "44", "45"], answer: "42", explain: "מורידים בכל צעד מספר שגדל ב־2: פחות 3, 5, 7, 9, 11, ובסוף 13." },
+  { level: "hard", seq: [9, 12, 18, 30, 54], choices: ["90", "98", "102", "114"], answer: "102", explain: "ההפרשים מוכפלים ב־2: מוסיפים 3, 6, 12, 24, ובסוף 48." },
+  { level: "hard", seq: [4, 6, 12, 30, 84], choices: ["192", "242", "246", "254"], answer: "246", explain: "ההפרשים מוכפלים ב־3: מוסיפים 2, 6, 18, 54, ובסוף 162." },
+  { level: "hard", seq: [200, 194, 182, 158, 110], choices: ["10", "14", "18", "24"], answer: "14", explain: "ההפרשים מוכפלים ב־2: מורידים 6, 12, 24, 48, ובסוף 96." },
+  { level: "hard", seq: [2, 3, 7, 22, 89], choices: ["441", "445", "446", "450"], answer: "446", explain: "בכל צעד מכפילים במספר שגדל ב־1 ומוסיפים 1: קודם כפול 1, אחר כך כפול 2, 3, 4, ובסוף כפול 5." },
+  { level: "hard", seq: [720, 120, 24, 6], choices: ["0", "2", "4", "6"], answer: "2", explain: "מחלקים במספר שקטן בכל צעד: קודם ב־6, אחר כך ב־5, ב־4, ובסוף ב־3." },
+  { level: "hard", seq: [2, 7, 4, 14, 8, 21, 16], choices: ["24", "28", "32", "35"], answer: "28", explain: "שתי סדרות שזורות: אחת מוכפלת ב־2 (2, 4, 8, 16) והשנייה עולה ב־7 (7, 14, 21, 28)." },
+  { level: "hard", seq: [60, 3, 52, 6, 44, 12, 36], choices: ["18", "24", "28", "30"], answer: "24", explain: "שתי סדרות שזורות: אחת יורדת ב־8 (60, 52, 44, 36) והשנייה מוכפלת ב־2 (3, 6, 12, 24)." },
+  { level: "hard", seq: [1, 50, 3, 45, 9, 40, 27], choices: ["30", "35", "36", "81"], answer: "35", explain: "שתי סדרות שזורות: אחת מוכפלת ב־3 (1, 3, 9, 27) והשנייה יורדת ב־5 (50, 45, 40, 35)." },
+  { level: "hard", seq: [4, 5, 9, 11, 14, 17, 19], choices: ["21", "23", "24", "25"], answer: "23", explain: "שתי סדרות שזורות: אחת עולה ב־5 (4, 9, 14, 19) והשנייה עולה ב־6 (5, 11, 17, 23)." },
+  { level: "hard", seq: [1, 30, 4, 27, 9, 24, 16], choices: ["20", "21", "22", "25"], answer: "21", explain: "שתי סדרות שזורות: אחת היא ריבועים (1², 2², 3², 4²) והשנייה יורדת ב־3 (30, 27, 24, 21)." },
+  { level: "hard", seq: [2, 5, 10, 17, 26, 37], choices: ["48", "49", "50", "52"], answer: "50", explain: "אלה ריבועים ועוד 1: 1² ועוד 1, 2² ועוד 1, וכן הלאה. הבא הוא 7² ועוד 1, כלומר 50." },
+  { level: "hard", seq: [3, 8, 15, 24, 35], choices: ["45", "46", "48", "49"], answer: "48", explain: "אלה ריבועים פחות 1: 2² פחות 1, 3² פחות 1, וכן הלאה. הבא הוא 7² פחות 1, כלומר 48." },
+  { level: "hard", seq: [1, 8, 27, 64], choices: ["81", "100", "125", "128"], answer: "125", explain: "כל מספר הוא מספר עולה בחזקת 3: 1, 2, 3, 4, והבא הוא 5 × 5 × 5 = 125." },
+  { level: "hard", seq: [2, 3, 5, 7, 11, 13], choices: ["15", "16", "17", "19"], answer: "17", explain: "אלה המספרים הראשוניים לפי הסדר, כאלה שמתחלקים רק בעצמם וב־1. אחרי 13 מגיע 17." },
+  { level: "hard", seq: [2, 3, 6, 10, 17, 28], choices: ["45", "46", "47", "49"], answer: "46", explain: "כל מספר הוא הסכום של שני המספרים שלפניו, ועוד 1." },
+  { level: "hard", seq: [1, 1, 2, 4, 7, 13, 24], choices: ["37", "43", "44", "48"], answer: "44", explain: "כל מספר הוא הסכום של שלושת המספרים שלפניו." },
+  { level: "hard", seq: [10, 14, 12, 18, 16, 24, 22], choices: ["28", "30", "32", "34"], answer: "32", explain: "לסירוגין: מוסיפים מספר שגדל ב־2 (4, 6, 8, 10), ובין לבין מורידים 2." },
+  { level: "hard", seq: [1, 2, 5, 10, 14, 28], choices: ["32", "33", "34", "37"], answer: "33", explain: "לסירוגין: מכפילים ב־2, ואז מוסיפים מספר שגדל ב־1 (3, 4, ובסוף 5)." },
+);
+
+// Spreads the right answer evenly over the four places, so its place gives nothing away.
+function spreadAnswers(questions) {
+  questions.forEach((question, index) => {
+    const others = question.choices.filter((choice) => choice !== question.answer).sort((a, b) => a - b);
+    others.splice((index + Math.floor(index / 4)) % (others.length + 1), 0, question.answer);
+    question.choices = others;
+  });
+}
+spreadAnswers(QUESTIONS.numbers);

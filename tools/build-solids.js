@@ -513,6 +513,13 @@ function catalog() {
     { id: "triakis", level: "hard", family: "triakis", title: "גביש מחודד", verts: triakisTetra },
     { id: "gyro", level: "hard", family: "gyro", title: "פירמידה מחומשת מלופפת", verts: gyroPentPyramid },
     { id: "skew", level: "hard", family: "skew", title: "פירמידה מחומשת עקומה", verts: () => pyramid(5, 1.35, 1, [0.42, -0.18]) },
+    { id: "anti6-tall", level: "hard", family: "anti6", title: "אנטי־מנסרה משושה גבוהה", verts: () => antiprism(6, 1.5) },
+    { id: "anti7", level: "hard", family: "anti7", title: "אנטי־מנסרה משובעת", verts: () => antiprism(7, 0.8) },
+    { id: "bipy6-flat", level: "hard", family: "bipy6", title: "גביש משושה נמוך", verts: () => bipyramid(6, 0.6) },
+    { id: "bipy8", level: "hard", family: "bipy8", title: "גביש מתומן", verts: () => bipyramid(8, 1.1) },
+    { id: "ico-flat", level: "hard", family: "ico", title: "עשרימון שטוח", verts: () => icosaVerts(0.6) },
+    { id: "skew6", level: "hard", family: "skew", title: "פירמידה משושה עקומה", verts: () => pyramid(6, 1.3, 1, [0.4, -0.2]) },
+    { id: "skew7", level: "hard", family: "skew", title: "פירמידה משובעת עקומה", verts: () => pyramid(7, 1.25, 1, [0.38, 0.22]) },
   ];
 }
 
@@ -547,7 +554,7 @@ function main() {
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.mkdirSync(OUT, { recursive: true });
   const questions = [];
-  [["easy", easy, 16], ["hard", hard, 16]].forEach(([level, pool, count]) => {
+  [["easy", easy, 16], ["hard", hard, 40]].forEach(([level, pool, count]) => {
     let made = 0;
     let salt = 0;
     while (made < count) {
@@ -593,7 +600,7 @@ SECTIONS.push({
   instruction: "דמייני שאת מקפלת את הפריסה לגוף, כשהפאות נפגשות לאורך הקווים המשותפים. רק אחת מארבע הצורות באמת אפשרית.",
   seconds: 200,
 });
-EXAM_SECONDS.solids = 170;
+EXAM_SECONDS.solids = 340;
 QUESTIONS.solids = ${JSON.stringify(questions, null, 2)};
 `;
   fs.writeFileSync(path.join(ROOT, "solids.js"), body);

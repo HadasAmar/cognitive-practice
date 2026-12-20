@@ -2,7 +2,7 @@
 SECTIONS.push({
   id: "solids",
   title: "צורות תלת־ממד",
-  blurb: "פריסה של גוף תלת־ממדי וארבע אפשרויות. איזו צורה מתקבלת כשמקפלים?",
+  blurb: "פריסה של גוף מורכב, וארבע צורות מוכנות. איזו מהן מתקבלת מהקיפול?",
   instruction: "דמייני שאת מקפלת את הפריסה לגוף, כשהפאות נפגשות לאורך הקווים המשותפים. רק אחת מארבע הצורות באמת אפשרית.",
   seconds: 200,
 });
@@ -18,7 +18,7 @@ QUESTIONS.solids = [
       "assets/solids/body-e01-3.svg"
     ],
     "answer": 2,
-    "explain": "כשמקפלים את הפריסה מתקבלת פירמידה מחומשת: בסיס של מחומש אחד וחמישה משולשים מסביב.",
+    "explain": "הפריסה מתקפלת לפירמידה מחומשת: מחומש אחד וחמישה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:e01:pyr5"
   },
   {
@@ -31,7 +31,7 @@ QUESTIONS.solids = [
       "assets/solids/body-e02-3.svg"
     ],
     "answer": 3,
-    "explain": "הפריסה נסגרת לפירמידה מחומשת נמוכה: מחומש אחד וחמישה משולשים.",
+    "explain": "הפריסה מתקפלת לפירמידה מחומשת נמוכה: מחומש אחד וחמישה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:e02:pyr5-flat"
   },
   {
@@ -44,7 +44,7 @@ QUESTIONS.solids = [
       "assets/solids/body-e03-3.svg"
     ],
     "answer": 2,
-    "explain": "מהקיפול מתקבלת פירמידה משושה: משושה אחד בבסיס ושישה משולשים בצדדים.",
+    "explain": "הפריסה מתקפלת לפירמידה משושה: משושה אחד ושישה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:e03:pyr6"
   },
   {
@@ -57,7 +57,7 @@ QUESTIONS.solids = [
       "assets/solids/body-e04-3.svg"
     ],
     "answer": 1,
-    "explain": "כשסוגרים את הפריסה יוצאת פירמידה משושה נמוכה (משושה אחד ושישה משולשים).",
+    "explain": "הפריסה מתקפלת לפירמידה משושה נמוכה: משושה אחד ושישה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:e04:pyr6-flat"
   },
   {
@@ -70,7 +70,7 @@ QUESTIONS.solids = [
       "assets/solids/body-e05-3.svg"
     ],
     "answer": 0,
-    "explain": "הפריסה מתקפלת לפירמידה משובעת: בסיס של משובע ושבעה משולשים.",
+    "explain": "הפריסה מתקפלת לפירמידה משובעת: משובע אחד ושבעה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:e05:pyr7"
   },
   {
@@ -83,7 +83,7 @@ QUESTIONS.solids = [
       "assets/solids/body-e06-3.svg"
     ],
     "answer": 2,
-    "explain": "קיפול הפריסה סוגר גביש משולש, שבנוי משישה משולשים בלבד.",
+    "explain": "הפריסה מתקפלת לגביש משולש: שישה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:e06:bipy3"
   },
   {
@@ -96,7 +96,7 @@ QUESTIONS.solids = [
       "assets/solids/body-e07-3.svg"
     ],
     "answer": 2,
-    "explain": "מהפריסה הזו מקבלים גביש מחומש: עשרה משולשים שמתחברים יחד.",
+    "explain": "הפריסה מתקפלת לגביש מחומש: עשרה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:e07:bipy5"
   },
   {
@@ -109,7 +109,7 @@ QUESTIONS.solids = [
       "assets/solids/body-e08-3.svg"
     ],
     "answer": 1,
-    "explain": "הפריסה נסגרת לתמניון (אוקטהדרון) שמורכב משמונה משולשים.",
+    "explain": "הפריסה מתקפלת לתמניון: שמונה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:e08:octa"
   },
   {
@@ -122,7 +122,7 @@ QUESTIONS.solids = [
       "assets/solids/body-e09-3.svg"
     ],
     "answer": 2,
-    "explain": "זו פריסה של פירמידה מחומשת: מחומש אחד וחמישה משולשים.",
+    "explain": "הפריסה מתקפלת לפירמידה מחומשת: מחומש אחד וחמישה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:e09:pyr5"
   },
   {
@@ -135,7 +135,7 @@ QUESTIONS.solids = [
       "assets/solids/body-e10-3.svg"
     ],
     "answer": 2,
-    "explain": "כשמקפלים את הפריסה מקבלים פירמידה מחומשת נמוכה: מחומש אחד וחמישה משולשים.",
+    "explain": "הפריסה מתקפלת לפירמידה מחומשת נמוכה: מחומש אחד וחמישה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:e10:pyr5-flat"
   },
   {
@@ -148,7 +148,7 @@ QUESTIONS.solids = [
       "assets/solids/body-e11-3.svg"
     ],
     "answer": 0,
-    "explain": "הפריסה הזו נסגרת לפירמידה משושה: משושה אחד ושישה משולשים.",
+    "explain": "הפריסה מתקפלת לפירמידה משושה: משושה אחד ושישה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:e11:pyr6"
   },
   {
@@ -161,7 +161,7 @@ QUESTIONS.solids = [
       "assets/solids/body-e12-3.svg"
     ],
     "answer": 1,
-    "explain": "הקיפול יוצר פירמידה משושה נמוכה, עם משושה אחד ושישה משולשים.",
+    "explain": "הפריסה מתקפלת לפירמידה משושה נמוכה: משושה אחד ושישה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:e12:pyr6-flat"
   },
   {
@@ -174,7 +174,7 @@ QUESTIONS.solids = [
       "assets/solids/body-e13-3.svg"
     ],
     "answer": 0,
-    "explain": "כאן מתקבלת פירמידה משובעת: משובע אחד ושבעה משולשים.",
+    "explain": "הפריסה מתקפלת לפירמידה משובעת: משובע אחד ושבעה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:e13:pyr7"
   },
   {
@@ -187,7 +187,7 @@ QUESTIONS.solids = [
       "assets/solids/body-e14-3.svg"
     ],
     "answer": 0,
-    "explain": "הפריסה מתקפלת לגביש משולש שמורכב משישה משולשים.",
+    "explain": "הפריסה מתקפלת לגביש משולש: שישה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:e14:bipy3"
   },
   {
@@ -200,7 +200,7 @@ QUESTIONS.solids = [
       "assets/solids/body-e15-3.svg"
     ],
     "answer": 3,
-    "explain": "אחרי הקיפול מקבלים גביש מחומש: עשרה משולשים.",
+    "explain": "הפריסה מתקפלת לגביש מחומש: עשרה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:e15:bipy5"
   },
   {
@@ -213,7 +213,7 @@ QUESTIONS.solids = [
       "assets/solids/body-e16-3.svg"
     ],
     "answer": 3,
-    "explain": "שמונה המשולשים מתקפלים ויוצרים תמניון.",
+    "explain": "הפריסה מתקפלת לתמניון: שמונה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:e16:octa"
   },
   {
@@ -226,7 +226,7 @@ QUESTIONS.solids = [
       "assets/solids/body-h01-3.svg"
     ],
     "answer": 2,
-    "explain": "הפריסה נסגרת לאנטי־מנסרה מחומשת: שני מחומשים (למעלה ולמטה) ועשרה משולשים בדפנות.",
+    "explain": "הפריסה מתקפלת לאנטי־מנסרה מחומשת: שני מחומשים ועשרה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:h01:anti5"
   },
   {
@@ -239,7 +239,7 @@ QUESTIONS.solids = [
       "assets/solids/body-h02-3.svg"
     ],
     "answer": 1,
-    "explain": "מהקיפול מתקבלת אנטי־מנסרה מחומשת גבוהה, עם שני מחומשים ועשרה משולשים.",
+    "explain": "הפריסה מתקפלת לאנטי־מנסרה מחומשת גבוהה: שני מחומשים ועשרה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:h02:anti5-tall"
   },
   {
@@ -252,7 +252,7 @@ QUESTIONS.solids = [
       "assets/solids/body-h03-3.svg"
     ],
     "answer": 0,
-    "explain": "הפריסה מתקפלת לאנטי־מנסרה משושה: שני משושים ושנים־עשר משולשים.",
+    "explain": "הפריסה מתקפלת לאנטי־מנסרה משושה: שני משושים ושנים־עשר משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:h03:anti6"
   },
   {
@@ -265,7 +265,7 @@ QUESTIONS.solids = [
       "assets/solids/body-h04-3.svg"
     ],
     "answer": 2,
-    "explain": "כשמקפלים את שנים־עשר המשולשים האלה מקבלים גביש משושה.",
+    "explain": "הפריסה מתקפלת לגביש משושה: שנים־עשר משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:h04:bipy6"
   },
   {
@@ -278,7 +278,7 @@ QUESTIONS.solids = [
       "assets/solids/body-h05-3.svg"
     ],
     "answer": 0,
-    "explain": "הפריסה נסגרת לגביש משובע שמורכב מארבעה־עשר משולשים.",
+    "explain": "הפריסה מתקפלת לגביש משובע: ארבעה־עשר משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:h05:bipy7"
   },
   {
@@ -291,7 +291,7 @@ QUESTIONS.solids = [
       "assets/solids/body-h06-3.svg"
     ],
     "answer": 2,
-    "explain": "עשרים המשולשים מתקפלים ויוצרים עשרימון (איקוסהדרון).",
+    "explain": "הפריסה מתקפלת לעשרימון: עשרים משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:h06:ico"
   },
   {
@@ -304,7 +304,7 @@ QUESTIONS.solids = [
       "assets/solids/body-h07-3.svg"
     ],
     "answer": 3,
-    "explain": "אחרי הקיפול מתקבל עשרימון מוארך: עשרים משולשים.",
+    "explain": "הפריסה מתקפלת לעשרימון מוארך: עשרים משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:h07:ico-tall"
   },
   {
@@ -317,7 +317,7 @@ QUESTIONS.solids = [
       "assets/solids/body-h08-3.svg"
     ],
     "answer": 0,
-    "explain": "שנים־עשר המחומשים מתחברים ונסגרים לתריסרון (דודקהדרון).",
+    "explain": "הפריסה מתקפלת לתריסרון: שנים־עשר מחומשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:h08:dod"
   },
   {
@@ -330,7 +330,7 @@ QUESTIONS.solids = [
       "assets/solids/body-h09-3.svg"
     ],
     "answer": 3,
-    "explain": "הפריסה הזו מתקפלת לתריסרון מוארך: שנים־עשר מחומשים.",
+    "explain": "הפריסה מתקפלת לתריסרון מוארך: שנים־עשר מחומשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:h09:dod-tall"
   },
   {
@@ -343,7 +343,7 @@ QUESTIONS.solids = [
       "assets/solids/body-h10-3.svg"
     ],
     "answer": 2,
-    "explain": "מהקיפול מתקבל ארבעון קטום: ארבעה משושים וארבעה משולשים.",
+    "explain": "הפריסה מתקפלת לארבעון קטום: ארבעה משושים וארבעה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:h10:trunc"
   },
   {
@@ -356,7 +356,7 @@ QUESTIONS.solids = [
       "assets/solids/body-h11-3.svg"
     ],
     "answer": 2,
-    "explain": "הפריסה נסגרת לגביש מחודד שבנוי משנים־עשר משולשים.",
+    "explain": "הפריסה מתקפלת לגביש מחודד: שנים־עשר משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:h11:triakis"
   },
   {
@@ -369,7 +369,7 @@ QUESTIONS.solids = [
       "assets/solids/body-h12-3.svg"
     ],
     "answer": 1,
-    "explain": "זו פריסה של פירמידה מחומשת מלופפת: מחומש אחד וחמישה־עשר משולשים.",
+    "explain": "הפריסה מתקפלת לפירמידה מחומשת מלופפת: מחומש אחד וחמישה־עשר משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:h12:gyro"
   },
   {
@@ -382,7 +382,7 @@ QUESTIONS.solids = [
       "assets/solids/body-h13-3.svg"
     ],
     "answer": 0,
-    "explain": "כשמקפלים את הפריסה יוצאת פירמידה מחומשת עקומה (מחומש אחד וחמישה משולשים).",
+    "explain": "הפריסה מתקפלת לפירמידה מחומשת עקומה: מחומש אחד וחמישה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
     "key": "solids:h13:skew"
   },
   {
@@ -395,8 +395,8 @@ QUESTIONS.solids = [
       "assets/solids/body-h14-3.svg"
     ],
     "answer": 0,
-    "explain": "שני המחומשים ועשרת המשולשים מתקפלים לאנטי־מנסרה מחומשת.",
-    "key": "solids:h14:anti5"
+    "explain": "הפריסה מתקפלת לאנטי־מנסרה משושה גבוהה: שני משושים ושנים־עשר משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h14:anti6-tall"
   },
   {
     "level": "hard",
@@ -408,8 +408,8 @@ QUESTIONS.solids = [
       "assets/solids/body-h15-3.svg"
     ],
     "answer": 1,
-    "explain": "הפריסה הזו נסגרת לאנטי־מנסרה מחומשת גבוהה: שני מחומשים ועשרה משולשים.",
-    "key": "solids:h15:anti5-tall"
+    "explain": "הפריסה מתקפלת לאנטי־מנסרה משובעת: שני משובעים וארבעה־עשר משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h15:anti7"
   },
   {
     "level": "hard",
@@ -421,7 +421,319 @@ QUESTIONS.solids = [
       "assets/solids/body-h16-3.svg"
     ],
     "answer": 0,
-    "explain": "מהקיפול מתקבלת אנטי־מנסרה משושה: שני משושים ושנים־עשר משולשים.",
-    "key": "solids:h16:anti6"
+    "explain": "הפריסה מתקפלת לגביש משושה נמוך: שנים־עשר משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h16:bipy6-flat"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h17.svg",
+    "choices": [
+      "assets/solids/body-h17-0.svg",
+      "assets/solids/body-h17-1.svg",
+      "assets/solids/body-h17-2.svg",
+      "assets/solids/body-h17-3.svg"
+    ],
+    "answer": 0,
+    "explain": "הפריסה מתקפלת לגביש מתומן: שישה־עשר משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h17:bipy8"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h18.svg",
+    "choices": [
+      "assets/solids/body-h18-0.svg",
+      "assets/solids/body-h18-1.svg",
+      "assets/solids/body-h18-2.svg",
+      "assets/solids/body-h18-3.svg"
+    ],
+    "answer": 1,
+    "explain": "הפריסה מתקפלת לעשרימון שטוח: עשרים משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h18:ico-flat"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h19.svg",
+    "choices": [
+      "assets/solids/body-h19-0.svg",
+      "assets/solids/body-h19-1.svg",
+      "assets/solids/body-h19-2.svg",
+      "assets/solids/body-h19-3.svg"
+    ],
+    "answer": 1,
+    "explain": "הפריסה מתקפלת לפירמידה משושה עקומה: משושה אחד ושישה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h19:skew6"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h20.svg",
+    "choices": [
+      "assets/solids/body-h20-0.svg",
+      "assets/solids/body-h20-1.svg",
+      "assets/solids/body-h20-2.svg",
+      "assets/solids/body-h20-3.svg"
+    ],
+    "answer": 1,
+    "explain": "הפריסה מתקפלת לפירמידה משובעת עקומה: משובע אחד ושבעה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h20:skew7"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h21.svg",
+    "choices": [
+      "assets/solids/body-h21-0.svg",
+      "assets/solids/body-h21-1.svg",
+      "assets/solids/body-h21-2.svg",
+      "assets/solids/body-h21-3.svg"
+    ],
+    "answer": 0,
+    "explain": "הפריסה מתקפלת לאנטי־מנסרה מחומשת: שני מחומשים ועשרה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h21:anti5"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h22.svg",
+    "choices": [
+      "assets/solids/body-h22-0.svg",
+      "assets/solids/body-h22-1.svg",
+      "assets/solids/body-h22-2.svg",
+      "assets/solids/body-h22-3.svg"
+    ],
+    "answer": 2,
+    "explain": "הפריסה מתקפלת לאנטי־מנסרה מחומשת גבוהה: שני מחומשים ועשרה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h22:anti5-tall"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h23.svg",
+    "choices": [
+      "assets/solids/body-h23-0.svg",
+      "assets/solids/body-h23-1.svg",
+      "assets/solids/body-h23-2.svg",
+      "assets/solids/body-h23-3.svg"
+    ],
+    "answer": 2,
+    "explain": "הפריסה מתקפלת לאנטי־מנסרה משושה: שני משושים ושנים־עשר משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h23:anti6"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h24.svg",
+    "choices": [
+      "assets/solids/body-h24-0.svg",
+      "assets/solids/body-h24-1.svg",
+      "assets/solids/body-h24-2.svg",
+      "assets/solids/body-h24-3.svg"
+    ],
+    "answer": 0,
+    "explain": "הפריסה מתקפלת לגביש משושה: שנים־עשר משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h24:bipy6"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h25.svg",
+    "choices": [
+      "assets/solids/body-h25-0.svg",
+      "assets/solids/body-h25-1.svg",
+      "assets/solids/body-h25-2.svg",
+      "assets/solids/body-h25-3.svg"
+    ],
+    "answer": 2,
+    "explain": "הפריסה מתקפלת לגביש משובע: ארבעה־עשר משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h25:bipy7"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h26.svg",
+    "choices": [
+      "assets/solids/body-h26-0.svg",
+      "assets/solids/body-h26-1.svg",
+      "assets/solids/body-h26-2.svg",
+      "assets/solids/body-h26-3.svg"
+    ],
+    "answer": 3,
+    "explain": "הפריסה מתקפלת לעשרימון: עשרים משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h26:ico"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h27.svg",
+    "choices": [
+      "assets/solids/body-h27-0.svg",
+      "assets/solids/body-h27-1.svg",
+      "assets/solids/body-h27-2.svg",
+      "assets/solids/body-h27-3.svg"
+    ],
+    "answer": 1,
+    "explain": "הפריסה מתקפלת לעשרימון מוארך: עשרים משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h27:ico-tall"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h28.svg",
+    "choices": [
+      "assets/solids/body-h28-0.svg",
+      "assets/solids/body-h28-1.svg",
+      "assets/solids/body-h28-2.svg",
+      "assets/solids/body-h28-3.svg"
+    ],
+    "answer": 3,
+    "explain": "הפריסה מתקפלת לתריסרון: שנים־עשר מחומשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h28:dod"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h29.svg",
+    "choices": [
+      "assets/solids/body-h29-0.svg",
+      "assets/solids/body-h29-1.svg",
+      "assets/solids/body-h29-2.svg",
+      "assets/solids/body-h29-3.svg"
+    ],
+    "answer": 2,
+    "explain": "הפריסה מתקפלת לתריסרון מוארך: שנים־עשר מחומשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h29:dod-tall"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h30.svg",
+    "choices": [
+      "assets/solids/body-h30-0.svg",
+      "assets/solids/body-h30-1.svg",
+      "assets/solids/body-h30-2.svg",
+      "assets/solids/body-h30-3.svg"
+    ],
+    "answer": 0,
+    "explain": "הפריסה מתקפלת לארבעון קטום: ארבעה משושים וארבעה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h30:trunc"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h31.svg",
+    "choices": [
+      "assets/solids/body-h31-0.svg",
+      "assets/solids/body-h31-1.svg",
+      "assets/solids/body-h31-2.svg",
+      "assets/solids/body-h31-3.svg"
+    ],
+    "answer": 2,
+    "explain": "הפריסה מתקפלת לגביש מחודד: שנים־עשר משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h31:triakis"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h32.svg",
+    "choices": [
+      "assets/solids/body-h32-0.svg",
+      "assets/solids/body-h32-1.svg",
+      "assets/solids/body-h32-2.svg",
+      "assets/solids/body-h32-3.svg"
+    ],
+    "answer": 0,
+    "explain": "הפריסה מתקפלת לפירמידה מחומשת מלופפת: מחומש אחד וחמישה־עשר משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h32:gyro"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h33.svg",
+    "choices": [
+      "assets/solids/body-h33-0.svg",
+      "assets/solids/body-h33-1.svg",
+      "assets/solids/body-h33-2.svg",
+      "assets/solids/body-h33-3.svg"
+    ],
+    "answer": 3,
+    "explain": "הפריסה מתקפלת לפירמידה מחומשת עקומה: מחומש אחד וחמישה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h33:skew"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h34.svg",
+    "choices": [
+      "assets/solids/body-h34-0.svg",
+      "assets/solids/body-h34-1.svg",
+      "assets/solids/body-h34-2.svg",
+      "assets/solids/body-h34-3.svg"
+    ],
+    "answer": 0,
+    "explain": "הפריסה מתקפלת לאנטי־מנסרה משושה גבוהה: שני משושים ושנים־עשר משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h34:anti6-tall"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h35.svg",
+    "choices": [
+      "assets/solids/body-h35-0.svg",
+      "assets/solids/body-h35-1.svg",
+      "assets/solids/body-h35-2.svg",
+      "assets/solids/body-h35-3.svg"
+    ],
+    "answer": 3,
+    "explain": "הפריסה מתקפלת לאנטי־מנסרה משובעת: שני משובעים וארבעה־עשר משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h35:anti7"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h36.svg",
+    "choices": [
+      "assets/solids/body-h36-0.svg",
+      "assets/solids/body-h36-1.svg",
+      "assets/solids/body-h36-2.svg",
+      "assets/solids/body-h36-3.svg"
+    ],
+    "answer": 3,
+    "explain": "הפריסה מתקפלת לגביש משושה נמוך: שנים־עשר משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h36:bipy6-flat"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h37.svg",
+    "choices": [
+      "assets/solids/body-h37-0.svg",
+      "assets/solids/body-h37-1.svg",
+      "assets/solids/body-h37-2.svg",
+      "assets/solids/body-h37-3.svg"
+    ],
+    "answer": 2,
+    "explain": "הפריסה מתקפלת לגביש מתומן: שישה־עשר משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h37:bipy8"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h38.svg",
+    "choices": [
+      "assets/solids/body-h38-0.svg",
+      "assets/solids/body-h38-1.svg",
+      "assets/solids/body-h38-2.svg",
+      "assets/solids/body-h38-3.svg"
+    ],
+    "answer": 0,
+    "explain": "הפריסה מתקפלת לעשרימון שטוח: עשרים משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h38:ico-flat"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h39.svg",
+    "choices": [
+      "assets/solids/body-h39-0.svg",
+      "assets/solids/body-h39-1.svg",
+      "assets/solids/body-h39-2.svg",
+      "assets/solids/body-h39-3.svg"
+    ],
+    "answer": 1,
+    "explain": "הפריסה מתקפלת לפירמידה משושה עקומה: משושה אחד ושישה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h39:skew6"
+  },
+  {
+    "level": "hard",
+    "net": "assets/solids/net-h40.svg",
+    "choices": [
+      "assets/solids/body-h40-0.svg",
+      "assets/solids/body-h40-1.svg",
+      "assets/solids/body-h40-2.svg",
+      "assets/solids/body-h40-3.svg"
+    ],
+    "answer": 2,
+    "explain": "הפריסה מתקפלת לפירמידה משובעת עקומה: משובע אחד ושבעה משולשים. שאר הצורות בנויות אחרת, אז אי אפשר לקבל אותן מהקיפול הזה.",
+    "key": "solids:h40:skew7"
   }
 ];

@@ -63,10 +63,10 @@ SECTIONS.push({
   session: {
     easy: { examples: 2, test: 6 },
     hard: { examples: 2, test: 6 },
-    exam: { examples: 0, test: 20 },
+    exam: { examples: 0, test: 10 },
   },
 });
-EXAM_SECONDS.instructions = 1400;
+EXAM_SECONDS.instructions = 700;
 QUESTIONS.instructions = [];
 
 function makeSeededRandom(seed) {
@@ -1222,7 +1222,7 @@ function buildDiagramQuestions(rand, level) {
     const seen = new Set();
     let yes = 0;
     let no = 0;
-    for (let i = 0; i < 800 && QUESTIONS.instructions.filter((question) => question.level === level).length < 28; i += 1) {
+    for (let i = 0; i < 800 && QUESTIONS.instructions.filter((question) => question.level === level).length < 60; i += 1) {
       const question = make(level);
       if (!question || seen.has(question.key)) continue;
       const equal = question.equal;
