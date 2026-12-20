@@ -1672,6 +1672,11 @@ function pickSessionQuestions(sectionId, level, mode) {
     const own = new Set(pool);
     pool.push(...freshFirst((QUESTIONS[sectionId] || []).filter((question) => !own.has(question)), rank));
   }
+  // Code examples can run step by step, so the ones that have steps come first.
+  if (sectionId === "csharp" && draw.examples) {
+    const shown = pool.filter((question) => question.steps).slice(0, draw.examples);
+    pool.splice(0, pool.length, ...shown, ...pool.filter((question) => !shown.includes(question)));
+  }
   const need = draw.examples + draw.test;
   const picked = [];
   const seen = new Set();

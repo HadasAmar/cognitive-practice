@@ -63,6 +63,7 @@ function sectionSeconds(section = currentSection(), level = state.level) {
     if (state.exam.demo) return demoSeconds(section.id);
     return roundToMinute(EXAM_SECONDS[section.id] || DEFAULT_TEST_SECONDS);
   }
+  if (section?.levelSeconds) return section.levelSeconds[level === "hard" ? "hard" : "easy"];
   if (section?.hasManual) {
     const base = section.seconds || 480;
     if (level === "easy") return roundToMinute(base * 0.85);
@@ -78,6 +79,13 @@ function sectionSeconds(section = currentSection(), level = state.level) {
   return roundToMinute(base);
 }
 
+// Computer knowledge (computers.js): topics with a study sheet, outside the full exam.
+function isKnowledge(sectionId) {
+  return Boolean(SECTIONS.find((section) => section.id === sectionId)?.knowledge);
+}
+
+const examTopics = () => SECTIONS.filter((section) => !section.knowledge);
+
 function practiceSizeLabel(section, levelId) {
   const count = sessionDraw(section.id, levelId, "practice").test;
   return `${count} שאלות`;
@@ -92,6 +100,7 @@ function stageTrailHtml(current) {
   const section = currentSection();
   const steps = [];
   if (section?.hasManual) steps.push({ id: "manual", title: "מסמך" });
+  if (section?.knowledge && !state.skipExamples) steps.push({ id: "manual", title: "דף זיכרון" });
   if (!state.skipExamples) steps.push({ id: "examples", title: "דוגמאות" });
   steps.push({ id: "questions", title: "שאלות" });
   if (steps.length < 2) return ""; // a single step is no trail
@@ -110,6 +119,7 @@ function pathCardHtml(section) {
   const examples = sessionDraw(section.id, "easy", "practice").examples;
   const steps = [];
   if (section.hasManual) steps.push("קוראים מסמך חוקים קצר");
+  if (section.knowledge) steps.push("קוראים דף זיכרון קצר");
   steps.push(`${examples} דוגמאות בלי שעון`);
   steps.push("שאלות עם שעון");
   return `
@@ -157,13 +167,13 @@ function isPracticeRow(row) {
 
 // The full exam opens after one finished practice round, at any level, in every topic. These are the topics still missing.
 function topicsBeforeExam(history = loadHistory()) {
-  return SECTIONS.filter((section) => !account.practiced.has(section.id) && !sectionAttempts(section.id, history));
+  return examTopics().filter((section) => !account.practiced.has(section.id) && !sectionAttempts(section.id, history));
 }
 
 function examLockHtml(missing, names = false) {
   const left = missing.length === 1 ? "נשאר לך עוד נושא אחד" : `נשארו לך עוד ${missing.length} נושאים`;
   const list = names && missing.length <= 5 ? `: ${missing.map((section) => section.title).join(", ")}` : "";
-  return `<p class="exam-lock" id="exam-lock">${LOCK_ICON}<span>המבחן ייפתח אחרי סבב תרגול אחד לפחות בכל נושא. ${left}${list}.</span></p>`;
+  return `<p class="exam-lock" id="exam-lock">${LOCK_ICON}<span>המבחן ייפתח אחרי סבב תרגול אחד לפחות בכל נושא שבמבחן. ${left}${list}.</span></p>`;
 }
 
 function sectionBest(sectionId, history = loadHistory(), level = null) {
@@ -560,7 +570,8 @@ const CATEGORY_GUIDES = {
 };
 
 function categoryGuideHtml(section) {
-  const guide = CATEGORY_GUIDES[section.id];
+  const guide = section.guide || CATEGORY_GUIDES[section.id];
+  const text = section.knowledge ? pcText : (value) => value;
   if (!guide) return "";
   return `
     <div class="tai-guide" id="tai-guide">
@@ -569,9 +580,9 @@ function categoryGuideHtml(section) {
         <div class="tai-guide-copy">
           <h2 id="tai-guide-title">${section.title}</h2>
           <h3>החוקים</h3>
-          <ul>${guide.rules.map((rule) => `<li>${rule}</li>`).join("")}</ul>
+          <ul>${guide.rules.map((rule) => `<li>${text(rule)}</li>`).join("")}</ul>
           <h3>איך ניגשים</h3>
-          <p>${guide.approach}</p>
+          <p>${text(guide.approach)}</p>
           <button type="button" class="primary" id="tai-guide-close">הבנתי, להמשך</button>
         </div>
       </div>
@@ -1679,6 +1690,10 @@ function showHome() {
   const lastExam = [...history].reverse().find((row) => row.kind === "exam");
   const examSeconds = examTotalSeconds();
   const missing = topicsBeforeExam(history);
+  const thinking = examTopics();
+  const knowledge = SECTIONS.filter((section) => section.knowledge);
+  const learned = knowledge.filter((section) => account.practiced.has(section.id) || sectionAttempts(section.id, history)).length;
+  const card = (section) => categoryCard(section, SECTIONS.indexOf(section), history, suggestion.sectionId);
 
   app.innerHTML = `
     <section class="page-head home-head">
@@ -1693,7 +1708,7 @@ function showHome() {
       <div class="exam-card-copy">
         <p class="kicker">סימולציה</p>
         <h2>מבחן מלא</h2>
-        <p class="muted">${SECTIONS.length} חלקים · ${examTotalQuestions()} שאלות · כ־${Math.round(examSeconds / 60)} דקות${lastExam ? ` · אחרון <span class="mono">${lastExam.percent}%</span>` : ""}</p>
+        <p class="muted">${examTopics().length} חלקים · ${examTotalQuestions()} שאלות · כ־${Math.round(examSeconds / 60)} דקות${lastExam ? ` · אחרון <span class="mono">${lastExam.percent}%</span>` : ""}</p>
         ${missing.length ? examLockHtml(missing) : ""}
       </div>
       <button type="button" class="primary" id="exam-btn"${missing.length ? ' disabled aria-describedby="exam-lock"' : ""}>יאללה למבחן</button>
@@ -1701,11 +1716,20 @@ function showHome() {
 
     <div class="row-head">
       <h2 class="h-sec">קטגוריות</h2>
-      <span class="muted"><span class="mono">${SECTIONS.length - missing.length}/${SECTIONS.length}</span> נושאים תורגלו</span>
+      <span class="muted"><span class="mono">${thinking.length - missing.length}/${thinking.length}</span> נושאים תורגלו</span>
     </div>
     <p class="path-home">בכל נושא מתחילים בדוגמאות בלי לחץ, ורק אחר כך עוברים לשאלות עם שעון.</p>
     <div class="cat-grid">
-      ${SECTIONS.map((section, index) => categoryCard(section, index, history, suggestion.sectionId)).join("")}
+      ${thinking.map(card).join("")}
+    </div>
+
+    <div class="row-head row-more">
+      <h2 class="h-sec">ידע במחשבים</h2>
+      <span class="muted"><span class="mono">${learned}/${knowledge.length}</span> נושאים תורגלו</span>
+    </div>
+    <p class="path-home">כאן יש גם חומר ללמוד: קוראים דף זיכרון קצר, ואז עוברים לדוגמאות ולשאלות.</p>
+    <div class="cat-grid">
+      ${knowledge.map(card).join("")}
       <aside class="sticky" aria-label="טיפ">
         <span class="sticky-tape" aria-hidden="true"></span>
         <span class="sticky-label">טיפ</span>
@@ -1802,6 +1826,7 @@ function showSectionLevels(sectionId) {
       <span>${practicedBefore ? "כבר מכירה את הנושא, נדלג על הדוגמאות" : "אם את כבר מכירה את הנושא, אפשר לדלג ישר לשאלות"}</span>
     </label>
     ${section.hasManual ? `<p class="note">לפני הדוגמאות קוראים כאן מסמך חוקים קצר, והוא יישאר פתוח לידך לאורך כל הדרך.</p>` : ""}
+    ${section.knowledge ? `<p class="note">לפני הדוגמאות קוראים כאן דף זיכרון קצר. בדוגמאות אפשר לחזור אליו, ובשאלות עם השעון כבר לא.</p>` : ""}
     ${categoryGuideHtml(section)}
   `;
 
@@ -1844,17 +1869,17 @@ function examPartSeconds(sectionId) {
 }
 
 function examTotalSeconds() {
-  return SECTIONS.reduce((sum, section) => sum + examPartSeconds(section.id), 0);
+  return examTopics().reduce((sum, section) => sum + examPartSeconds(section.id), 0);
 }
 
 function examTotalQuestions() {
-  return SECTIONS.reduce((sum, section) => sum + examQuestionCount(section), 0);
+  return examTopics().reduce((sum, section) => sum + examQuestionCount(section), 0);
 }
 
 // Most parts have the same number of questions; the others are named.
 function examPartSizesText() {
   const usual = DRAW.exam.test;
-  const others = SECTIONS.filter((section) => examQuestionCount(section) !== usual);
+  const others = examTopics().filter((section) => examQuestionCount(section) !== usual);
   if (!others.length) return `${usual} שאלות בכל חלק.`;
   return `${usual} שאלות בכל חלק, חוץ מ${others.map((section) => `„${section.title}” (${examQuestionCount(section)})`).join(", ")}.`;
 }
@@ -1892,7 +1917,7 @@ function showExamIntro() {
         <div>
           <p class="kicker">סימולציה</p>
           <h1>מבחן מלא</h1>
-          <p class="muted">כל הנושאים ברצף, עם שעון, כמו ביום האמיתי. דקה של הכנה עכשיו תחסוך לך לחץ אחר כך.</p>
+          <p class="muted">כל נושאי החשיבה ברצף, עם שעון, כמו ביום האמיתי. דקה של הכנה עכשיו תחסוך לך לחץ אחר כך.</p>
         </div>
         ${tai("pencil", "מים לידך, נשימה עמוקה, ויאללה. את יודעת יותר ממה שנדמה לך.")}
       </header>
@@ -1920,7 +1945,7 @@ function showExamIntro() {
             <h2>המבחן בקצרה</h2>
             <dl>
               <div><dt>שאלות</dt><dd class="mono">${examTotalQuestions()}</dd></div>
-              <div><dt>חלקים</dt><dd class="mono">${SECTIONS.length}</dd></div>
+              <div><dt>חלקים</dt><dd class="mono">${examTopics().length}</dd></div>
               <div><dt>דקות</dt><dd class="mono">${examTotalSeconds() / 60}</dd></div>
             </dl>
             <p>${examPartSizesText()} פני לעצמך כשעה וחצי, עם ההפסקות בין החלקים.</p>
@@ -1938,7 +1963,7 @@ function showExamIntro() {
 
       <h2 class="fx-parts-title">מה מחכה לך</h2>
       <ol class="fx-parts">
-        ${SECTIONS.map((section, index) => `
+        ${examTopics().map((section, index) => `
           <li>
             <span class="mono step-num">${String(index + 1).padStart(2, "0")}</span>
             <strong>${section.title}</strong>
@@ -1964,7 +1989,7 @@ function startExam(level = "hard") {
   state.exam = {
     level: examLevel,
     index: 0,
-    sectionIds: SECTIONS.map((section) => section.id),
+    sectionIds: examTopics().map((section) => section.id),
     results: [],
   };
   beginExamSection();
@@ -2374,7 +2399,30 @@ function openSection(sectionId, levelId = state.level, { skipExamples = false } 
     renderGate();
     return;
   }
+  if (section?.knowledge) {
+    renderStudyIntro();
+    return;
+  }
   startExamples(sectionId);
+}
+
+function renderStudyIntro() {
+  const section = currentSection();
+  setScreen("manual");
+  setTimeTrack(false);
+  focusBar({ count: "שלב 1 · דף זיכרון" });
+  app.innerHTML = `
+    <section class="q-screen">
+      ${stageTrailHtml("manual")}
+      ${studySheetHtml(section.id)}
+      <div class="q-footer">
+        <button type="button" class="link-btn" id="back-home">חזרה לקטגוריות</button>
+        <button type="button" class="primary" id="manual-continue">קראתי, לדוגמאות</button>
+      </div>
+    </section>
+  `;
+  document.getElementById("manual-continue").addEventListener("click", () => startExamples(section.id));
+  document.getElementById("back-home").addEventListener("click", showHome);
 }
 
 function renderManualIntro() {
@@ -2466,9 +2514,27 @@ function renderRulesManual() {
         </ul>
       </section>
 
+      <section class="manual-block">
+        <h3>6. אחרי הריצה</h3>
+        <ul>
+          <li><strong>תקין או אזהרה:</strong> השתיל נשתל, והתאים שלו נשארים תפוסים גם לשתילים הבאים.</li>
+          <li><strong>שגיאה או תקיעה:</strong> השתיל לא נשתל ולא תופס מקום. ממשיכים לשתיל הבא.</li>
+        </ul>
+      </section>
+
+      <section class="manual-block">
+        <h3>7. פתק מהחממה</h3>
+        <p>בחלק מהשאלות מחכה לך פתק צהוב עם עדכון של אותו היום.</p>
+        <ul>
+          <li>הפתק תקף <strong>רק לשאלה שבה הוא מופיע</strong>. בשאלה הבאה חוזרים לכללים הרגילים.</li>
+          <li>כשהפתק סותר את המסמך, <strong>הפתק קובע</strong>. כל שאר הכללים נשארים כמו שהם.</li>
+          <li>לא כל פתק משנה את התשובה. לפעמים הוא סתם עדכון.</li>
+        </ul>
+      </section>
+
       <section class="manual-block tip">
         <h3>מה שווה לרשום על דף</h3>
-        <p>4 חלקים · 5 ערכים · סכום עד 100 · סדר הבדיקות · 4 מצבי לוח · משטח של 24 תאים · סידור הבלוקים לא משנה את המתכון.</p>
+        <p>4 חלקים · 5 ערכים · סכום עד 100 · סדר הבדיקות · 4 מצבי לוח · משטח של 24 תאים · סידור הבלוקים לא משנה את המתכון · פתק תקף לשאלה אחת.</p>
       </section>
     </article>
   `;
@@ -2477,16 +2543,23 @@ function renderRulesManual() {
 // The top of the question sheet: the instruction, and the way to open the rules document when there is one.
 function questionHeadHtml(section) {
   const instruction = `<p class="q-instruction">${isolateMath(sectionInstruction(section))}</p>`;
-  if (!section.hasManual) return `<div class="q-head">${instruction}</div>`;
+  // The study sheet would give the answers away, so it opens only in the examples.
+  const study = section.knowledge && state.mode === "examples";
+  if (!section.hasManual && !study) return `<div class="q-head">${instruction}</div>`;
   return `
     <div class="q-head">
       ${instruction}
-      <button type="button" class="ghost small" id="toggle-manual" aria-expanded="${state.manualOpen}">${state.manualOpen ? "הסתרת המסמך" : "פתיחת המסמך"}</button>
+      <button type="button" class="ghost small" id="toggle-manual" aria-expanded="${state.manualOpen}">${manualToggleLabel(section)}</button>
     </div>
     <div class="manual-drawer" id="manual-drawer" ${state.manualOpen ? "" : "hidden"}>
-      ${renderRulesManual()}
+      ${study ? studySheetHtml(section.id) : renderRulesManual()}
     </div>
   `;
+}
+
+function manualToggleLabel(section = currentSection()) {
+  const name = section.knowledge ? "דף הזיכרון" : "המסמך";
+  return state.manualOpen ? `הסתרת ${name}` : `פתיחת ${name}`;
 }
 
 function bindManualToggle() {
@@ -2496,7 +2569,7 @@ function bindManualToggle() {
   button.addEventListener("click", () => {
     state.manualOpen = !state.manualOpen;
     drawer.hidden = !state.manualOpen;
-    button.textContent = state.manualOpen ? "הסתרת המסמך" : "פתיחת המסמך";
+    button.textContent = manualToggleLabel();
     button.setAttribute("aria-expanded", String(state.manualOpen));
   });
 }
@@ -2596,8 +2669,49 @@ function bindExampleChoices(question, last) {
       const next = document.getElementById("example-next");
       next.disabled = false;
       next.textContent = last ? "לשאלות ←" : "לדוגמה הבאה ←";
+      if (question.steps) offerCodeRun(question, next);
       next.focus({ preventScroll: true });
     });
+  });
+}
+
+// After a code example is answered, it can run line by line: the active line is marked and the output grows.
+function offerCodeRun(question, next) {
+  const feedback = document.getElementById("feedback");
+  const start = document.createElement("button");
+  start.type = "button";
+  start.className = "ghost small pc-run-btn";
+  start.textContent = "להריץ צעד אחר צעד";
+  feedback.append(start);
+  start.addEventListener("click", () => {
+    const stage = document.getElementById("pc-stage");
+    const total = question.steps.length;
+    // The answer is known by now, so the choices make room for the run.
+    stage.closest(".q-body").classList.add("pc-running");
+    let index = 0;
+    const show = () => {
+      stage.innerHTML = codeStepHtml(question, index);
+      feedback.className = "feedback";
+      feedback.innerHTML = `
+        <strong>צעד ${index + 1} מתוך ${total}.</strong> ${pcText(question.steps[index][2])}
+        <span class="pc-step-btns">
+          <button type="button" class="ghost small" data-step="-1" ${index === 0 ? "disabled" : ""}>צעד אחורה</button>
+          <button type="button" class="ghost small" data-step="1" ${index === total - 1 ? "disabled" : ""}>לצעד הבא</button>
+        </span>
+      `;
+      feedback.querySelectorAll("[data-step]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const delta = Number(button.dataset.step);
+          index += delta;
+          show();
+          const same = feedback.querySelector(`[data-step="${delta}"]`);
+          (same.disabled ? next : same).focus({ preventScroll: true });
+        });
+      });
+      stage.querySelector(".hit")?.scrollIntoView({ block: "nearest" });
+    };
+    show();
+    feedback.querySelector('[data-step="1"]').focus({ preventScroll: true });
   });
 }
 
@@ -2991,7 +3105,9 @@ function reviewSnippet(sectionId, question) {
   }
   if (sectionId === "matrix") return `<div class="review-figure">${renderMatrixGrid(question)}</div>`;
   if (sectionId === "grid") return `<div class="review-figure">${renderNumberGrid(question, true)}</div>`;
-  if (sectionId === "nabiya" || sectionId === "ratios") return `<p>${isolateMath(question.prompt)}</p>`;
+  if (sectionId === "nabiya") return `<div class="review-figure station-review">${stationFigure(question)}</div>`;
+  if (isKnowledge(sectionId)) return `<div class="review-figure pc-review">${pcFigure(question)}<p class="prompt">${pcText(question.prompt)}</p></div>`;
+  if (sectionId === "ratios") return `<p>${isolateMath(question.prompt)}</p>`;
   return `
     <div class="review-figure">${renderDiagram(question.diagram)}</div>
     <div class="question-flow">${renderPrompt(question.prompt)}</div>
@@ -3005,11 +3121,13 @@ function formatChoice(sectionId, question, selected) {
   if (sectionId === "solids") return `<span class="inline-shape"><img class="solid-view" src="${question.choices[index]}" alt=""></span> ${CHOICE_LETTERS[index]}`;
   if (sectionId === "matrix") return `<span class="inline-shape">${renderMatrixCell(question.choices[index])}</span> ${CHOICE_LETTERS[index]}`;
   if (sectionId === "diagram") return diagramChoiceHtml(selected);
+  if (isKnowledge(sectionId)) return pcAnswerHtml(selected);
   return `<bdi>${escapeXml(selected)}</bdi>`;
 }
 
 function explainText(sectionId, question) {
   if (sectionId === "boxes") return boxesExplain(question);
+  if (isKnowledge(sectionId)) return pcText(question.explain || "");
   return isolateMath(question.explain || "");
 }
 
@@ -3181,9 +3299,16 @@ function renderBody(sectionId, question, selected = null) {
   }
 
   if (sectionId === "nabiya") {
+    const short = question.choices.every((choice) => String(choice).length <= 12);
+    return stackQuestion(stationFigure(question), choiceList(question.choices, selected, short ? "omr-line" : "omr-text"));
+  }
+
+  if (isKnowledge(sectionId)) {
+    const wide = question.choices.some((choice) => !isOutput(choice) && choice.length > 16);
+    const long = question.choices.some((choice) => isOutput(choice) && choice.length > 18 && !choice.includes("\n"));
     return stackQuestion(
-      `<p class="prompt">${isolateMath(question.prompt)}</p>`,
-      choiceList(question.choices, selected, "omr-text"),
+      `${pcFigure(question)}<p class="prompt">${pcText(question.prompt)}</p>`,
+      choiceList(question.choices, selected, wide || long ? "omr-text" : "omr-line", pcChoiceHtml),
     );
   }
 
@@ -3198,6 +3323,36 @@ function renderBody(sectionId, question, selected = null) {
     </div>`,
     choiceList(question.choices, selected, "omr-line omr-flow", diagramChoiceHtml),
   );
+}
+
+// The irrigation station as it stands now: the recipe, the three pipes and the tray.
+function stationHtml({ recipe, closed = [], taken = 0, plant }) {
+  const value = (number) => (number === null ? "?" : String(number).replace("-", "−"));
+  return `
+    <div class="station">
+      <dl class="st-recipe">
+        ${STATION_PARTS.map((part, index) => `<div class="${recipe[index] === null ? "open" : ""}"><dt>${part}</dt><dd><bdi dir="ltr">${value(recipe[index])}</bdi></dd></div>`).join("")}
+      </dl>
+      <ul class="st-pipes">
+        ${["מים", "דשן", "מגן"].map((pipe) => {
+          const shut = closed.includes(pipe);
+          return `<li class="${shut ? "shut" : ""}"><span>צינור ה${pipe}</span><b>${shut ? "סגור" : "פתוח"}</b></li>`;
+        }).join("")}
+      </ul>
+      <div class="st-tray">
+        <span class="st-cells" aria-hidden="true">${Array.from({ length: STATION_CELLS }, (_, index) => `<i class="${index < taken ? "on" : ""}"></i>`).join("")}</span>
+        <p><span>תאים תפוסים: <b>${taken}</b></span><span>שתיל חדש: <b><bdi dir="ltr">${plant[0]}×${plant[1]}</bdi></b></span></p>
+      </div>
+    </div>
+  `;
+}
+
+function stationFigure(question) {
+  return `
+    ${question.note ? `<div class="station-note" role="note"><p class="st-note-title">פתק מהחממה <small>רק בשאלה הזו</small></p><p>${isolateMath(question.note)}</p></div>` : ""}
+    ${question.station ? stationHtml(question.station) : ""}
+    <p class="prompt">${isolateMath(question.prompt)}</p>
+  `;
 }
 
 // Answer sheet rows (OMR): a lettered bubble and the value.
@@ -3224,6 +3379,7 @@ function displayAnswer(question) {
   if (["shapes", "cubes", "matrix", "solids"].includes(sectionId)) return formatChoice(sectionId, question, question.answer);
   if (sectionId === "boxes") return String(faceTouches(question.cubes, question.target));
   if (sectionId === "diagram") return diagramChoiceHtml(question.answer);
+  if (isKnowledge(sectionId)) return pcAnswerHtml(question.answer);
   return question.answer;
 }
 

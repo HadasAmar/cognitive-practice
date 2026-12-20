@@ -1915,6 +1915,91 @@ main:focus { outline: none; }
 .st-note-title small { margin-inline-start: 6px; color: var(--muted); font-family: var(--f-body); font-size: 0.8rem; }
 .station-review .prompt { margin: 0; }
 
+/* ---------- computer knowledge ---------- */
+
+.row-more { margin-top: 38px; }
+.study code, .q-sheet code, .qdetail code, .tai-guide code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--neutral);
+  font-family: var(--f-mono);
+  font-size: 0.88em;
+  white-space: nowrap;
+}
+
+.study-list { margin: 0; }
+.study-list > div { display: grid; grid-template-columns: 210px 1fr; gap: 4px 16px; padding: 9px 12px; border-radius: var(--r-sm); }
+.study-list > div:nth-child(odd) { background: var(--paper); }
+.study-list dt { font-weight: 600; }
+.study-list dd { margin: 0; }
+
+.pc-stage { width: 100%; }
+.pc-code {
+  width: fit-content;
+  min-width: min(100%, 540px);
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 10px 0;
+  overflow-x: auto;
+  background: var(--filled);
+  border: 1.5px solid var(--line);
+  border-radius: var(--r);
+  text-align: left;
+  font: 400 1rem/1.6 var(--f-mono);
+}
+.pc-code:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pc-running .prompt, .pc-running .q-answers { display: none; }
+@media (min-width: 981px) {
+  .pc-code.long { padding: 6px 0; font-size: 0.86rem; line-height: 1.42; }
+  .q-stack:has(.pc-code.long) { gap: 14px; }
+  .q-body:has(.pc-code.long) { padding-block: 14px; }
+}
+.pc-code-in { width: max-content; min-width: 100%; }
+.pc-line { display: flex; padding-right: 18px; white-space: pre; }
+.pc-line .n { flex-shrink: 0; width: 48px; padding-right: 16px; color: var(--muted); text-align: right; user-select: none; }
+.pc-line.hit { background: #f6df8e; }
+.pc-main { margin-top: 4px; padding-top: 4px; border-top: 1.5px dashed var(--line); color: var(--muted); }
+.pc-code .k { color: #b93f25; }
+.pc-code .s { color: #1f6a47; }
+
+.pc-run { display: flex; justify-content: center; gap: 14px; }
+.pc-run .pc-code { flex: 0 1 auto; min-width: min(100%, 480px); margin: 0; }
+.pc-out { flex: 0 0 190px; padding: 10px 16px; background: var(--white); border: 1.5px solid var(--line); border-radius: var(--r); }
+.pc-out p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.pc-out div { display: flex; flex-direction: column; text-align: left; font: 700 1.2rem/1.45 var(--f-mono); }
+.pc-out i { width: 11px; height: 1.2em; margin-top: 4px; background: var(--line); }
+.pc-run-btn { display: block; margin-top: 10px; }
+.pc-step-btns { display: flex; gap: 8px; margin-top: 10px; }
+
+.pc-lines { display: inline-flex; flex-direction: column; text-align: left; font: 400 1.05rem/1.35 var(--f-mono); }
+
+.pc-net { display: flex; align-items: flex-start; justify-content: center; gap: 12px; width: 100%; max-width: 780px; margin: 0 auto; }
+.pc-node { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 12px 6px; border: 1.5px solid transparent; border-radius: var(--r); text-align: center; line-height: 1.4; }
+.pc-node.hit { background: var(--sticky); border-color: var(--accent); }
+.pc-node svg { width: 96px; height: auto; margin-bottom: 8px; }
+.pc-node strong { font-weight: 500; }
+.pc-node small { color: #6b645a; font: 400 0.82rem/1.5 var(--f-mono); }
+.pc-arrow { flex: 0 0 40px; width: 40px; margin-top: 40px; transform: scaleX(1); }
+
+.pc-row { display: flex; align-items: center; justify-content: center; gap: 28px; width: 100%; }
+.pc-board { flex: 0 1 390px; width: 390px; max-width: 100%; height: auto; }
+.pc-board text { fill: var(--ink); font: 400 16px var(--f-body); }
+.pc-notice { display: flex; align-items: center; gap: 16px; flex: 0 1 370px; padding: 18px 20px; background: var(--white); border: 1.5px solid var(--ink); border-radius: var(--r); box-shadow: var(--hard); line-height: 1.5; }
+.pc-notice svg { flex: 0 0 44px; width: 44px; }
+.pc-notice strong { font: 400 1.2rem/1.35 var(--f-head); }
+.pc-notice p { margin: 2px 0 0; }
+
+.pc-layers { width: 100%; max-width: 400px; margin: 0 auto; padding: 0; list-style: none; }
+.pc-layers li { display: flex; align-items: center; gap: 14px; min-height: 35px; padding: 0 16px; background: var(--white); border: 1.5px solid var(--line); }
+.pc-layers li + li { border-top: 0; }
+.pc-layers li:first-child { border-radius: var(--r-sm) var(--r-sm) 0 0; }
+.pc-layers li:last-child { border-radius: 0 0 var(--r-sm) var(--r-sm); }
+.pc-layers b { width: 16px; color: var(--muted); font: 400 0.95rem var(--f-mono); }
+.pc-layers small { margin-inline-start: auto; color: var(--muted); }
+.pc-layers .hit { background: var(--sticky); box-shadow: inset 0 0 0 2px var(--accent); font-weight: 700; }
+.pc-review { display: grid; gap: 14px; }
+.pc-review .prompt { margin: 0; }
+
 /* ---------- results ---------- */
 
 .results-top {
@@ -2800,6 +2885,25 @@ main:focus { outline: none; }
 
   .q-sheet .omr-text { grid-template-columns: 1fr; }
 
+  .row-more { margin-top: 28px; }
+  .study-list > div { grid-template-columns: 1fr; }
+  .pc-stage, .pc-net, .pc-row, .pc-layers { margin-bottom: 16px; }
+  .pc-code { min-width: 100%; font-size: 0.74rem; line-height: 1.75; }
+  .pc-line { padding-right: 10px; }
+  .pc-line .n { width: 30px; padding-right: 10px; }
+  .pc-run { flex-direction: column; gap: 8px; }
+  .pc-out { flex: none; display: flex; align-items: baseline; gap: 14px; min-height: 44px; padding: 8px 14px; }
+  .pc-out div { flex-flow: row wrap; gap: 0 14px; flex: 1; direction: ltr; justify-content: flex-start; font-size: 1.05rem; }
+  .pc-net { gap: 2px; }
+  .pc-node { padding: 8px 2px; font-size: 0.82rem; }
+  .pc-node svg { width: 54px; margin-bottom: 4px; }
+  .pc-node small { font-size: 0.6rem; letter-spacing: -0.04em; }
+  .pc-arrow { flex-basis: 16px; width: 16px; margin-top: 24px; }
+  .pc-row { flex-direction: column; gap: 14px; }
+  .pc-board { flex-basis: auto; width: min(100%, 330px); }
+  .pc-notice { flex: none; width: 100%; padding: 12px 14px; }
+  .pc-lines { font-size: 0.95rem; }
+
   .station { gap: 8px; margin-bottom: 16px; }
   .st-recipe dt { font-size: 0.8rem; }
   .st-recipe dd { font-size: 1.15rem; }
@@ -2847,6 +2951,12 @@ main:focus { outline: none; }
 
 /* Low desktop windows (a small laptop): everything tightens. */
 @media (min-width: 981px) and (max-height: 820px) {
+  .pc-code { padding: 6px 0; font-size: 0.86rem; line-height: 1.45; }
+  .pc-node { padding-block: 6px; }
+  .pc-node svg { width: 78px; margin-bottom: 4px; }
+  .pc-arrow { margin-top: 26px; }
+  .pc-board { width: 300px; flex-basis: 300px; }
+  .pc-layers li { min-height: 27px; }
   .station { gap: 8px; }
   .st-recipe div { padding-block: 4px; }
   .st-pipes, .st-tray { padding-block: 6px; }
