@@ -4,7 +4,7 @@ const express = require("express");
 const { ObjectId } = require("mongodb");
 const { OAuth2Client } = require("google-auth-library");
 const { hashPassword, verifyPassword, newToken, hashToken, allow } = require("./security");
-const { sendVerification, sendReset } = require("./mail");
+const { sendVerification, sendReset, SITE_URL } = require("./mail");
 
 const COOKIE = "cp_session";
 const SESSION_DAYS = 30;
@@ -23,7 +23,9 @@ class AuthError extends Error {
 }
 
 const hours = (n) => new Date(Date.now() + n * 3600 * 1000);
-const appUrl = (req) => process.env.APP_URL || `${req.protocol}://${req.get("host")}`;
+// Links in emails always lead to the site's one address, whichever address she came from. Only a local run links to itself.
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
+const appUrl = (req) => (LOCAL_HOSTS.has(req.hostname) ? `${req.protocol}://${req.get("host")}` : SITE_URL);
 const cleanEmail = (value) => String(value || "").trim().toLowerCase();
 const cleanName = (value) => String(value || "").trim().replace(/\s+/g, " ");
 

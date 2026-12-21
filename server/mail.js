@@ -14,6 +14,9 @@ const transport = process.env.SMTP_HOST
 
 const FROM = process.env.MAIL_FROM || process.env.SMTP_USER || "TestTay <no-reply@localhost>";
 
+// The site's address in every email.
+const SITE_URL = "https://testay.onrender.com";
+
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
 
 // Gmail drops dir from <html> and <body>, so the direction is set on every block as well.
@@ -58,16 +61,13 @@ function sendReset(to, link) {
   );
 }
 
-// Where the button in the "subscription is open" email leads.
-const SITE_LINK = "https://testay.onrender.com/";
-
 // Sent when the subscription is opened (or extended) in the admin area. `until` is a date in words.
 function sendSubscriptionOpened(to, name, until) {
   return send(
     to,
     "המנוי שלך פעיל · TestTay",
-    `היי ${name}, המנוי שלך פעיל עד ${until}, וכל האתר פתוח בפנייך. יאללה, מתחילות: ${SITE_LINK}`,
-    layout(`היי ${escapeHtml(name)},`, `המנוי שלך פעיל עד ${until}, וכל האתר פתוח בפנייך: כל הנושאים, המבחן המלא והגרפים.`, SITE_LINK, "יאללה לתרגל", false),
+    `היי ${name}, המנוי שלך פעיל עד ${until}, וכל האתר פתוח בפנייך. יאללה, מתחילות: ${SITE_URL}/`,
+    layout(`היי ${escapeHtml(name)},`, `המנוי שלך פעיל עד ${until}, וכל האתר פתוח בפנייך: כל הנושאים, המבחן המלא והגרפים.`, `${SITE_URL}/`, "יאללה לתרגל", false),
   );
 }
 
@@ -88,4 +88,4 @@ async function sendContactNotice({ title = "פנייה חדשה מהאתר", nam
   await transport.sendMail({ from: FROM, to, ...(cc ? { cc } : {}), subject: subject.replace(/[\r\n]+/g, " "), text, html, ...(email ? { replyTo: email } : {}) });
 }
 
-module.exports = { sendVerification, sendReset, sendSubscriptionOpened, sendContactNotice, mailConfigured: Boolean(transport) };
+module.exports = { sendVerification, sendReset, sendSubscriptionOpened, sendContactNotice, SITE_URL, mailConfigured: Boolean(transport) };
