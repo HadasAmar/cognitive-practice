@@ -2748,6 +2748,7 @@ main:focus { outline: none; }
 .subscription-for span { color: var(--muted); }
 .price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 8px; }
 .price bdi { font: 400 1.9rem/1.2 var(--f-head); color: var(--accent); }
+.price b { padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: #a33a22; font-size: 0.95rem; }
 .price span { color: var(--muted); }
 .included { display: grid; gap: 10px; margin: 16px 0 0; padding-inline-start: 20px; line-height: 1.5; }
 .included li::marker { color: var(--accent); }

@@ -1377,7 +1377,7 @@ function showSubscription({ again = false } = {}) {
         <section class="sheet demo-card">
           <p class="kicker">רכישת מנוי אישי</p>
           <h2>מנוי תקף ל${SUBSCRIPTION_DAYS} יום, וכולל את כל התכונות</h2>
-          <p class="price"><bdi>${SUBSCRIPTION_PRICE} ₪</bdi> <span>תשלום חד פעמי</span></p>
+          <p class="price"><bdi>${SUBSCRIPTION_PRICE} ₪</bdi> <b>מחיר היכרות</b> <span>תשלום חד פעמי</span></p>
           <ul class="included">
             <li>כל ${SECTIONS.length} הנושאים, עם דוגמאות, הסברים ורמות שונות</li>
             <li>מבחן מלא עם טיימר שמהווה סימולציה אמיתית</li>
@@ -1424,7 +1424,7 @@ function bindSubscriptionForm() {
 function subscriptionWaitingHtml(requestedAt) {
   return `
     <h2>הבקשה נשלחה, תודה!</h2>
-    <p>קיבלנו אותה ב־${formatLongDate(requestedAt)}. נחזור אלייך עם הדרך לשלם ${SUBSCRIPTION_PRICE} ₪, ואחרי התשלום המנוי ייפתח ל־${SUBSCRIPTION_DAYS} יום.</p>
+    <p>קיבלנו אותה ב־${formatLongDate(requestedAt)}. נחזור אלייך עם הדרך לשלם את מחיר ההיכרות, ${SUBSCRIPTION_PRICE} ₪, ואחרי התשלום המנוי ייפתח ל־${SUBSCRIPTION_DAYS} יום.</p>
     <p class="muted">כשהמנוי ייפתח נשלח מייל לכתובת <bdi>${escapeXml(account.user.email)}</bdi>.</p>
     <p class="auth-error" id="auth-error" role="alert" hidden></p>
     <div class="actions">
