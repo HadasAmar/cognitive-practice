@@ -319,7 +319,7 @@ function adminRouter(db) {
     await messages.updateMany({ userId: user._id, kind: "subscription" }, { $set: { handled: true } });
     const until = endsAt.toLocaleDateString("he-IL", { timeZone: TIME_ZONE, day: "numeric", month: "long", year: "numeric" });
     // The subscription is open even if this email fails.
-    const mailed = await sendSubscriptionOpened(user.email, user.name, until, appUrl(req)).then(() => mailConfigured, (error) => {
+    const mailed = await sendSubscriptionOpened(user.email, user.name, until).then(() => mailConfigured, (error) => {
       console.error("subscription mail failed:", error.message);
       return false;
     });

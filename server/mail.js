@@ -19,14 +19,15 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (ch) => ({ "&": 
 // Gmail drops dir from <html> and <body>, so the direction is set on every block as well.
 const RTL = "direction:rtl;text-align:right;unicode-bidi:embed";
 
-function layout(title, body, link, button, requested = true) {
+// `note`: the small print under the button, with the link written out. Off for an email nobody asked for.
+function layout(title, body, link, button, note = true) {
   return `<!DOCTYPE html>
 <html lang="he" dir="rtl"><body dir="rtl" style="margin:0;padding:24px;background:#f7f3ec;font-family:Arial,Helvetica,sans-serif;color:#1c1b19;${RTL}">
   <div dir="rtl" style="max-width:480px;margin:0 auto;background:#ffffff;border:1.5px solid #1c1b19;border-radius:16px;padding:28px;${RTL}">
     <h1 dir="rtl" style="margin:0 0 12px;font-size:22px;${RTL}">${title}</h1>
     <p dir="rtl" style="margin:0 0 22px;font-size:16px;line-height:1.6;${RTL}">${body}</p>
     <div dir="rtl" style="${RTL}"><a href="${link}" style="display:inline-block;background:#1c1b19;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:12px;font-weight:bold">${button}</a></div>
-    <p dir="rtl" style="margin:22px 0 0;font-size:13px;color:#7a7368;line-height:1.6;${RTL}">${requested ? "לא ביקשת את זה? אפשר להתעלם מהמייל בראש שקט.<br>" : ""}הקישור: <span dir="ltr" style="direction:ltr;unicode-bidi:embed;word-break:break-all">${link}</span></p>
+    ${note ? `<p dir="rtl" style="margin:22px 0 0;font-size:13px;color:#7a7368;line-height:1.6;${RTL}">לא ביקשת את זה? אפשר להתעלם מהמייל בראש שקט.<br>הקישור: <span dir="ltr" style="direction:ltr;unicode-bidi:embed;word-break:break-all">${link}</span></p>` : ""}
   </div>
 </body></html>`;
 }
@@ -57,13 +58,16 @@ function sendReset(to, link) {
   );
 }
 
+// Where the button in the "subscription is open" email leads.
+const SITE_LINK = "https://testay.onrender.com/";
+
 // Sent when the subscription is opened (or extended) in the admin area. `until` is a date in words.
-function sendSubscriptionOpened(to, name, until, link) {
+function sendSubscriptionOpened(to, name, until) {
   return send(
     to,
     "המנוי שלך פעיל · TestTay",
-    `היי ${name}, המנוי שלך פעיל עד ${until}, וכל האתר פתוח בפנייך. יאללה, מתחילות: ${link}`,
-    layout(`היי ${escapeHtml(name)},`, `המנוי שלך פעיל עד ${until}, וכל האתר פתוח בפנייך: כל הנושאים, המבחן המלא והגרפים.`, link, "יאללה לתרגל", false),
+    `היי ${name}, המנוי שלך פעיל עד ${until}, וכל האתר פתוח בפנייך. יאללה, מתחילות: ${SITE_LINK}`,
+    layout(`היי ${escapeHtml(name)},`, `המנוי שלך פעיל עד ${until}, וכל האתר פתוח בפנייך: כל הנושאים, המבחן המלא והגרפים.`, SITE_LINK, "יאללה לתרגל", false),
   );
 }
 
