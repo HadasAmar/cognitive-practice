@@ -1401,7 +1401,7 @@ function showSubscription({ again = false } = {}) {
 function subscriptionFormHtml() {
   return `
     <h2>בקשה למנוי</h2>
-    <p class="muted">כרגע אי אפשר לשלם כאן באשראי. שלחי בקשה, ונחזור אלייך עם הדרך לשלם ${SUBSCRIPTION_PRICE} ₪. אחרי התשלום נפתח לך את המנוי.</p>
+    <p class="muted">יש לשלוח בקשה לפתיחת מנוי, ואנו נחזור אלייך עם פרטי תשלום.</p>
     <form class="auth-form" id="subscription-form" novalidate>
       <p class="subscription-for"><span>המנוי ייפתח לחשבון</span> <bdi>${escapeXml(account.user.email)}</bdi></p>
       <label class="field"><span>טלפון (לא חובה)</span><input type="tel" name="phone" autocomplete="tel" dir="ltr" maxlength="20" /><small>כדי שיהיה קל לתאם את התשלום. בלי טלפון נחזור אלייך במייל.</small></label>
