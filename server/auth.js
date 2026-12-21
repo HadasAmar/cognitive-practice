@@ -90,28 +90,45 @@ function cookieOptions(req) {
   };
 }
 
+// One person at a time: users.sessionId names the only session that works. The latest sign-in takes over,
+// and the older session stays in the collection only so its page can say why it was signed out.
 async function startSession(db, req, res, userId) {
   const token = newToken();
+  const sessionId = hashToken(token);
   await db.collection("sessions").insertOne({
-    _id: hashToken(token),
+    _id: sessionId,
     userId,
     createdAt: new Date(),
     expiresAt: hours(SESSION_DAYS * 24),
   });
+  await db.collection("users").updateOne({ _id: userId }, { $set: { sessionId } });
   res.cookie(COOKIE, token, { ...cookieOptions(req), maxAge: SESSION_DAYS * 24 * 3600 * 1000 });
 }
 
-// Puts req.user (or null) on every API request.
+// Is this the account's one working session? An account that signed in before this rule has none yet:
+// the first of its sessions to come back becomes the one.
+async function isCurrentSession(db, user, session) {
+  if (user.sessionId) return user.sessionId === session._id;
+  const users = db.collection("users");
+  const claimed = await users.updateOne({ _id: user._id, sessionId: null }, { $set: { sessionId: session._id } });
+  if (claimed.matchedCount) return true;
+  return (await users.findOne({ _id: user._id }))?.sessionId === session._id;
+}
+
+// Puts req.user (or null) on every API request. req.replaced: signed out because the account was opened elsewhere.
 function loadSession(db) {
   return async (req, _res, next) => {
     req.user = null;
+    req.replaced = false;
     const token = readCookie(req, COOKIE);
     if (token) {
       const session = await db.collection("sessions").findOne({ _id: hashToken(token), expiresAt: { $gt: new Date() } });
       if (session) {
         req.sessionId = session._id;
         // A blocked account is signed out everywhere.
-        req.user = await db.collection("users").findOne({ _id: session.userId, blocked: { $ne: true } });
+        const user = await db.collection("users").findOne({ _id: session.userId, blocked: { $ne: true } });
+        if (user && await isCurrentSession(db, user, session)) req.user = user;
+        else req.replaced = Boolean(user);
       }
     }
     next();
@@ -119,7 +136,7 @@ function loadSession(db) {
 }
 
 function requireVerifiedUser(req, res, next) {
-  if (!req.user) return res.status(401).json({ error: "not_signed_in" });
+  if (!req.user) return res.status(401).json({ error: req.replaced ? "session_replaced" : "not_signed_in" });
   if (!req.user.emailVerified) return res.status(403).json({ error: "not_verified" });
   next();
 }
@@ -161,7 +178,7 @@ function authRouter(db) {
   const users = db.collection("users");
 
   router.get("/me", (req, res) => {
-    res.json({ user: publicUser(req.user) });
+    res.json({ user: publicUser(req.user), replaced: req.replaced });
   });
 
   router.post("/signup", async (req, res) => {
@@ -210,7 +227,13 @@ function authRouter(db) {
   });
 
   router.post("/logout", async (req, res) => {
-    if (req.sessionId) await db.collection("sessions").deleteOne({ _id: req.sessionId });
+    // Signing out of the working session also removes the replaced ones, so none of them comes back to life.
+    if (req.user) {
+      await db.collection("sessions").deleteMany({ userId: req.user._id });
+      await users.updateOne({ _id: req.user._id, sessionId: req.sessionId }, { $unset: { sessionId: "" } });
+    } else if (req.sessionId) {
+      await db.collection("sessions").deleteOne({ _id: req.sessionId });
+    }
     res.clearCookie(COOKIE, cookieOptions(req));
     res.json({ ok: true });
   });
@@ -233,11 +256,17 @@ function authRouter(db) {
     res.json({ ok: true });
   });
 
-  // The link in the verification email. Signs the user in on the device that opened it.
+  // The link in the verification email. Signs the user in, unless she is already signed in where she signed up:
+  // opening the link on the phone should not sign her out of the computer.
   router.get("/verify", async (req, res) => {
     const token = await takeToken(db, req.query.token, "verify");
     if (!token) return res.redirect("/?verify=invalid");
     await users.updateOne({ _id: token.userId }, { $set: { emailVerified: true } });
+    if (req.user?._id.equals(token.userId)) return res.redirect("/?verify=ok");
+    const user = await users.findOne({ _id: token.userId });
+    const elsewhere = user?.sessionId
+      && await db.collection("sessions").findOne({ _id: user.sessionId, expiresAt: { $gt: new Date() } });
+    if (elsewhere) return res.redirect("/?verify=done");
     await startSession(db, req, res, token.userId);
     res.redirect("/?verify=ok");
   });

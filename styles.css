@@ -2586,8 +2586,15 @@ main:focus { outline: none; }
 .welcome-side .tai-bubble { margin-bottom: 0; }
 @media (min-width: 1001px) { .welcome-side .tai { padding-inline-end: 18px; } }
 
+/* On the subscription page Tai's bubble is tinted, so the peek at the topics stands out. */
+.tai-peek .tai-bubble { background: var(--sticky); }
+.tai-peek .tai-bubble::after { border-color: transparent transparent transparent var(--sticky); }
+.tai-peek .tai-go { color: var(--accent); }
+
 /* All the topics on one open page: what each group trains, and its icons drawn straight on the paper. */
-.topics { margin-top: 72px; }
+.topics { margin-top: 72px; scroll-margin-top: calc(var(--top-h) + 16px); }
+/* On the subscription page the form fills the first screen, so the overview sits closer. */
+.subscription-head + .welcome-grid + .topics { margin-top: 28px; }
 .topics-head { margin-bottom: 20px; text-align: center; }
 .topics-head h2 { font-size: 2.1rem; }
 .topics-head p { margin-top: 4px; color: var(--muted); font-size: 1.1rem; line-height: 1.6; }
@@ -3088,7 +3095,6 @@ main:focus { outline: none; }
     align-items: stretch;
     gap: 18px;
   }
-
   .tai-img { width: 96px; height: 96px; }
   .tai-s .tai-img { width: 76px; height: 76px; }
   .tai-bubble { max-width: none; flex: 1; margin-bottom: 28px; }

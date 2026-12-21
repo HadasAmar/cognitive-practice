@@ -258,7 +258,8 @@ function adminRouter(db) {
       attempts.countDocuments({ userId, kind: "exam" }),
       topicStats(attempts, { userId }),
       attempts.find({ userId, kind: { $in: ROUND_KINDS } }).sort({ at: -1 }).limit(RECENT_ROUNDS).toArray(),
-      sessions.countDocuments({ userId, expiresAt: { $gt: new Date() } }),
+      // Only the working session: the ones it replaced are signed out.
+      sessions.countDocuments({ userId, expiresAt: { $gt: new Date() }, ...(user.sessionId ? { _id: user.sessionId } : {}) }),
       messages.find({ userId }).sort({ createdAt: -1 }).limit(20).toArray(),
     ]);
     const titles = new Map(listTopics().map((topic) => [topic.id, topic.title]));

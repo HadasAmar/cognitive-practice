@@ -724,7 +724,9 @@ const account = {
   resetToken: window.location.pathname === "/reset" ? URL_PARAMS.get("token") : null,
   notice: URL_PARAMS.get("verify") === "invalid"
     ? "קישור האימות כבר לא בתוקף. התחברי, ונשלח לך אחד חדש."
-    : "",
+    : URL_PARAMS.get("verify") === "done"
+      ? "המייל אומת! אפשר לחזור למסך שבו נרשמת ולהמשיך משם, או להתחבר כאן."
+      : "",
 };
 if (window.location.pathname !== "/" || window.location.search) window.history.replaceState(null, "", "/");
 
@@ -743,6 +745,7 @@ const AUTH_ERRORS = {
   google_failed: "הכניסה עם Google לא הצליחה הפעם. נסי שוב בעוד רגע.",
   already_subscribed: "המנוי שלך כבר פעיל. רענני את העמוד, ואפשר להתחיל.",
   invalid_phone: "נראה שמספר הטלפון לא תקין. שווה לבדוק, או להשאיר את השדה ריק.",
+  session_replaced: "החשבון שלך נפתח ממקום אחר, ולכן יצאת ממנו כאן. אפשר להיות מחוברת רק ממקום אחד בכל פעם. אם זו לא היית את, כדאי לאפס את הסיסמה.",
   not_signed_in: "נראה שיצאת מהחשבון. התחברי שוב, ונמשיך מאיפה שעצרנו.",
 };
 
@@ -778,6 +781,21 @@ window.onAuthChange = async (user) => {
   }
   // Never pull someone out of a question screen, a running exam or the demo.
   if (FOCUS_MODES.has(state.mode) || state.exam) return;
+  showEntry();
+};
+
+// The account was opened somewhere else: this page signs out, also in the middle of a round or an exam.
+// Finished rounds are already on the server. The one that is open now is lost.
+window.onSessionReplaced = () => {
+  account.ready = true;
+  account.failed = false;
+  account.user = null;
+  account.practiced = new Set();
+  account.view = "signin";
+  account.notice = AUTH_ERRORS.session_replaced;
+  clearActiveProfile();
+  document.getElementById("site-confirm")?.remove();
+  if (state.exam?.demo) return; // open to everyone, so it goes on
   showEntry();
 };
 
@@ -878,7 +896,7 @@ function topicsOverviewHtml() {
   // A topic that was added to the site and has no group yet still shows up.
   if (others.length) groups.push({ title: "ועוד", text: "נושאים נוספים לתרגול.", sections: others });
   return `
-    <section class="topics" aria-labelledby="topics-title">
+    <section class="topics" id="topics" aria-labelledby="topics-title">
       <header class="topics-head">
         <h2 id="topics-title">מה מחכה לך בפנים?</h2>
         <p>האתר מכיל <b>${SECTIONS.length}</b> נושאים שונים. בכל אחד מהנושאים מתחילים עם דוגמאות פשוטות והסבר כללי, ומשם עוברים לתרגול אמיתי עם טיימר.</p>
@@ -1125,7 +1143,8 @@ async function runAuth(button, action) {
   try {
     await action();
   } catch (error) {
-    showAuthError(authErrorText(error));
+    // After session_replaced the page already shows the sign-in card with the reason.
+    if (error.code !== "session_replaced") showAuthError(authErrorText(error));
   } finally {
     if (button.isConnected) {
       button.disabled = false;
@@ -1159,7 +1178,7 @@ function showVerify() {
   document.getElementById("verified-btn").addEventListener("click", (event) => {
     runAuth(event.currentTarget, async () => {
       const user = await window.Auth.refresh();
-      if (!user?.verified) showAuthError("עוד לא קיבלנו את האימות. לחצי על הקישור שבמייל ונסי שוב.");
+      if (user && !user.verified) showAuthError("עוד לא קיבלנו את האימות. לחצי על הקישור שבמייל ונסי שוב.");
     });
   });
   document.getElementById("resend-btn").addEventListener("click", (event) => {
@@ -1336,10 +1355,10 @@ function showSubscription({ again = false } = {}) {
   const { subscriptionEndsAt: endsAt, subscriptionRequestedAt: requestedAt } = account.user;
   const waiting = Boolean(requestedAt) && !again;
   const bubble = waiting
-    ? "הבקשה שלך אצלנו. ברגע שהתשלום יוסדר, הכול כאן נפתח."
+    ? "הבקשה שלך אצלנו. בינתיים אפשר להציץ למטה במה שמחכה לך בפנים."
     : endsAt
-      ? "כיף לראות אותך שוב! ההיסטוריה שלך שמורה, ותחכה לך כשהמנוי ייפתח."
-      : "הצצה קטנה למה שמחכה לך בפנים. עם מנוי הכול נפתח.";
+      ? "כיף לראות אותך שוב! למטה יש הצצה למה שמחכה לך בפנים."
+      : "למטה יש הצצה למה שמחכה לך בפנים. עם מנוי הכול נפתח.";
 
   app.innerHTML = `
     <section class="page-head subscription-head">
@@ -1354,7 +1373,7 @@ function showSubscription({ again = false } = {}) {
     <div class="welcome-grid">
       <section class="sheet auth-card">${waiting ? subscriptionWaitingHtml(requestedAt) : subscriptionFormHtml()}</section>
       <div class="welcome-side">
-        ${tai(waiting ? "cheer" : "pencil", bubble, { size: "s" })}
+        ${tai(waiting ? "cheer" : "pencil", bubble, { size: "s", extra: "tai-peek", action: { id: "topics-go", label: "להציץ למטה ↓" } })}
         <section class="sheet demo-card">
           <p class="kicker">רכישת מנוי אישי</p>
           <h2>מנוי תקף ל${SUBSCRIPTION_DAYS} יום, וכולל את כל התכונות</h2>
@@ -1363,7 +1382,7 @@ function showSubscription({ again = false } = {}) {
             <li>כל ${SECTIONS.length} הנושאים, עם דוגמאות, הסברים ורמות שונות</li>
             <li>מבחן מלא עם טיימר שמהווה סימולציה אמיתית</li>
             <li>גרפים והיסטוריה שנשמרים בחשבון שלך</li>
-            <li>המנוי מיועד למשתמשת אחת</li>
+            <li>המנוי מיועד למשתמשת אחת, עם חיבור ממקום אחד בכל פעם</li>
           </ul>
         </section>
       </div>
@@ -1371,6 +1390,10 @@ function showSubscription({ again = false } = {}) {
 
     ${topicsOverviewHtml()}
   `;
+  document.getElementById("topics-go")?.addEventListener("click", () => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById("topics")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  });
   if (waiting) bindSubscriptionWaiting();
   else bindSubscriptionForm();
 }

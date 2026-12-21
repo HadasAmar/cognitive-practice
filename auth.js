@@ -1,6 +1,16 @@
 // Talks to the site's own server (/api) for accounts and history.
 // Exposes window.Auth and reports every sign-in change to window.onAuthChange(user | null).
 (() => {
+  const CHECK_MS = 60 * 1000;
+  let signedIn = false;
+
+  // The account was opened somewhere else, and only one place works at a time. Told once per sign-in.
+  function replaced() {
+    if (!signedIn) return;
+    signedIn = false;
+    window.onSessionReplaced?.();
+  }
+
   async function api(path, { method = "GET", body, keepalive = false } = {}) {
     let response;
     try {
@@ -20,12 +30,16 @@
     if (!response.ok) {
       const error = new Error(data.error || "server");
       error.code = data.error || "server";
+      if (error.code === "session_replaced") replaced();
       throw error;
     }
     return data;
   }
 
-  const report = (user) => window.onAuthChange?.(user || null);
+  const report = (user) => {
+    signedIn = Boolean(user);
+    return window.onAuthChange?.(user || null);
+  };
   const post = (path, body) => api(path, { method: "POST", body: body || {} });
 
   window.Auth = {
@@ -44,8 +58,9 @@
     },
     resendVerification: () => post("/auth/resend"),
     async refresh() {
-      const { user } = await api("/auth/me");
-      report(user);
+      const { user, replaced: elsewhere } = await api("/auth/me");
+      if (elsewhere) replaced();
+      else report(user);
       return user;
     },
     resetPassword: (email) => post("/auth/forgot", { email }),
@@ -78,7 +93,16 @@
   Promise.all([api("/config").catch(() => ({})), api("/auth/me")])
     .then(([config, me]) => {
       window.Auth.googleClientId = config.googleClientId || null;
-      report(me.user);
+      if (me.replaced) window.onSessionReplaced?.();
+      else report(me.user);
     })
     .catch(() => window.onAuthFailed?.());
+
+  // Most of a round runs without the server, so an open page asks once a minute, and when she comes back to it.
+  function check() {
+    if (!signedIn || document.visibilityState !== "visible") return;
+    api("/auth/me").then((me) => { if (me.replaced) replaced(); }).catch(() => {});
+  }
+  setInterval(check, CHECK_MS);
+  document.addEventListener("visibilitychange", check);
 })();
