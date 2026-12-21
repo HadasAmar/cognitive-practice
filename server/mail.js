@@ -68,9 +68,10 @@ function sendSubscriptionOpened(to, name, until, link) {
 }
 
 // A message from the contact page or a subscription request, sent to the site's own mailbox (CONTACT_TO, or the SMTP account).
+// Subscription requests have their own addresses: SUBSCRIPTION_TO, with a copy to SUBSCRIPTION_CC (see subscription.js).
 // "Reply" in the mailbox answers the sender, when she left an email.
-async function sendContactNotice({ title = "פנייה חדשה מהאתר", name, email, phone, message }) {
-  const to = process.env.CONTACT_TO || process.env.SMTP_USER;
+async function sendContactNotice({ title = "פנייה חדשה מהאתר", name, email, phone, message, to: address, cc }) {
+  const to = address || process.env.CONTACT_TO || process.env.SMTP_USER;
   const subject = `${title}${name ? ` · ${name}` : ""}`;
   const text = `שם: ${name || "-"}\nמייל: ${email || "-"}${phone ? `\nטלפון: ${phone}` : ""}\n\n${message}`;
   if (!transport || !to) {
@@ -80,7 +81,7 @@ async function sendContactNotice({ title = "פנייה חדשה מהאתר", nam
   const html = `<!DOCTYPE html><html lang="he" dir="rtl"><body dir="rtl" style="font-family:Arial,Helvetica,sans-serif;color:#1c1b19;${RTL}">
   <p dir="rtl" style="${RTL}"><b>שם:</b> ${escapeHtml(name || "-")}<br><b>מייל:</b> <span dir="ltr">${escapeHtml(email || "-")}</span>${phone ? `<br><b>טלפון:</b> <span dir="ltr">${escapeHtml(phone)}</span>` : ""}</p>
   <p dir="rtl" style="white-space:pre-wrap;line-height:1.6;${RTL}">${escapeHtml(message)}</p></body></html>`;
-  await transport.sendMail({ from: FROM, to, subject: subject.replace(/[\r\n]+/g, " "), text, html, ...(email ? { replyTo: email } : {}) });
+  await transport.sendMail({ from: FROM, to, ...(cc ? { cc } : {}), subject: subject.replace(/[\r\n]+/g, " "), text, html, ...(email ? { replyTo: email } : {}) });
 }
 
 module.exports = { sendVerification, sendReset, sendSubscriptionOpened, sendContactNotice, mailConfigured: Boolean(transport) };

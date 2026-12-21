@@ -45,7 +45,15 @@ function subscriptionRouter(db) {
       { upsert: true },
     );
     await users.updateOne({ _id: user._id }, { $set: { subscriptionRequestedAt: now } });
-    sendContactNotice({ title: "בקשת מנוי חדשה", name: user.name, email: user.email, phone, message: note || "(בלי הודעה)" })
+    sendContactNotice({
+      title: "בקשת מנוי חדשה",
+      name: user.name,
+      email: user.email,
+      phone,
+      message: note || "(בלי הודעה)",
+      to: process.env.SUBSCRIPTION_TO,
+      cc: process.env.SUBSCRIPTION_CC,
+    })
       .catch((error) => console.error("subscription mail failed:", error.message));
     res.json({ user: publicUser({ ...user, subscriptionRequestedAt: now }) });
   });
