@@ -12,6 +12,9 @@ const TIME_ZONE = "Asia/Jerusalem";
 const HOUR_MS = 3600 * 1000;
 const PHONE_RE = /^\+?[\d\s()-]{9,20}$/;
 const MAX_NOTE = 1000;
+// Who hears about a new request, and who gets a copy.
+const NOTICE_TO = "amtamar747@gmail.com";
+const NOTICE_CC = "star02262@gmail.com";
 
 const dayInIsrael = (date) => new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(date);
 const text = (value) => (typeof value === "string" ? value.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim() : "");
@@ -51,8 +54,8 @@ function subscriptionRouter(db) {
       email: user.email,
       phone,
       message: note || "(בלי הודעה)",
-      to: process.env.SUBSCRIPTION_TO,
-      cc: process.env.SUBSCRIPTION_CC,
+      to: NOTICE_TO,
+      cc: NOTICE_CC,
     })
       .catch((error) => console.error("subscription mail failed:", error.message));
     res.json({ user: publicUser({ ...user, subscriptionRequestedAt: now }) });

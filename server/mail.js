@@ -68,7 +68,7 @@ function sendSubscriptionOpened(to, name, until, link) {
 }
 
 // A message from the contact page or a subscription request, sent to the site's own mailbox (CONTACT_TO, or the SMTP account).
-// Subscription requests have their own addresses: SUBSCRIPTION_TO, with a copy to SUBSCRIPTION_CC (see subscription.js).
+// Subscription requests go to their own addresses (NOTICE_TO and NOTICE_CC in subscription.js).
 // "Reply" in the mailbox answers the sender, when she left an email.
 async function sendContactNotice({ title = "פנייה חדשה מהאתר", name, email, phone, message, to: address, cc }) {
   const to = address || process.env.CONTACT_TO || process.env.SMTP_USER;
