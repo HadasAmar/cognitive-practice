@@ -1,5 +1,5 @@
 // The admin area. Every number and action comes from /api/admin (server/admin.js), which checks the role on each request.
-// The address after # says which screen is open: #/overview, #/users, #/users/<id>, #/topics, #/messages.
+// The address after # says which screen is open: #/overview, #/users, #/users/<id>, #/payments, #/topics, #/messages.
 (() => {
   const main = document.getElementById("main");
   const toastBox = document.getElementById("toast");
@@ -10,6 +10,7 @@
   // What was chosen in each list stays while moving between screens.
   const usersView = { q: "", filter: "all", sort: "new", page: 1 };
   const messagesView = { filter: "open", page: 1 };
+  const paymentsView = { list: "paid", q: "" };
   let topicsRange = "30";
   let visit = 0;
 
@@ -564,6 +565,93 @@
     });
   }
 
+  /* ---------- payments ---------- */
+
+  const money = (value) => `${Number(value || 0).toLocaleString("he-IL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₪`;
+  const PAY_STATES = {
+    paid: ["ok", "שולם"],
+    granting: ["waiting", "שולם, המנוי נפתח"],
+    open: ["waiting", "בדף התשלום"],
+    abandoned: ["left", "לא הושלם"],
+  };
+  const who = (row) => `<td class="who">${row.userId ? `<a href="#/users/${esc(row.userId)}">${esc(row.name || "בלי שם")}</a>` : `<strong>${esc(row.name)}</strong>`}<small><bdi>${esc(row.email)}</bdi></small></td>`;
+  const cell = (label, value, extra = "") => `<td data-label="${label}"${extra}>${value}</td>`;
+
+  function paymentsTable(head, rows) {
+    return `<div class="card table-card"><div class="scroll"><table class="stack">
+      <thead><tr>${head.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead>
+      <tbody>${rows.join("")}</tbody>
+    </table></div></div>`;
+  }
+
+  // The list under the filters. Searching and switching lists only redraw this, from data already loaded.
+  function paymentsBody(data) {
+    const paid = data.orders.filter((o) => o.state === "paid" || o.state === "granting");
+    const left = data.orders.filter((o) => o.state === "open" || o.state === "abandoned");
+    const q = paymentsView.q.trim().toLowerCase();
+    const match = (row) => !q || row.name.toLowerCase().includes(q) || row.email.toLowerCase().includes(q);
+    const none = (text) => emptyNote(q ? "אין תוצאות לחיפוש." : text);
+
+    if (paymentsView.list === "paid") {
+      const rows = paid.filter(match);
+      return rows.length ? paymentsTable(["משתמשת", "שולם", "סכום", "מנוי עד", "מצב", "תשלום ב־SUMIT", "מסמך"], rows.map((o) => `<tr>
+        ${who(o)}${cell("שולם", timeLabel(o.paidAt))}${cell("סכום", money(o.amount))}${cell("מנוי עד", o.endsAt ? longDate(o.endsAt) : "-")}
+        ${cell("מצב", tag(...PAY_STATES[o.state]))}${cell("תשלום ב־SUMIT", o.paymentId ?? "-", ' class="mono"')}${cell("מסמך", o.documentId ?? "-", ' class="mono"')}</tr>`)) : none("עדיין אין תשלומים.");
+    }
+    if (paymentsView.list === "failed") {
+      const rows = data.failed.filter(match);
+      return (data.failedError ? '<p class="empty">לא הצלחנו לקבל את הרשימה מ־SUMIT כרגע. נסי לרענן בעוד רגע.</p>' : "")
+        + (rows.length ? paymentsTable(["משתמשת", "מתי", "סכום", "הסיבה לפי SUMIT", "תשלום ב־SUMIT"], rows.map((f) => `<tr>
+        ${who(f)}${cell("מתי", timeLabel(f.date))}${cell("סכום", money(f.amount))}${cell("הסיבה", tag("blocked", esc(f.reason)))}${cell("תשלום ב־SUMIT", f.paymentId, ' class="mono"')}</tr>`)) : none("אין תשלומים שנכשלו ב־90 הימים האחרונים."));
+    }
+    if (paymentsView.list === "left") {
+      const rows = left.filter(match);
+      return rows.length ? paymentsTable(["משתמשת", "פתחה את דף התשלום", "סכום", "מצב"], rows.map((o) => `<tr>
+        ${who(o)}${cell("פתחה", timeLabel(o.createdAt))}${cell("סכום", money(o.amount))}${cell("מצב", tag(...PAY_STATES[o.state]))}</tr>`)) : none("אין ניסיונות פתוחים.");
+    }
+    const rows = data.subscribers.filter(match);
+    return rows.length ? paymentsTable(["משתמשת", "מנוי עד", "איך נפתח", "תשלום אחרון"], rows.map((u) => `<tr>
+      ${who(u)}${cell("מנוי עד", `${longDate(u.endsAt)} <small class="muted">· ${daysLeft(u.endsAt)}</small>`)}
+      ${cell("איך נפתח", u.source === "card" ? tag("ok", "תשלום באשראי") : tag("left", "נפתח ידנית"))}${cell("תשלום אחרון", u.lastPaidAt ? timeLabel(u.lastPaidAt) : "-")}</tr>`)) : none("אין כרגע מנויות פעילות.");
+  }
+
+  async function showPayments(still) {
+    const data = await api("/payments");
+    if (!still()) return;
+    const { summary } = data;
+    const count0 = (state) => data.orders.filter((o) => state.includes(o.state)).length;
+    const lists = [
+      ["paid", `שולמו · ${number(count0(["paid", "granting"]))}`],
+      ["failed", `נכשלו · ${number(data.failed.length)}`],
+      ["left", `לא הושלמו · ${number(count0(["open", "abandoned"]))}`],
+      ["subscribers", `מנויות · ${number(data.subscribers.length)}`],
+    ];
+    const tiles = [
+      ["הכנסות החודש", money(summary.revenueMonth), "לפי שעון ישראל"],
+      ["סך הכול", money(summary.revenueTotal), count(summary.paymentsCount, "תשלום אחד", "תשלומים")],
+      ["מנויות פעילות", number(summary.subscribers), "כולל מנויים שנפתחו ידנית"],
+      ["לא הסתיימו בתשלום", number(summary.failed30 + summary.abandoned30), `30 יום: ${number(summary.failed30)} נכשלו, ${number(summary.abandoned30)} עזבו באמצע`],
+    ];
+    main.innerHTML = `
+      <div class="head"><div><h1>תשלומים</h1><p class="muted">תשלומים באשראי דרך SUMIT, ניסיונות שלא הצליחו ומי מנויה עכשיו.</p></div></div>
+      ${data.available ? "" : '<p class="card pay-off">התשלום באשראי כבוי: חסרים SUMIT_COMPANY_ID או SUMIT_API_KEY בהגדרות השרת. מה שמופיע כאן נשמר עד עכשיו.</p>'}
+      <div class="tiles">${tiles.map(([label, value, note]) => `<div class="card tile"><span>${label}</span><strong>${value}</strong><small>${note}</small></div>`).join("")}</div>
+      <div class="filters">
+        <input type="search" id="pay-q" placeholder="חיפוש לפי שם או מייל" aria-label="חיפוש לפי שם או מייל" value="${esc(paymentsView.q)}" />
+        <div class="pay-lists">${segmented("איזו רשימה", lists, paymentsView.list)}</div>
+      </div>
+      <div id="pay-body">${paymentsBody(data)}</div>`;
+    const redraw = () => { document.getElementById("pay-body").innerHTML = paymentsBody(data); };
+    bindSegmented(main, (list) => {
+      paymentsView.list = list;
+      redraw();
+    });
+    document.getElementById("pay-q").addEventListener("input", (event) => {
+      paymentsView.q = event.target.value;
+      redraw();
+    });
+  }
+
   /* ---------- messages ---------- */
 
   async function refreshOpenCount() {
@@ -599,7 +687,7 @@
 
   async function route() {
     const [tab, id] = window.location.hash.replace(/^#\/?/, "").split("/");
-    const screens = { overview: showOverview, users: id ? showUser : showUsers, topics: showTopics, messages: showMessages };
+    const screens = { overview: showOverview, users: id ? showUser : showUsers, payments: showPayments, topics: showTopics, messages: showMessages };
     const name = Object.hasOwn(screens, tab) ? tab : "overview";
     const mine = ++visit;
     const still = () => mine === visit;

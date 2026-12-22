@@ -727,7 +727,13 @@ const account = {
     : URL_PARAMS.get("verify") === "done"
       ? "המייל אומת! אפשר לחזור למסך שבו נרשמת ולהמשיך משם, או להתחבר כאן."
       : "",
+  // Coming back from SUMIT's payment page: ?payment=success (with OG-PaymentID) or ?payment=cancel.
+  payment: ["success", "cancel"].includes(URL_PARAMS.get("payment"))
+    ? { result: URL_PARAMS.get("payment"), paymentId: URL_PARAMS.get("OG-PaymentID") || undefined }
+    : null,
+  paymentNote: "",
 };
+// Always back to "/" itself, never to a path taken from the address.
 if (window.location.pathname !== "/" || window.location.search) window.history.replaceState(null, "", "/");
 
 const AUTH_ERRORS = {
@@ -744,6 +750,8 @@ const AUTH_ERRORS = {
   blocked: "החשבון הזה חסום כרגע. אם נראה לך שזו טעות, כתבי לנו דרך „צור קשר”.",
   google_failed: "הכניסה עם Google לא הצליחה הפעם. נסי שוב בעוד רגע.",
   already_subscribed: "המנוי שלך כבר פעיל. רענני את העמוד, ואפשר להתחיל.",
+  checkout_unavailable: "התשלום באשראי לא זמין כרגע. נסי שוב מאוחר יותר, או כתבי לנו דרך „צור קשר”.",
+  checkout_failed: "לא הצלחנו לפתוח את דף התשלום. לא בוצע חיוב, ואפשר לנסות שוב בעוד רגע.",
   invalid_phone: "נראה שמספר הטלפון לא תקין. שווה לבדוק, או להשאיר את השדה ריק.",
   session_replaced: "החשבון שלך נפתח ממקום אחר, ולכן יצאת ממנו כאן. אפשר להיות מחוברת רק ממקום אחד בכל פעם. אם זו לא היית את, כדאי לאפס את הסיסמה.",
   not_signed_in: "נראה שיצאת מהחשבון. התחברי שוב, ונמשיך מאיפה שעצרנו.",
@@ -758,6 +766,24 @@ window.onAuthChange = async (user) => {
   account.ready = true;
   account.failed = false;
   account.user = user;
+  // Back from SUMIT. The subscription opens only after the server checked the payment with SUMIT.
+  let paid = false;
+  const back = account.payment;
+  account.payment = null;
+  if (back && user?.verified) {
+    if (back.result === "cancel") account.paymentNote = "התשלום בוטל ולא בוצע חיוב. אפשר לנסות שוב מתי שנוח.";
+    else if (!user.access) {
+      showLoading();
+      const fresh = await window.Auth.confirmPayment(back.paymentId);
+      if (fresh?.access) {
+        user = fresh;
+        account.user = fresh;
+        paid = true;
+      } else {
+        account.paymentNote = "התשלום עוד לא אושר אצלנו. אם הוא עבר, המנוי ייפתח לבד בדקות הקרובות ויישלח אלייך מייל, ואין צורך לשלם שוב.";
+      }
+    }
+  }
   if (user && user.verified) {
     const profile = upsertAccountProfile({ uid: user.id, name: user.name, email: user.email });
     if (hasAccess()) {
@@ -781,7 +807,8 @@ window.onAuthChange = async (user) => {
   }
   // Never pull someone out of a question screen, a running exam or the demo.
   if (FOCUS_MODES.has(state.mode) || state.exam) return;
-  showEntry();
+  if (paid) showPaymentDone();
+  else showEntry();
 };
 
 // The account was opened somewhere else: this page signs out, also in the middle of a round or an exam.
@@ -1342,7 +1369,7 @@ function showAccount() {
 // Signed in, but without a running subscription: the request form, and a look from above at what is inside.
 // Nothing here opens a topic. The site's owner opens the subscription by hand, after the payment.
 const SUBSCRIPTION_DAYS = 90;
-const SUBSCRIPTION_PRICE = "49.90"; // in shekels; also written in server/pages.js (terms)
+const SUBSCRIPTION_PRICE = "49.90"; // in shekels; also PRICE in server/payments.js (what is charged) and server/pages.js (terms)
 const LOCK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
 
 function showSubscription({ again = false } = {}) {
@@ -1353,7 +1380,9 @@ function showSubscription({ again = false } = {}) {
   setTimeTrack(false);
   setProfileTop();
   const { subscriptionEndsAt: endsAt, subscriptionRequestedAt: requestedAt } = account.user;
-  const waiting = Boolean(requestedAt) && !again;
+  // Card payment, when the server takes it. Otherwise the request form, paid by hand.
+  const card = Boolean(window.Auth?.checkoutAvailable);
+  const waiting = !card && Boolean(requestedAt) && !again;
   const bubble = waiting
     ? "הבקשה שלך אצלנו. בינתיים אפשר להציץ למטה במה שמחכה לך בפנים."
     : endsAt
@@ -1371,7 +1400,7 @@ function showSubscription({ again = false } = {}) {
     </section>
 
     <div class="welcome-grid">
-      <section class="sheet auth-card">${waiting ? subscriptionWaitingHtml(requestedAt) : subscriptionFormHtml()}</section>
+      <section class="sheet auth-card">${card ? cardPaymentHtml() : waiting ? subscriptionWaitingHtml(requestedAt) : subscriptionFormHtml()}</section>
       <div class="welcome-side">
         ${tai(waiting ? "cheer" : "pencil", bubble, { size: "s", extra: "tai-peek", action: { id: "topics-go", label: "להציץ למטה ↓" } })}
         <section class="sheet demo-card">
@@ -1394,8 +1423,57 @@ function showSubscription({ again = false } = {}) {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.getElementById("topics")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   });
-  if (waiting) bindSubscriptionWaiting();
+  if (card) bindCardPayment();
+  else if (waiting) bindSubscriptionWaiting();
   else bindSubscriptionForm();
+}
+
+// With card payment on: one button to SUMIT's secure page. The subscription opens as soon as the payment is confirmed.
+function cardPaymentHtml() {
+  const note = account.paymentNote;
+  account.paymentNote = "";
+  return `
+    <h2>פתיחת מנוי</h2>
+    <p class="muted">התשלום מתבצע בדף המאובטח של SUMIT, ופרטי הכרטיס לא עוברים דרך האתר ולא נשמרים בו. המנוי נפתח מיד אחרי התשלום.</p>
+    <p class="subscription-for"><span>המנוי ייפתח לחשבון</span> <bdi>${escapeXml(account.user.email)}</bdi></p>
+    ${note ? `<p class="auth-note" role="status">${note}</p>` : ""}
+    <p class="auth-error" id="auth-error" role="alert" hidden></p>
+    <button type="button" class="primary wide" id="pay-card">לתשלום מאובטח באשראי · <bdi>${SUBSCRIPTION_PRICE} ₪</bdi></button>
+    <p class="muted pay-terms">אין ביטול לאחר פתיחת המנוי, למעט תקלה שמונעת שימוש בשירות. הרכישה כפופה ל<a href="/terms" target="_blank" rel="noopener">תנאי השימוש</a>.</p>
+  `;
+}
+
+function bindCardPayment() {
+  document.getElementById("pay-card").addEventListener("click", (event) => {
+    runAuth(event.currentTarget, async () => {
+      window.location.assign(await window.Auth.startCheckout());
+    });
+  });
+}
+
+// Paid, checked with SUMIT, and the subscription is open.
+function showPaymentDone() {
+  clearTimers();
+  setScreen("subscription");
+  setTimeTrack(false);
+  setProfileTop();
+  app.innerHTML = `
+    <section class="page-head subscription-head">
+      <div class="greet">
+        <h1>תודה, ${escapeXml(getActiveProfile().name)}!</h1>
+        <p class="greet-sub">המנוי שלך <em>פתוח</em> עד ${formatLongDate(account.user.subscriptionEndsAt)}.</p>
+      </div>
+    </section>
+    <div class="welcome-grid">
+      <section class="sheet auth-card">
+        <h2>הכול מוכן</h2>
+        <p>כל הנושאים, המבחן המלא והגרפים פתוחים בפנייך. הקבלה נשלחה למייל <bdi>${escapeXml(account.user.email)}</bdi>.</p>
+        <div class="actions"><button type="button" class="primary" id="paid-go">יאללה, מתחילות</button></div>
+      </section>
+      <div class="welcome-side">${tai("cheer", "איזה כיף! בואי נתחיל.", { size: "s", extra: "tai-peek" })}</div>
+    </div>
+  `;
+  document.getElementById("paid-go").addEventListener("click", () => showEntry());
 }
 
 function subscriptionFormHtml() {

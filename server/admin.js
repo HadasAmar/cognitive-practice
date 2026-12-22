@@ -7,6 +7,7 @@ const { AuthError, isAdmin, hasSubscription, currentAge, issueToken, sendVerifyE
 const { sendReset, sendSubscriptionOpened, mailConfigured } = require("./mail");
 const { nextEnd, SUBSCRIPTION_DAYS } = require("./subscription");
 const { listTopics } = require("./topics");
+const { paymentsOverview } = require("./payments");
 
 const FILES = path.join(__dirname, "..", "admin");
 const TIME_ZONE = "Asia/Jerusalem";
@@ -365,6 +366,11 @@ function adminRouter(db) {
     await messages.updateMany({ userId }, { $set: { userId: null } });
     await users.deleteOne({ _id: userId });
     res.json({ ok: true });
+  });
+
+  // Payments, declined attempts, checkouts left halfway and subscribers (server/payments.js).
+  router.get("/payments", async (_req, res) => {
+    res.json(await paymentsOverview(db));
   });
 
   router.get("/topics", async (req, res) => {

@@ -72,6 +72,22 @@
       report(null);
     },
 
+    // Card payment (server/payments.js): true when the server can take one.
+    checkoutAvailable: false,
+    // The address of SUMIT's payment page for this account.
+    startCheckout: () => post("/subscription/checkout").then((data) => data.url),
+    // After coming back from SUMIT: asks the server to check the payment, a few times, since it can take a moment.
+    // Gives back the account as it is now, without reporting it (the caller decides what to show).
+    async confirmPayment(paymentId) {
+      let user = null;
+      for (let i = 0; i < 5; i += 1) {
+        if (i) await new Promise((resolve) => setTimeout(resolve, 2500));
+        user = (await post("/subscription/checkout/confirm", { paymentId }).catch(() => ({}))).user || user;
+        if (user?.access) break;
+      }
+      return user;
+    },
+
     // Asks the site's owner for a subscription. She opens it by hand, after the payment.
     async requestSubscription(phone, note) {
       report((await post("/subscription/request", { phone, note })).user);
@@ -90,9 +106,10 @@
     },
   };
 
-  Promise.all([api("/config").catch(() => ({})), api("/auth/me")])
-    .then(([config, me]) => {
+  Promise.all([api("/config").catch(() => ({})), api("/auth/me"), api("/subscription/checkout").catch(() => ({}))])
+    .then(([config, me, checkout]) => {
       window.Auth.googleClientId = config.googleClientId || null;
+      window.Auth.checkoutAvailable = checkout.available === true;
       if (me.replaced) window.onSessionReplaced?.();
       else report(me.user);
     })

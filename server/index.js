@@ -11,6 +11,7 @@ const { historyRouter } = require("./history");
 const { seenRouter } = require("./seen");
 const { contactRouter } = require("./contact");
 const { subscriptionRouter } = require("./subscription");
+const { payments, checkoutRouter, ipnRouter } = require("./payments");
 const { adminRouter, adminPages } = require("./admin");
 const { mailConfigured } = require("./mail");
 const { PAGES, renderPage, footerHtml } = require("./pages");
@@ -59,8 +60,8 @@ function sameOrigin(req, res, next) {
   next();
 }
 
-async function main() {
-  const { db } = await connect();
+// The whole site on one database. Used by main() below, and by the tests.
+function createApp(db, service = payments(db)) {
   const app = express();
   app.disable("x-powered-by");
   // Behind a hosting proxy (Render, Railway…), so req.secure and req.ip are right.
@@ -84,12 +85,16 @@ async function main() {
     next();
   });
 
+  // SUMIT's payment notices come from SUMIT's servers, so they skip the same-origin check (server/payments.js).
+  app.use("/api/payments/sumit", ipnRouter(service));
+
   const api = express.Router();
   api.use(express.json({ limit: "100kb" }), sameOrigin, loadSession(db));
   api.get("/config", (_req, res) => res.json({ googleClientId: GOOGLE_CLIENT_ID || null }));
   api.use("/auth", authRouter(db));
   api.use("/history", requireAccess, historyRouter(db));
   api.use("/seen", requireAccess, seenRouter(db));
+  api.use("/subscription/checkout", checkoutRouter(db, service));
   api.use("/subscription", subscriptionRouter(db));
   api.use("/contact", contactRouter(db));
   api.use("/admin", adminRouter(db));
@@ -123,6 +128,15 @@ async function main() {
     res.status(500).json({ error: "server" });
   });
 
+  return app;
+}
+
+async function main() {
+  const { db } = await connect();
+  const service = payments(db);
+  const app = createApp(db, service);
+  service.startScheduler();
+
   app.listen(PORT, (error) => {
     if (error) {
       console.error(error.code === "EADDRINUSE" ? `הפורט ${PORT} תפוס: האתר כבר רץ בחלון אחר.` : error.message);
@@ -134,7 +148,11 @@ async function main() {
   });
 }
 
-main().catch((error) => {
-  console.error(error.message || error);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(error.message || error);
+    process.exit(1);
+  });
+}
+
+module.exports = { createApp };

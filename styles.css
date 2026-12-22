@@ -2746,6 +2746,8 @@ main:focus { outline: none; }
 
 .subscription-for { padding: 10px 14px; background: var(--filled); border-radius: var(--r-sm); overflow-wrap: anywhere; }
 .subscription-for span { color: var(--muted); }
+.pay-terms { margin: 0; font-size: 0.85rem; line-height: 1.6; }
+.pay-terms a { color: inherit; }
 .price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 8px; }
 .price bdi { font: 400 1.9rem/1.2 var(--f-head); color: var(--accent); }
 .price b { padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: #a33a22; font-size: 0.95rem; }

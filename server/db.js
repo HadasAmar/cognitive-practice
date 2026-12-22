@@ -29,6 +29,13 @@ async function connect() {
     db.collection("attempts").createIndex({ at: -1 }),
     db.collection("messages").createIndex({ createdAt: -1 }),
     db.collection("messages").createIndex({ userId: 1, createdAt: -1 }),
+    // Card payments (server/payments.js): one payment opens one subscription.
+    db.collection("payments").createIndex(
+      { paymentId: 1 },
+      { unique: true, partialFilterExpression: { paymentId: { $type: "number" } } },
+    ),
+    db.collection("payments").createIndex({ userId: 1, status: 1, createdAt: -1 }),
+    db.collection("payments").createIndex({ status: 1, createdAt: -1 }),
   ]);
 
   return { client, db };

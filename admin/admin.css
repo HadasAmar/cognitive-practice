@@ -52,6 +52,8 @@
 .tag.subscribed { background: #22704b; color: var(--white); }
 .tag.requested { background: var(--accent-soft); color: var(--danger); }
 .tag.admin { background: var(--ink); color: var(--white); }
+.tag.left { background: var(--filled, #efe9df); color: var(--muted); }
+.pay-off { color: var(--danger); }
 
 /* overview */
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
@@ -153,6 +155,11 @@ a.tile:hover { border-color: var(--ink); }
 @media (max-width: 760px) {
   .admin main { gap: 18px; padding-top: 26px; }
   .admin .nav-btn { position: relative; }
+  /* Five tabs in the bottom bar (the site itself has four). */
+  .admin .nav { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding-inline: 6px; }
+  .admin .filters .seg button { white-space: nowrap; }
+  .pay-lists { max-width: 100%; }
+  .admin .pay-lists .seg button { padding-inline: 8px; font-size: 0.86rem; }
   .count { position: absolute; top: 3px; inset-inline-start: calc(50% - 26px); }
   .card { padding: 18px; }
   .two, .user-main { gap: 18px; }
