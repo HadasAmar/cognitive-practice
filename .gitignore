@@ -3,3 +3,4 @@ node_modules/
 texts-review.md
 .DS_Store
 dist/
+dist-practice/

@@ -1,12 +1,3 @@
-// Verbal analogies, in the exam form: one sample pair, then four pairs to choose from.
-SECTIONS.push({
-  id: "analogies",
-  title: "אנלוגיות",
-  blurb: "מקבלים זוג מילים לדוגמה, ומחפשים את הזוג ששומר על אותו היחס.",
-  instruction: "קודם נסחי לעצמך במשפט קצר את היחס בזוג העליון, ורק אז בדקי את האפשרויות. זוג מאותו עולם תוכן לא תמיד שומר על אותו יחס.",
-  seconds: 180,
-});
-EXAM_SECONDS.analogies = 240;
 
 function analogy(level, left, right, correct, wrong, explain, slot) {
   const choices = wrong.slice();

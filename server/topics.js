@@ -1,5 +1,5 @@
-// The practice topics (id and title), read from the site's own question files, so the admin area always shows the
-// same names as the site. The files run in an empty sandbox; only plain text comes back.
+// The practice topics (id and title), read from the site's own catalog.js, so the admin area and the history always
+// use the same names as the site. The file runs in an empty sandbox; only plain text comes back.
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
@@ -10,13 +10,7 @@ let topics = null;
 function listTopics() {
   if (topics) return topics;
   try {
-    const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-    const files = [...html.matchAll(/<script src="([\w-]+\.js)(?:\?[^"]*)?"><\/script>/g)].map((match) => match[1]);
-    // Everything that loads before app.js defines topics and questions.
-    const source = files
-      .slice(0, files.indexOf("app.js"))
-      .map((file) => fs.readFileSync(path.join(ROOT, file), "utf8"))
-      .join("\n;\n");
+    const source = fs.readFileSync(path.join(ROOT, "catalog.js"), "utf8");
     const json = vm.runInNewContext(
       `${source}\n;JSON.stringify(SECTIONS.map(({ id, title }) => ({ id, title })))`,
       {},

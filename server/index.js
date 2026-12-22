@@ -2,6 +2,7 @@
 //   npm start     → builds the public site (tools/build.js → dist/: one minified, obfuscated script) and serves it
 //   npm run dev   → DEV=1: serves the source files as they are, for development and tests
 // Settings come from .env. Never served: .env, server/, tools/, node_modules/ (and admin/ only to an admin), and, outside DEV, the source scripts.
+// The practice code (questions and generators) goes only to a running subscription: GET /api/practice.js (tools/practice.js).
 const fs = require("fs");
 const path = require("path");
 const express = require("express");
@@ -15,13 +16,16 @@ const { payments, checkoutRouter, ipnRouter } = require("./payments");
 const { adminRouter, adminPages } = require("./admin");
 const { mailConfigured } = require("./mail");
 const { PAGES, renderPage, footerHtml } = require("./pages");
+const { practiceSource, demoBankSource } = require("../tools/practice");
 
 const ROOT = path.join(__dirname, "..");
 const DIST = path.join(ROOT, "dist");
+const PRACTICE_BUILD = path.join(ROOT, "dist-practice", "practice.js"); // outside dist/, which is public
 const PORT = Number(process.env.PORT) || 8765;
 const DEV = process.env.DEV === "1";
 // In DEV only these source files are public; otherwise only the build in dist/ is.
-const DEV_FILES = ["styles.css", "footer.css", "pages.css", "share.css", "contact.js", "share.js", "app.js", "store.js", "questions.js", "irrigation.js", "extra-sections.js", "solids.js", "analogies.js", "ratios.js", "computers.js", "auth.js"];
+// The practice files are not among them: in DEV too they come only through /api/practice.js.
+const DEV_FILES = ["styles.css", "footer.css", "pages.css", "share.css", "contact.js", "share.js", "app.js", "store.js", "catalog.js", "views.js", "practice-loader.js", "auth.js"];
 
 // What the browser may load, and from where. Google is here for the sign-in button and the fonts.
 const CSP = [
@@ -67,10 +71,11 @@ function createApp(db, service = payments(db)) {
   // Behind a hosting proxy (Render, Railway…), so req.secure and req.ip are right.
   app.set("trust proxy", 1);
 
-  if (!DEV && !fs.existsSync(path.join(DIST, "index.html"))) {
-    throw new Error("אין גרסה ציבורית בתיקייה dist/. מריצים npm run build (או npm run dev לקבצי המקור).");
+  if (!DEV && (!fs.existsSync(path.join(DIST, "index.html")) || !fs.existsSync(PRACTICE_BUILD))) {
+    throw new Error("אין גרסה בנויה בתיקיות dist/ ו־dist-practice/. מריצים npm run build (או npm run dev לקבצי המקור).");
   }
   const cachedHtml = DEV ? null : siteHtml();
+  const cachedPractice = DEV ? null : fs.readFileSync(PRACTICE_BUILD, "utf8");
 
   app.use((req, res, next) => {
     res.set({
@@ -92,6 +97,11 @@ function createApp(db, service = payments(db)) {
   api.use(express.json({ limit: "100kb" }), sameOrigin, loadSession(db));
   api.get("/config", (_req, res) => res.json({ googleClientId: GOOGLE_CLIENT_ID || null }));
   api.use("/auth", authRouter(db));
+  // The questions themselves: only to a running subscription. Never cached by anything shared.
+  api.get("/practice.js", requireAccess, (_req, res) => {
+    res.type("text/javascript").set({ "Cache-Control": "private, no-cache", Vary: "Cookie" });
+    res.send(cachedPractice || practiceSource(ROOT));
+  });
   api.use("/history", requireAccess, historyRouter(db));
   api.use("/seen", requireAccess, seenRouter(db));
   api.use("/subscription/checkout", checkoutRouter(db, service));
@@ -112,6 +122,10 @@ function createApp(db, service = payments(db)) {
     app.get(`/${page}`, (_req, res) => res.type("html").set("Cache-Control", "no-cache").send(renderPage(page)));
   });
   if (DEV) {
+    app.get("/demo-bank.js", (_req, res) => {
+      const sources = ["catalog.js", "views.js"].map((file) => fs.readFileSync(path.join(ROOT, file), "utf8"));
+      res.type("text/javascript").send(demoBankSource(ROOT, sources));
+    });
     DEV_FILES.forEach((file) => {
       app.get(`/${file}`, (_req, res) => res.sendFile(path.join(ROOT, file)));
     });

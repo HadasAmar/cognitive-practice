@@ -247,10 +247,31 @@ function hasAccess() {
 }
 
 // Every practice screen starts with this: without a subscription it shows the subscription page instead.
-function lockedScreen() {
-  if (hasAccess()) return false;
-  showSubscription();
+// With one, the practice code may still be on its way (practice-loader.js): then `retry` opens the screen once it is here.
+function lockedScreen(retry) {
+  if (!hasAccess()) {
+    showSubscription();
+    return true;
+  }
+  if (practiceReady()) return false;
+  showLoading();
+  ensurePractice().then((ok) => (ok ? retry() : showPracticeFailed(retry)));
   return true;
+}
+
+// The practice code did not arrive (offline, or the server refused it).
+function showPracticeFailed(retry) {
+  setScreen("welcome");
+  setTimeTrack(false);
+  setTopSide("");
+  app.innerHTML = `<section class="loading-screen">
+      ${tai("sleep", "התרגול לא נטען. כדאי לבדוק את החיבור לאינטרנט ולנסות שוב.", { size: "s" })}
+      <button type="button" class="primary" id="practice-retry">לנסות שוב</button>
+    </section>`;
+  document.getElementById("practice-retry").addEventListener("click", () => {
+    if (!hasAccess()) location.reload(); // the subscription may have ended: the page asks the server again
+    else lockedScreen(retry);
+  });
 }
 
 function updateNav() {
@@ -785,6 +806,7 @@ window.onAuthChange = async (user) => {
     }
   }
   if (user && user.verified) {
+    const practice = hasAccess() ? ensurePractice() : null; // on its way while the history loads
     const profile = upsertAccountProfile({ uid: user.id, name: user.name, email: user.email });
     if (hasAccess()) {
       try {
@@ -801,6 +823,7 @@ window.onAuthChange = async (user) => {
         /* offline: keep this browser's copy */
       }
     }
+    await practice; // if it failed, the practice screens try again (lockedScreen)
   } else {
     account.practiced = new Set();
     clearActiveProfile();
@@ -1524,30 +1547,20 @@ function bindSubscriptionWaiting() {
 
 /* ---------- sample exam (no sign-up) ---------- */
 
+// The questions are made ahead of time (DEMO_BANK, tools/practice.js), so the sample exam needs no practice code.
 const DEMO_PER_SECTION = 5;
-const DEMO_SECTION_IDS = ["numbers", "diagram", "pairs", "cubes", "matrix", "analogies"];
 
 function demoSections() {
-  return DEMO_SECTION_IDS.map((id) => SECTIONS.find((section) => section.id === id)).filter(Boolean);
+  return Object.keys(DEMO_BANK).map((id) => SECTIONS.find((section) => section.id === id)).filter(Boolean);
 }
 
 function demoTotalSeconds() {
   return demoSections().reduce((sum, section) => sum + demoSeconds(section.id), 0);
 }
 
-// The same questions every time: level 1, spread evenly over each bank.
+// The same questions every time: level 1, spread evenly over each bank. A fresh copy, since a round marks its questions.
 function demoQuestions(sectionId) {
-  const seen = new Set();
-  const pool = [];
-  questionsForLevel(sectionId, "easy").forEach((question) => {
-    const finger = questionFingerprint(sectionId, question);
-    if (seen.has(finger)) return;
-    seen.add(finger);
-    pool.push(question);
-  });
-  const count = Math.min(DEMO_PER_SECTION, pool.length);
-  const step = pool.length / count;
-  return Array.from({ length: count }, (_, i) => shuffleChoices(sectionId, pool[Math.floor(i * step)]));
+  return structuredClone(DEMO_BANK[sectionId] || []);
 }
 
 function examQuestionCount(section) {
@@ -1784,7 +1797,7 @@ function showHome() {
     showEntry();
     return;
   }
-  if (lockedScreen()) return;
+  if (lockedScreen(showHome)) return;
 
   clearTimers();
   state.sectionId = null;
@@ -1885,7 +1898,7 @@ function categoryCard(section, index, history, suggestedId) {
 /* ---------- level picker ---------- */
 
 function showSectionLevels(sectionId) {
-  if (lockedScreen()) return;
+  if (lockedScreen(() => showSectionLevels(sectionId))) return;
   clearTimers();
   state.sectionId = sectionId;
   state.exam = null;
@@ -2010,7 +2023,7 @@ window.addEventListener("online", updateConnectionPill);
 window.addEventListener("offline", updateConnectionPill);
 
 function showExamIntro() {
-  if (lockedScreen()) return;
+  if (lockedScreen(showExamIntro)) return;
   clearTimers();
   state.exam = null;
   setScreen("exam-intro");
@@ -2087,7 +2100,7 @@ function showExamIntro() {
 }
 
 function startExam(level = "hard") {
-  if (lockedScreen()) return;
+  if (lockedScreen(() => startExam(level))) return;
   if (topicsBeforeExam().length) {
     showExamIntro();
     return;
@@ -2285,7 +2298,7 @@ function receiptHtml({ title, rows, total, stamp = null, note = null }) {
 /* ---------- progress ---------- */
 
 function showProgress() {
-  if (lockedScreen()) return;
+  if (lockedScreen(showProgress)) return;
   clearTimers();
   setScreen("progress");
   setTimeTrack(false);
@@ -2489,7 +2502,7 @@ function saveCurrentAttempt() {
 }
 
 function openSection(sectionId, levelId = state.level, { skipExamples = false } = {}) {
-  if (lockedScreen()) return;
+  if (lockedScreen(() => openSection(sectionId, levelId, { skipExamples }))) return;
   clearTimers();
   state.sectionId = sectionId;
   state.level = levelId || "easy";

@@ -4,7 +4,7 @@
 // can carry a "note from the gardener" that changes one rule for that question only.
 
 const STATION_PLANTS = { "תבלין": 1, "ירק": 2, "שיח": 3 }; // cups for one pot on a regular day
-const STATION_TANK = 60; // cups in a full water tank
+ // cups in a full water tank
 const STATION_STATES = ["הושלם", "תזכורת", "המתנה", "דילוג"];
 const STATION_RULES = {
   skipFrom: 7, // soil this wet is not watered
@@ -30,14 +30,6 @@ const STATION_NOTES = {
   hour: { text: "היום מתחילים להשקות ב־7:00 בבוקר, ולא ב־6:00.", rules: {}, recall: "הפתק הזה לא משנה שום כלל, אז עובדים כרגיל." },
   turn: { text: "היום העציצים מסודרים בטורים ולא בשורות.", rules: {}, recall: "הפתק משנה רק את הסידור. מספר העציצים נשאר אותו דבר, אז עובדים כרגיל." },
 };
-
-function cupsText(count) {
-  return count === 1 ? "כוס אחת" : `${count} כוסות`;
-}
-
-function extrasText(extras) {
-  return extras.length ? extras.join(" ו") : "בלי";
-}
 
 // The cups that a round takes from the water tank, and the calculation in words.
 function stationNeed({ plant, pots, hot = false, extras = [] }, changes = {}) {

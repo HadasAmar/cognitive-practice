@@ -203,4 +203,20 @@ test("SUMIT checkout, notices and the admin overview", async (t) => {
   assert.deepEqual(overview.failed.map((f) => [f.paymentId, f.name, f.reason]), [[50, "eve", "כרטיס חסום"], [1, "alice", "לא צוינה סיבה"]]);
   assert.ok(overview.orders.some((o) => o.name === "eve" && o.state === "open"));
   assert.deepEqual(overview.subscribers.map((s) => s.name).sort(), ["bob", "dana", "tester"]);
+
+  // The practice code goes only to a running subscription; the public files never carry it.
+  const practice = (who) => realFetch(`${base}/api/practice.js`, { headers: who ? { Cookie: who.cookie } : {} });
+  assert.equal((await practice(null)).status, 401);
+  assert.equal((await practice(unverified)).status, 403);
+  assert.equal((await practice(eve)).status, 403);
+  const granted = await practice(bob);
+  assert.equal(granted.status, 200);
+  assert.match(granted.headers.get("content-type"), /javascript/);
+  assert.match(granted.headers.get("cache-control"), /private/);
+  assert.match(await granted.text(), /window\.__tayPractice/);
+  for (const file of ["questions.js", "computers.js", "extra-sections.js"]) {
+    assert.equal((await realFetch(`${base}/${file}`)).status, 404, `${file} is public`);
+  }
+  const demo = await (await realFetch(`${base}/demo-bank.js`)).text();
+  assert.match(demo, /^\/\/ Made by tools\/practice\.js/);
 });

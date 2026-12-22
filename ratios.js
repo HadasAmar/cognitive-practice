@@ -1,12 +1,3 @@
-// Ratio word problems in the exam style: a mixture keeps the same proportions after the total changes.
-SECTIONS.push({
-  id: "ratios",
-  title: "יחס בין כמויות",
-  blurb: "הכמות משתנה, אבל היחס בין החלקים נשאר אותו דבר. כמה יהיה מכל חלק?",
-  instruction: "קודם חשבי את הסכום הישן. אחר כך מצאי פי כמה הכמות גדלה או קטנה, והכפילי רק את החלק ששאלו עליו. בלי מחשבון. הכי קל לעבוד עם חצאים, שלישים ורבעים.",
-  seconds: 280,
-});
-EXAM_SECONDS.ratios = 400;
 
 function ratioQuestion(level, prompt, answer, choices, explain) {
   return {
