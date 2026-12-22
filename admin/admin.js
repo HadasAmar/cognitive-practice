@@ -277,6 +277,7 @@
       ["משתמשות", number(data.users.total), data.users.joined ? `${count(data.users.joined, "אחת הצטרפה", "הצטרפו")} השבוע` : "אף אחת לא הצטרפה השבוע", "#/users"],
       ["תרגלו השבוע", number(data.week.users), `מתוך ${number(data.users.total)}`, ""],
       ["סבבים השבוע", number(data.week.rounds), data.week.average === null ? "עוד אין ציונים השבוע" : `ציון ממוצע ${data.week.average}%`, "#/topics"],
+      ["מבחן לדוגמה", number(data.demo.month.finished), `סיימו ב־30 יום · התחילו ${number(data.demo.month.started)} · ${number(data.demo.all.people)} אנשים מאז ומעולם`, ""],
       ["פניות פתוחות", number(data.messages.open), data.messages.last ? `האחרונה: ${timeLabel(data.messages.last)}` : "הכול טופל", "#/messages"],
     ];
     main.innerHTML = `

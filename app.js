@@ -1704,7 +1704,28 @@ function showDemoIntro() {
   document.getElementById("back-entry").addEventListener("click", () => (getActiveProfile() ? showHome() : showEntry()));
 }
 
+// Counts the sample exam on the server, without anything about the visitor (server/demo.js).
+// "first": this browser finishes it for the first time, so the admin also sees how many people took it.
+const DEMO_DONE_KEY = "testtay:demo-done";
+function countDemo(event) {
+  let first = false;
+  if (event === "finish") {
+    try {
+      first = !localStorage.getItem(DEMO_DONE_KEY);
+      localStorage.setItem(DEMO_DONE_KEY, "1");
+    } catch { /* private mode: still counted as a run */ }
+  }
+  fetch("/api/demo", {
+    method: "POST",
+    keepalive: true,
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ event, first }),
+  }).catch(() => {});
+}
+
 function startDemoExam() {
+  countDemo("start");
   state.level = "easy";
   state.exam = {
     level: "easy",
@@ -1718,6 +1739,7 @@ function startDemoExam() {
 
 function finishDemoExam() {
   const exam = state.exam;
+  countDemo("finish");
   clearTimers();
   setTimeTrack(false);
   const totalCorrect = exam.results.reduce((sum, row) => sum + row.correct, 0);

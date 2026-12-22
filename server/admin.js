@@ -9,6 +9,7 @@ const { nextEnd, SUBSCRIPTION_DAYS } = require("./subscription");
 const { listTopics } = require("./topics");
 const { paymentsOverview } = require("./payments");
 const { deviceRows, MAX_DEVICES } = require("./devices");
+const { demoTotals } = require("./demo");
 
 const FILES = path.join(__dirname, "..", "admin");
 const TIME_ZONE = "Asia/Jerusalem";
@@ -195,7 +196,7 @@ function adminRouter(db) {
   router.get("/overview", async (_req, res) => {
     const week = since(7);
     const days = chartDays();
-    const [total, joined, weekRows, openMessages, lastMessage, dayRows, recent, topics] = await Promise.all([
+    const [total, joined, weekRows, openMessages, lastMessage, dayRows, recent, topics, demoMonth, demoAll] = await Promise.all([
       users.countDocuments(),
       users.countDocuments({ createdAt: { $gte: new Date(week) } }),
       attempts.aggregate([
@@ -217,6 +218,8 @@ function adminRouter(db) {
       ]).toArray(),
       users.find().sort({ createdAt: -1 }).limit(5).toArray(),
       topicStats(attempts, { at: { $gte: since(CHART_DAYS) } }),
+      demoTotals(db, days[0]),
+      demoTotals(db),
     ]);
     const byDay = new Map(dayRows.map((row) => [row._id, row]));
     res.json({
@@ -227,6 +230,7 @@ function adminRouter(db) {
         average: weekRows ? round(weekRows.percent / weekRows.rounds) : null,
       },
       messages: { open: openMessages, last: lastMessage?.createdAt || null },
+      demo: { month: demoMonth, all: demoAll },
       days: days.map((day) => ({ day, rounds: byDay.get(day)?.rounds || 0, users: byDay.get(day)?.users.length || 0 })),
       recentUsers: recent.map((user) => userRow(user)),
       hardTopics: topics.filter((topic) => topic.rounds).sort(hardestFirst).slice(0, 5),

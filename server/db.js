@@ -28,6 +28,8 @@ async function connect() {
     // For the admin area.
     db.collection("attempts").createIndex({ at: -1 }),
     db.collection("messages").createIndex({ createdAt: -1 }),
+    // One counter document per day for the sample exam (server/demo.js).
+    db.collection("demo_stats").createIndex({ day: 1 }, { unique: true }),
     db.collection("messages").createIndex({ userId: 1, createdAt: -1 }),
     // Card payments (server/payments.js): one payment opens one subscription.
     db.collection("payments").createIndex(
