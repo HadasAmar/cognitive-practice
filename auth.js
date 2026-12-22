@@ -4,6 +4,18 @@
   const CHECK_MS = 60 * 1000;
   let signedIn = false;
 
+  // This device is not one of the account's three (server/devices.js). Gets from the server the token that lets her
+  // ask for a reset from here, then tells the page.
+  let deviceLimitShown = false;
+  function deviceLimit(info) {
+    if (deviceLimitShown) return;
+    deviceLimitShown = true;
+    signedIn = false;
+    Promise.resolve(info || api("/auth/me").then((me) => me.devices))
+      .catch(() => null)
+      .then((found) => window.onDeviceLimit?.(found || {}));
+  }
+
   // The account was opened somewhere else, and only one place works at a time. Told once per sign-in.
   function replaced() {
     if (!signedIn) return;
@@ -30,7 +42,10 @@
     if (!response.ok) {
       const error = new Error(data.error || "server");
       error.code = data.error || "server";
+      error.data = data;
       if (error.code === "session_replaced") replaced();
+      // In the middle of a visit. A refused sign-in is shown by the sign-in form itself.
+      if (error.code === "too_many_devices" && signedIn) deviceLimit();
       throw error;
     }
     return data;
@@ -38,6 +53,7 @@
 
   const report = (user) => {
     signedIn = Boolean(user);
+    if (user) deviceLimitShown = false;
     return window.onAuthChange?.(user || null);
   };
   const post = (path, body) => api(path, { method: "POST", body: body || {} });
@@ -58,8 +74,9 @@
     },
     resendVerification: () => post("/auth/resend"),
     async refresh() {
-      const { user, replaced: elsewhere } = await api("/auth/me");
-      if (elsewhere) replaced();
+      const { user, replaced: elsewhere, devices } = await api("/auth/me");
+      if (devices) deviceLimit(devices);
+      else if (elsewhere) replaced();
       else report(user);
       return user;
     },
@@ -67,6 +84,8 @@
     async setNewPassword(token, password) {
       report((await post("/auth/reset", { token, password })).user);
     },
+    // From a refused device: asks the site's owner to reset the account's devices.
+    requestDeviceReset: (token, note) => post("/auth/devices-request", { token, note }),
     async signOut() {
       await post("/auth/logout");
       report(null);
@@ -110,7 +129,8 @@
     .then(([config, me, checkout]) => {
       window.Auth.googleClientId = config.googleClientId || null;
       window.Auth.checkoutAvailable = checkout.available === true;
-      if (me.replaced) window.onSessionReplaced?.();
+      if (me.devices) deviceLimit(me.devices);
+      else if (me.replaced) window.onSessionReplaced?.();
       else report(me.user);
     })
     .catch(() => window.onAuthFailed?.());
@@ -118,7 +138,10 @@
   // Most of a round runs without the server, so an open page asks once a minute, and when she comes back to it.
   function check() {
     if (!signedIn || document.visibilityState !== "visible") return;
-    api("/auth/me").then((me) => { if (me.replaced) replaced(); }).catch(() => {});
+    api("/auth/me").then((me) => {
+      if (me.devices) deviceLimit(me.devices);
+      else if (me.replaced) replaced();
+    }).catch(() => {});
   }
   setInterval(check, CHECK_MS);
   document.addEventListener("visibilitychange", check);

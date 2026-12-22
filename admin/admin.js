@@ -124,6 +124,7 @@
     else tags.push(tag("ok", "מאומתת"));
     if (user.subscribed) tags.push(tag("subscribed", "מנויה"));
     else if (user.subscriptionRequestedAt) tags.push(tag("requested", "ביקשה מנוי"));
+    if (user.devicesRequestedAt) tags.push(tag("requested", "ביקשה איפוס מכשירים"));
     return `<span class="tags">${tags.join("")}</span>`;
   }
   const meter = (value) => `<span class="meter" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, value || 0))}%"></i></span>`;
@@ -161,12 +162,13 @@
             ${message.userId ? `<a href="#/users/${esc(message.userId)}">${esc(name)}</a>` : `<strong>${esc(name)}</strong>`}
             <small><bdi>${message.email ? esc(message.email) : "לא השאירה מייל"}</bdi></small>
           </div>` : ""}
-          <span class="when">${message.subscription ? `${tag("requested", "בקשת מנוי")} ` : ""}${timeLabel(message.createdAt)}${message.handled ? " · טופלה" : ""}</span>
+          <span class="when">${message.subscription ? `${tag("requested", "בקשת מנוי")} ` : ""}${message.devices ? `${tag("requested", "בקשת איפוס מכשירים")} ` : ""}${timeLabel(message.createdAt)}${message.handled ? " · טופלה" : ""}</span>
         </header>
         <p class="message-text">${message.phone ? `טלפון: <a href="tel:${esc(message.phone.replace(/[^\d+]/g, ""))}"><bdi dir="ltr">${esc(message.phone)}</bdi></a>\n` : ""}${esc(message.message || (message.phone ? "" : "בלי טלפון ובלי הודעה. אפשר לחזור אליה במייל."))}</p>
         <div class="row-actions">
           ${who && message.subscription && message.userId && !message.handled ? `<a class="primary small" href="#/users/${esc(message.userId)}">לפתיחת המנוי</a>` : ""}
-          ${message.email && !message.handled ? `<a class="${message.subscription ? "ghost" : "primary"} small" href="mailto:${esc(encodeURIComponent(message.email).replace("%40", "@"))}?subject=${subject}">מענה במייל</a>` : ""}
+          ${who && message.devices && message.userId && !message.handled ? `<a class="primary small" href="#/users/${esc(message.userId)}">לאיפוס המכשירים</a>` : ""}
+          ${message.email && !message.handled ? `<a class="${message.subscription || message.devices ? "ghost" : "primary"} small" href="mailto:${esc(encodeURIComponent(message.email).replace("%40", "@"))}?subject=${subject}">מענה במייל</a>` : ""}
           <button type="button" class="ghost small" data-handled="${!message.handled}">${message.handled ? "החזרה לפתוחות" : "סימון כטופלה"}</button>
           <button type="button" class="danger small" data-remove>מחיקה</button>
         </div>
@@ -423,6 +425,21 @@
       actions.push({ label: "שליחת קישור לאיפוס סיסמה", ...post("/send-reset"), done: sent("הקישור לאיפוס הסיסמה בדרך אליה.") });
     }
     if (user.admin) return actions;
+    if (user.deviceList.length) {
+      actions.push({
+        label: "איפוס המכשירים",
+        style: user.devicesRequestedAt ? "primary" : "ghost",
+        method: "DELETE",
+        path: "/devices",
+        done: "המכשירים אופסו. אפשר לעדכן אותה שתתחבר שוב.",
+        ask: {
+          title: `לאפס את המכשירים של ${name}?`,
+          text: `שלושת המקומות יתפנו, ויתמלאו שוב לפי הסדר שבו תתחבר מכל מכשיר. כדאי לאפס רק אחרי שהבנת ממנה למה צריך.`,
+          action: "איפוס המכשירים",
+          good: true,
+        },
+      });
+    }
     if (user.devices) {
       actions.push({
         label: "ניתוק מכל המכשירים",
@@ -508,6 +525,12 @@
               <tbody>${data.recent.map((row) => `
                 <tr><td>${timeLabel(row.at)}</td><td>${row.kind === "exam" ? "מבחן מלא" : esc(row.title || "נושא שהוסר מהאתר")}</td><td class="mono">${percent(row.percent)}</td><td class="mono">${clock(row.seconds)}</td></tr>`).join("")}</tbody>
             </table></div>` : emptyNote("עוד אין כאן סבבים.")}
+          </section>
+          <section class="card">
+            <h2>מכשירים (${user.deviceList.length} מתוך ${user.maxDevices})</h2>
+            ${user.admin ? emptyNote("לחשבון של מנהלת אין הגבלת מכשירים.") : user.deviceList.length ? `<ul class="plain">
+              ${user.deviceList.map((device) => `<li class="device-row"><span>${esc(device.name)}<small>נוסף ${dayLabel(device.firstSeen)} · בשימוש לאחרונה ${dayLabel(device.lastSeen)}</small></span></li>`).join("")}
+            </ul>` : emptyNote("עוד לא נרשם אף מכשיר. המכשיר הראשון יירשם בכניסה הבאה שלה.")}
           </section>
           ${data.messages.length ? `<h2 class="sub">הפניות שלה</h2>${data.messages.map((message) => messageCard(message, { who: false })).join("")}` : ""}
         </div>

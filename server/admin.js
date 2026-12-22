@@ -8,6 +8,7 @@ const { sendReset, sendSubscriptionOpened, mailConfigured } = require("./mail");
 const { nextEnd, SUBSCRIPTION_DAYS } = require("./subscription");
 const { listTopics } = require("./topics");
 const { paymentsOverview } = require("./payments");
+const { deviceRows, MAX_DEVICES } = require("./devices");
 
 const FILES = path.join(__dirname, "..", "admin");
 const TIME_ZONE = "Asia/Jerusalem";
@@ -60,6 +61,7 @@ function userRow(user, stats) {
     subscribed: hasSubscription(user),
     subscriptionEndsAt: user.subscription?.endsAt || null,
     subscriptionRequestedAt: user.subscriptionRequestedAt || null,
+    devicesRequestedAt: user.devicesRequestedAt || null,
     rounds: stats?.rounds || 0,
     average: round(stats?.average),
     lastRound: stats?.lastRound || null,
@@ -74,6 +76,7 @@ function messageRow(message) {
     message: message.message || "",
     phone: message.phone || "",
     subscription: message.kind === "subscription",
+    devices: message.kind === "devices",
     userId: message.userId ? String(message.userId) : null,
     createdAt: message.createdAt || null,
     handled: Boolean(message.handled),
@@ -265,7 +268,7 @@ function adminRouter(db) {
     ]);
     const titles = new Map(listTopics().map((topic) => [topic.id, topic.title]));
     res.json({
-      user: { ...userRow(user, stats), exams, devices },
+      user: { ...userRow(user, stats), exams, devices, deviceList: deviceRows(user), maxDevices: MAX_DEVICES },
       topics: topics.filter((topic) => topic.rounds).sort((a, b) => b.rounds - a.rounds),
       recent: recent.map((row) => ({
         kind: row.kind,
@@ -331,6 +334,15 @@ function adminRouter(db) {
   router.delete("/users/:id/subscription", async (req, res) => {
     const user = await findUser(req.params.id);
     if (hasSubscription(user)) await users.updateOne({ _id: user._id }, { $set: { "subscription.endsAt": new Date() } });
+    res.json({ ok: true });
+  });
+
+  // Frees all of her places. The device she uses now takes its place back at its next request, and every other one
+  // at its next sign-in, up to three again. Also closes her request for it.
+  router.delete("/users/:id/devices", async (req, res) => {
+    const user = await findUser(req.params.id);
+    await users.updateOne({ _id: user._id }, { $set: { devices: [] }, $unset: { devicesRequestedAt: "" } });
+    await messages.updateMany({ userId: user._id, kind: "devices" }, { $set: { handled: true } });
     res.json({ ok: true });
   });
 

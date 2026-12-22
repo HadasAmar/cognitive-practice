@@ -67,6 +67,8 @@ a.tile:hover { border-color: var(--ink); }
 .score-row > span:first-child { display: flex; flex-direction: column; font-weight: 500; line-height: 1.35; }
 .score-row small { color: var(--muted); font-weight: 400; }
 .score-row b { text-align: left; }
+.device-row > span { display: flex; flex-direction: column; font-weight: 500; line-height: 1.35; }
+.device-row small { color: var(--muted); font-weight: 400; }
 .join-row { display: flex; align-items: center; gap: 10px; }
 .join-row a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .join-row .when { margin-inline-start: auto; }

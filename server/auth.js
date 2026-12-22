@@ -4,21 +4,25 @@ const express = require("express");
 const { ObjectId } = require("mongodb");
 const { OAuth2Client } = require("google-auth-library");
 const { hashPassword, verifyPassword, newToken, hashToken, allow } = require("./security");
-const { sendVerification, sendReset, SITE_URL } = require("./mail");
+const { sendVerification, sendReset, sendContactNotice, OWNER_NOTICE, SITE_URL } = require("./mail");
+const { deviceOf, claimDevice, MAX_DEVICES } = require("./devices");
 
 const COOKIE = "cp_session";
 const SESSION_DAYS = 30;
 const VERIFY_HOURS = 24;
 const RESET_HOURS = 1;
+const DEVICE_REQUEST_HOURS = 24;
+const MAX_NOTE = 1000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "";
 const googleClient = GOOGLE_CLIENT_ID ? new OAuth2Client(GOOGLE_CLIENT_ID) : null;
 
 class AuthError extends Error {
-  constructor(code, status = 400) {
+  constructor(code, status = 400, extra = undefined) {
     super(code);
     this.code = code;
     this.status = status;
+    this.extra = extra; // more fields for the JSON answer
   }
 }
 
@@ -28,6 +32,7 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
 const appUrl = (req) => (LOCAL_HOSTS.has(req.hostname) ? `${req.protocol}://${req.get("host")}` : SITE_URL);
 const cleanEmail = (value) => String(value || "").trim().toLowerCase();
 const cleanName = (value) => String(value || "").trim().replace(/\s+/g, " ");
+const cleanText = (value) => (typeof value === "string" ? value.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim() : "");
 
 // "How old are you?" is asked once. The answer is kept with its date, so the age moves on by itself.
 const MIN_AGE = 10;
@@ -94,17 +99,28 @@ function cookieOptions(req) {
 
 // One person at a time: users.sessionId names the only session that works. The latest sign-in takes over,
 // and the older session stays in the collection only so its page can say why it was signed out.
-async function startSession(db, req, res, userId) {
+// deviceId: from admitDevice. The session stays tied to that device (see loadSession).
+async function startSession(db, req, res, userId, deviceId) {
   const token = newToken();
   const sessionId = hashToken(token);
   await db.collection("sessions").insertOne({
     _id: sessionId,
     userId,
+    ...(deviceId ? { deviceId } : {}),
     createdAt: new Date(),
     expiresAt: hours(SESSION_DAYS * 24),
   });
   await db.collection("users").updateOne({ _id: userId }, { $set: { sessionId } });
   res.cookie(COOKIE, token, { ...cookieOptions(req), maxAge: SESSION_DAYS * 24 * 3600 * 1000 });
+}
+
+// Every sign-in passes here first: a fourth device is refused (server/devices.js). The refusal carries a short-lived
+// token, so she can ask for a reset from this device without being signed in.
+async function admitDevice(db, req, res, user) {
+  const deviceId = deviceOf(req, res);
+  if (await claimDevice(db, req, user, deviceId)) return deviceId;
+  const deviceToken = await issueToken(db, user._id, "devices", DEVICE_REQUEST_HOURS);
+  throw new AuthError("too_many_devices", 403, { deviceToken, maxDevices: MAX_DEVICES });
 }
 
 // Is this the account's one working session? An account that signed in before this rule has none yet:
@@ -118,10 +134,13 @@ async function isCurrentSession(db, user, session) {
 }
 
 // Puts req.user (or null) on every API request. req.replaced: signed out because the account was opened elsewhere.
+// req.deviceBlocked: this session's device is no longer one of the account's three (the list was reset and others
+// took the places). Sessions from before the device rule have no deviceId and run until they end.
 function loadSession(db) {
   return async (req, _res, next) => {
     req.user = null;
     req.replaced = false;
+    req.deviceBlocked = null;
     const token = readCookie(req, COOKIE);
     if (token) {
       const session = await db.collection("sessions").findOne({ _id: hashToken(token), expiresAt: { $gt: new Date() } });
@@ -129,8 +148,10 @@ function loadSession(db) {
         req.sessionId = session._id;
         // A blocked account is signed out everywhere.
         const user = await db.collection("users").findOne({ _id: session.userId, blocked: { $ne: true } });
-        if (user && await isCurrentSession(db, user, session)) req.user = user;
-        else req.replaced = Boolean(user);
+        if (user && await isCurrentSession(db, user, session)) {
+          if (!session.deviceId || await claimDevice(db, req, user, session.deviceId)) req.user = user;
+          else req.deviceBlocked = user;
+        } else req.replaced = Boolean(user);
       }
     }
     next();
@@ -138,7 +159,10 @@ function loadSession(db) {
 }
 
 function requireVerifiedUser(req, res, next) {
-  if (!req.user) return res.status(401).json({ error: req.replaced ? "session_replaced" : "not_signed_in" });
+  if (!req.user) {
+    const error = req.deviceBlocked ? "too_many_devices" : req.replaced ? "session_replaced" : "not_signed_in";
+    return res.status(401).json({ error });
+  }
   if (!req.user.emailVerified) return res.status(403).json({ error: "not_verified" });
   next();
 }
@@ -179,8 +203,42 @@ function authRouter(db) {
   const router = express.Router();
   const users = db.collection("users");
 
-  router.get("/me", (req, res) => {
+  router.get("/me", async (req, res) => {
+    if (req.deviceBlocked) {
+      const deviceToken = await issueToken(db, req.deviceBlocked._id, "devices", DEVICE_REQUEST_HOURS);
+      return res.json({ user: null, devices: { deviceToken, maxDevices: MAX_DEVICES } });
+    }
     res.json({ user: publicUser(req.user), replaced: req.replaced });
+  });
+
+  // From the device that was refused: asks the site's owner to reset the account's devices. She does it in the admin area.
+  router.post("/devices-request", async (req, res) => {
+    limit(`devices-request:${req.ip}`, 10, 60);
+    const token = await db.collection("tokens").findOne({
+      _id: hashToken(String(req.body.token || "")), type: "devices", expiresAt: { $gt: new Date() },
+    });
+    if (!token) throw new AuthError("invalid_token");
+    const user = await users.findOne({ _id: token.userId });
+    if (!user) throw new AuthError("invalid_token");
+    rejectBlocked(user);
+    limit(`devices-request:${user._id}`, 3, 60);
+    const note = cleanText(req.body.note).slice(0, MAX_NOTE);
+    const now = new Date();
+    // One open request for each account: sending again updates it.
+    await db.collection("messages").updateOne(
+      { userId: user._id, kind: "devices", handled: { $ne: true } },
+      { $set: { name: user.name, email: user.email, ...(note ? { message: note } : {}), createdAt: now } },
+      { upsert: true },
+    );
+    await users.updateOne({ _id: user._id }, { $set: { devicesRequestedAt: now } });
+    sendContactNotice({
+      title: "בקשה לאיפוס מכשירים",
+      name: user.name,
+      email: user.email,
+      message: note || "(בלי הודעה)",
+      ...OWNER_NOTICE,
+    }).catch((error) => console.error("devices mail failed:", error.message));
+    res.json({ ok: true });
   });
 
   router.post("/signup", async (req, res) => {
@@ -212,7 +270,7 @@ function authRouter(db) {
       throw error;
     }
     await sendVerifyEmail(db, req, user);
-    await startSession(db, req, res, user._id);
+    await startSession(db, req, res, user._id, await admitDevice(db, req, res, user));
     res.status(201).json({ user: publicUser(user) });
   });
 
@@ -224,7 +282,7 @@ function authRouter(db) {
     const ok = await verifyPassword(String(req.body.password || ""), user?.passwordHash);
     if (!user || !ok) throw new AuthError("bad_credentials", 401);
     rejectBlocked(user);
-    await startSession(db, req, res, user._id);
+    await startSession(db, req, res, user._id, await admitDevice(db, req, res, user));
     res.json({ user: publicUser(user) });
   });
 
@@ -269,7 +327,9 @@ function authRouter(db) {
     const elsewhere = user?.sessionId
       && await db.collection("sessions").findOne({ _id: user.sessionId, expiresAt: { $gt: new Date() } });
     if (elsewhere) return res.redirect("/?verify=done");
-    await startSession(db, req, res, token.userId);
+    const deviceId = deviceOf(req, res);
+    if (!user || !await claimDevice(db, req, user, deviceId)) return res.redirect("/?verify=done");
+    await startSession(db, req, res, token.userId, deviceId);
     res.redirect("/?verify=ok");
   });
 
@@ -291,16 +351,22 @@ function authRouter(db) {
     limit(`reset:${req.ip}`, 10, 15);
     const password = String(req.body.password || "");
     if (password.length < 8 || password.length > 200) throw new AuthError("weak_password");
+    // Looked at first and used only after the device check, so a refused device leaves the link working.
+    const link = req.body.token
+      && await db.collection("tokens").findOne({ _id: hashToken(String(req.body.token)), type: "reset", expiresAt: { $gt: new Date() } });
+    const owner = link && await users.findOne({ _id: link.userId });
+    if (!owner) throw new AuthError("invalid_token");
+    rejectBlocked(owner);
+    const deviceId = await admitDevice(db, req, res, owner);
     const token = await takeToken(db, req.body.token, "reset");
     if (!token) throw new AuthError("invalid_token");
-    rejectBlocked(await users.findOne({ _id: token.userId }));
     // Opening the link proves the address, so it also counts as verified.
     await users.updateOne(
       { _id: token.userId },
       { $set: { passwordHash: await hashPassword(password), emailVerified: true } },
     );
     await db.collection("sessions").deleteMany({ userId: token.userId });
-    await startSession(db, req, res, token.userId);
+    await startSession(db, req, res, token.userId, deviceId);
     res.json({ user: publicUser(await users.findOne({ _id: token.userId })) });
   });
 
@@ -334,7 +400,7 @@ function authRouter(db) {
       };
       await users.insertOne(user);
     }
-    await startSession(db, req, res, user._id);
+    await startSession(db, req, res, user._id, await admitDevice(db, req, res, user));
     res.json({ user: publicUser(user) });
   });
 

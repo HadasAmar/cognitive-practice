@@ -136,7 +136,7 @@ function createApp(db, service = payments(db)) {
 
   // eslint-disable-next-line no-unused-vars
   app.use((error, _req, res, _next) => {
-    if (error instanceof AuthError) return res.status(error.status).json({ error: error.code });
+    if (error instanceof AuthError) return res.status(error.status).json({ ...error.extra, error: error.code });
     if (error.type === "entity.parse.failed") return res.status(400).json({ error: "bad_request" });
     console.error(error);
     res.status(500).json({ error: "server" });

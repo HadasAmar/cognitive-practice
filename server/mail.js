@@ -88,4 +88,7 @@ async function sendContactNotice({ title = "פנייה חדשה מהאתר", nam
   await transport.sendMail({ from: FROM, to, ...(cc ? { cc } : {}), subject: subject.replace(/[\r\n]+/g, " "), text, html, ...(email ? { replyTo: email } : {}) });
 }
 
-module.exports = { sendVerification, sendReset, sendSubscriptionOpened, sendContactNotice, SITE_URL, mailConfigured: Boolean(transport) };
+// Who hears about requests from the site (a subscription, a devices reset), and who gets a copy.
+const OWNER_NOTICE = { to: "amtamar747@gmail.com", cc: "star02262@gmail.com" };
+
+module.exports = { OWNER_NOTICE, sendVerification, sendReset, sendSubscriptionOpened, sendContactNotice, SITE_URL, mailConfigured: Boolean(transport) };

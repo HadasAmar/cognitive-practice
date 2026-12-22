@@ -776,6 +776,7 @@ const AUTH_ERRORS = {
   invalid_phone: "נראה שמספר הטלפון לא תקין. שווה לבדוק, או להשאיר את השדה ריק.",
   session_replaced: "החשבון שלך נפתח ממקום אחר, ולכן יצאת ממנו כאן. אפשר להיות מחוברת רק ממקום אחד בכל פעם. אם זו לא היית את, כדאי לאפס את הסיסמה.",
   not_signed_in: "נראה שיצאת מהחשבון. התחברי שוב, ונמשיך מאיפה שעצרנו.",
+  too_many_devices: "החשבון שלך כבר פתוח בשלושה מכשירים אחרים. אפשר להיכנס מאחד מהם.",
 };
 
 function authErrorText(error) {
@@ -848,6 +849,58 @@ window.onSessionReplaced = () => {
   if (state.exam?.demo) return; // open to everyone, so it goes on
   showEntry();
 };
+
+// This device is not one of the account's three (server/devices.js): from a sign-in, or in the middle of a visit
+// after the list was reset and filled by other devices.
+window.onDeviceLimit = (info) => {
+  account.ready = true;
+  account.failed = false;
+  account.user = null;
+  account.practiced = new Set();
+  account.view = "signin";
+  clearActiveProfile();
+  document.getElementById("site-confirm")?.remove();
+  if (state.exam?.demo) return;
+  showDeviceLimit(info);
+};
+
+function showDeviceLimit({ deviceToken, maxDevices = 3 } = {}) {
+  clearTimers();
+  state.exam = null;
+  setScreen("welcome");
+  setTimeTrack(false);
+  setTopSide("");
+  app.innerHTML = `
+    <section class="sheet verify-card">
+      ${tai("think", "המכשיר הזה עוד לא מוכר לי, ואין לו מקום פנוי בחשבון שלך.", { size: "s" })}
+      <h1>החשבון כבר פתוח ב־${maxDevices} מכשירים</h1>
+      <p>כל מנוי אפשר לפתוח בעד ${maxDevices} מכשירים שונים, והחשבון שלך כבר פתוח בשלושה אחרים.<br>שימי לב להיכנס מהדפדפן שבו התחברת בעבר לחשבון.</p>
+      <p class="muted">החלפת מכשיר? שלחי לנו כאן בקשה, ונפנה לך מקום.<br>תזכורת: גלישה בסתר או ניקוי נתוני הגלישה נספרים כמכשיר חדש.</p>
+      ${deviceToken ? `
+      <form class="auth-form" id="devices-form" novalidate>
+        <label class="field"><span>סיבה אחרת? כתבי לנו ונדאג שיטופל</span><textarea name="note" rows="3" maxlength="1000" placeholder="למשל: החלפתי טלפון"></textarea></label>
+        <p class="auth-error" id="auth-error" role="alert" hidden></p>
+        <p class="auth-ok" id="auth-ok" role="status" hidden></p>
+        <button type="submit" class="primary wide">שלחו בקשה לפינוי מקום</button>
+      </form>` : `<p class="muted">כדי לשלוח בקשה לפינוי מקום, התחברי שוב מהמכשיר הזה.</p>`}
+      <button type="button" class="link-btn" id="back-signin">חזרה לכניסה</button>
+    </section>
+  `;
+  document.getElementById("back-signin").addEventListener("click", () => showWelcome("signin"));
+  const form = document.getElementById("devices-form");
+  form?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const submit = form.querySelector("[type=submit]");
+    runAuth(submit, async () => {
+      await window.Auth.requestDeviceReset(deviceToken, String(new FormData(form).get("note") || ""));
+      form.querySelector("textarea").disabled = true;
+      submit.hidden = true;
+      const ok = document.getElementById("auth-ok");
+      ok.hidden = false;
+      ok.textContent = "הבקשה נשלחה! נחזור אלייך בהקדם, ואחרי שנפנה מקום אפשר יהיה להיכנס גם מכאן.";
+    });
+  });
+}
 
 // Leaving in the middle of a round still saves the questions met in it.
 window.addEventListener("pagehide", flushSeen);
@@ -1194,7 +1247,8 @@ async function runAuth(button, action) {
     await action();
   } catch (error) {
     // After session_replaced the page already shows the sign-in card with the reason.
-    if (error.code !== "session_replaced") showAuthError(authErrorText(error));
+    if (error.code === "too_many_devices" && error.data?.deviceToken) showDeviceLimit(error.data);
+    else if (error.code !== "session_replaced") showAuthError(authErrorText(error));
   } finally {
     if (button.isConnected) {
       button.disabled = false;
