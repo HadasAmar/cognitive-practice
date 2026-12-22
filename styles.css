@@ -2731,6 +2731,21 @@ main:focus { outline: none; }
 .setup-note { padding: 10px 14px; background: var(--sticky, #fbf1cf); border-radius: var(--r-sm); color: var(--ink-2); }
 
 .busy { opacity: 0.6; cursor: progress; }
+/* The card payment button while SUMIT's page opens: full colour, a small turning ring and the words. */
+.primary.paying { opacity: 1; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.pay-spinner {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  animation: pay-spin 0.8s linear infinite;
+}
+@keyframes pay-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .pay-spinner { animation-duration: 2.4s; }
+}
 
 .demo-card { display: flex; flex-direction: column; padding-top: 28px; background: #fbf8f1; border-color: #dfd2bf; }
 .demo-card h2 { font-size: 2rem; line-height: 1.25; }

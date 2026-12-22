@@ -1466,12 +1466,34 @@ function cardPaymentHtml() {
   `;
 }
 
+// Opening SUMIT's page takes a few seconds (our server, SUMIT, then the page itself), so the button says so and spins
+// until the browser leaves. Back from SUMIT (a page kept in the browser's memory), it is a plain button again.
 function bindCardPayment() {
-  document.getElementById("pay-card").addEventListener("click", (event) => {
-    runAuth(event.currentTarget, async () => {
-      window.location.assign(await window.Auth.startCheckout());
+  const button = document.getElementById("pay-card");
+  const label = button.innerHTML;
+  const reset = () => {
+    button.innerHTML = label;
+    button.disabled = false;
+    button.classList.remove("busy", "paying");
+    button.removeAttribute("aria-busy");
+  };
+  button.addEventListener("click", async () => {
+    let leaving = false;
+    button.innerHTML = `<span class="pay-spinner" aria-hidden="true"></span>מעבירות אותך לדף התשלום המאובטח…`;
+    button.classList.add("paying");
+    button.setAttribute("aria-busy", "true");
+    await runAuth(button, async () => {
+      const url = await window.Auth.startCheckout();
+      leaving = true;
+      window.location.assign(url);
     });
+    if (!leaving) return reset();
+    button.disabled = true; // runAuth let go of it, but the page is still on its way to SUMIT
+    button.classList.add("busy");
   });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted && button.isConnected) reset();
+  }, { once: true });
 }
 
 // Paid, checked with SUMIT, and the subscription is open.
