@@ -1952,14 +1952,14 @@ function buildDiagramQuestions(rand, level) {
       if (!station) return null;
       const { cups, why } = stationNeed(station);
       const base = station.pots * STATION_PLANTS[station.plant];
-      return { station, prompt: "כמה כוסות מים ייקח הסבב הזה?", answer: cups, choices: options(cups, [base, base + station.extras.length * 5, cups + 5]), explain: why };
+      return { station, prompt: "כמה כוסות מים תיקח ההפעלה הזו?", answer: cups, choices: options(cups, [base, base + station.extras.length * 5, cups + 5]), explain: why };
     },
     left(hard) {
       const station = cleanRound(hard);
       if (!station) return null;
       const { cups, why } = stationNeed(station);
       const left = station.water - cups;
-      return { station, prompt: "כמה כוסות מים יישארו במכל אחרי הסבב?", answer: left, choices: options(left, [cups, left + 5, left + station.pots]), explain: `${why} במכל יש ${station.water}, ונשארות ${station.water} − ${cups} = ${left}.` };
+      return { station, prompt: "כמה כוסות מים יישארו במכל אחרי ההפעלה?", answer: left, choices: options(left, [cups, left + 5, left + station.pots]), explain: `${why} במכל יש ${station.water}, ונשארות ${station.water} − ${cups} = ${left}.` };
     },
     most(hard) {
       const station = cleanRound(hard);
@@ -1988,7 +1988,7 @@ function buildDiagramQuestions(rand, level) {
       if (water < 1 || cups + limit > STATION_TANK) return null;
       return {
         station: { ...station, water },
-        prompt: "כמה כוסות לכל הפחות צריך להוסיף למכל המים כדי שהלוח יציג „הושלם”?",
+        prompt: "כמה כוסות לכל הפחות צריך להוסיף למכל המים כדי שהמסך יציג „הושלם”?",
         answer,
         choices: options(answer, [cups - water, answer - 1, limit]),
         explain: `${why} בסוף צריכות להישאר ${limit} כוסות, ולכן דרושות במכל ${cups} + ${limit} = ${cups + limit}. יש בו ${water}, וחסרות ${cups + limit} − ${water} = ${answer}.`,
@@ -2004,14 +2004,14 @@ function buildDiagramQuestions(rand, level) {
       const left = water - first.cups;
       const result = runStation({ ...next, soil: 1, water: left });
       const need = stationNeed(next);
-      const end = result.state === "המתנה" ? "זה לא מספיק, ולכן הלוח מציג המתנה."
-        : `בסוף נשארות ${left} − ${need.cups} = ${result.left}, ${result.left < limit ? `פחות מ־${limit}, ולכן הלוח מציג תזכורת.` : `ותזכורת מופיעה רק מתחת ל־${limit}. לכן הלוח מציג הושלם.`}`;
+      const end = result.state === "המתנה" ? "זה לא מספיק, ולכן המסך מציג המתנה."
+        : `בסוף נשארות ${left} − ${need.cups} = ${result.left}, ${result.left < limit ? `פחות מ־${limit}, ולכן המסך מציג תזכורת.` : `ותזכורת מופיעה רק מתחת ל־${limit}. לכן המסך מציג הושלם.`}`;
       return {
         station: { ...station, water },
-        prompt: `אחרי הסבב הזה מגיע מיד סבב של ${next.pots} עציצי ${next.plant}, בלי תוספות, באותו מזג אוויר ובאדמה יבשה. מה יציג הלוח בסבב השני?`,
+        prompt: `אחרי ההפעלה הזו מגיעה מיד הפעלה של ${next.pots} עציצי ${next.plant}, בלי תוספות, באותו מזג אוויר ובאדמה יבשה. מה יציג המסך בהפעלה השנייה?`,
         answer: result.state,
         choices: STATION_STATES,
-        explain: `בסבב הראשון: ${first.why} במכל נשארות ${water} − ${first.cups} = ${left}. בסבב השני: ${need.why} ${end}`,
+        explain: `בהפעלה הראשונה: ${first.why} במכל נשארות ${water} − ${first.cups} = ${left}. בהפעלה השנייה: ${need.why} ${end}`,
         tag: result.state,
       };
     },

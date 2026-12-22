@@ -1,4 +1,4 @@
-<svg width="1080" height="340" viewBox="20 125 1080 340" role="img" aria-label="מערכת ההשקיה: שלושה מכלים, בקר השקיה, מגש עציצים ולוח חיווי" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="1080" height="340" viewBox="20 125 1080 340" role="img" aria-label="מערכת ההשקיה: שלושה מכלים, בקר השקיה, חלקת עציצים ומסך" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g id="C &#194;&#183; Irrigation station" clip-path="url(#clip0_9_174)">
 <g id="Generated illustration">
 <g id="ground">
@@ -152,12 +152,14 @@
 <path id="Vector_86" d="M890 391H924L938 407H904L890 391Z" fill="#F3D3C6" stroke-width="2.5" stroke-linejoin="round" stroke="#1C1B19"/>
 <path id="Vector_87" d="M914 397C902.666 393.667 898 388.333 900 381C908.666 381.667 913.333 387 914 397C912.666 386.333 916.666 380 926 378C928 386.667 924 393 914 397Z" fill="#2F8F62" stroke-width="2" stroke-linejoin="round" stroke="#1C1B19"/>
 </g>
-<g id="status-panel">
-<path id="Vector_88" d="M1030 368H1041V433L1058 438V443H1013V438L1030 433V368Z" fill="#F1EBE1" stroke-width="3.5" stroke-linejoin="round" stroke="#1C1B19"/>
-<path id="Vector_89" d="M1012 278L1059 279C1064.33 279 1067 282 1067 288L1066 366C1066 371.333 1063.33 374 1058 374L1012 373C1006.67 373 1004 370.333 1004 365L1005 287C1005 281 1007.33 278 1012 278Z" fill="white" stroke-width="4" stroke-linejoin="round" stroke="#1C1B19"/>
-<path id="Vector_90" d="M1035 308C1039.97 308 1044 303.971 1044 299C1044 294.029 1039.97 290 1035 290C1030.03 290 1026 294.029 1026 299C1026 303.971 1030.03 308 1035 308Z" fill="#2F8F62" stroke-width="3" stroke="#1C1B19"/>
-<path id="Vector_91" d="M1036 335C1040.97 335 1045 330.971 1045 326C1045 321.029 1040.97 317 1036 317C1031.03 317 1027 321.029 1027 326C1027 330.971 1031.03 335 1036 335Z" fill="#F3D3C6" stroke-width="3" stroke="#1C1B19"/>
-<path id="Vector_92" d="M1035 362C1039.97 362 1044 357.971 1044 353C1044 348.029 1039.97 344 1035 344C1030.03 344 1026 348.029 1026 353C1026 357.971 1030.03 362 1035 362Z" fill="#E0573A" stroke-width="3" stroke="#1C1B19"/>
+<g id="status-screen">
+<path id="screen-stand" d="M1027 358H1039V433L1057 438V443H1009V438L1027 433V358Z" fill="#F1EBE1" stroke-width="3.5" stroke-linejoin="round" stroke="#1C1B19"/>
+<path id="screen-frame" d="M986 280L1078 281C1084 281 1087 284 1087 290L1086 352C1086 358 1083 361 1077 361L987 360C981 360 978 357 978 351L979 289C979 283 981.5 280 986 280Z" fill="white" stroke-width="4" stroke-linejoin="round" stroke="#1C1B19"/>
+<path id="screen-glass" d="M989 290L1076 291L1075 347L990 346L989 290Z" fill="#1C1B19" stroke-width="3" stroke-linejoin="round" stroke="#1C1B19"/>
+<path id="screen-check-badge" d="M1009 330C1016.18 330 1022 324.18 1022 317C1022 309.82 1016.18 304 1009 304C1001.82 304 996 309.82 996 317C996 324.18 1001.82 330 1009 330Z" fill="#2F8F62"/>
+<path id="screen-check" d="M1003 317L1007.5 321.5L1015 312.5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path id="screen-text" d="M1030 309H1066M1030 318H1058M1030 327H1062" stroke-width="3.5" stroke-linecap="round" stroke="#C9D9E2"/>
+<path id="screen-light" d="M1032 354C1033.66 354 1035 352.657 1035 351C1035 349.343 1033.66 348 1032 348C1030.34 348 1029 349.343 1029 351C1029 352.657 1030.34 354 1032 354Z" fill="#2F8F62"/>
 </g>
 </g>
 </g>

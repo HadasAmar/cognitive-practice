@@ -457,10 +457,10 @@ const CATEGORY_GUIDES = {
     lead: "כאן קוראים את כללי ההשקיה של גינה קטנה, ועונים רק לפי מה שכתוב בהם.",
     rules: [
       "אין צורך בידע מוקדם. כל הכללים מופיעים במסמך.",
-      "אם האדמה רטובה מספיק, מדלגים על הסבב ולא בודקים את המכלים.",
-      "סדר הבדיקות קובע מה יציג הלוח: הושלם, תזכורת, המתנה או דילוג.",
+      "אם האדמה רטובה מספיק, מדלגים על ההפעלה ולא בודקים את המכלים.",
+      "סדר הבדיקות קובע מה יציג המסך: הושלם, תזכורת, המתנה או דילוג.",
     ],
-    approach: "סכמי על דף כמה מים מקבל כל צמח, מה מוסיפים החום והתוספות, סדר הבדיקות ומצבי הלוח. אחר כך עברי על כל שאלה לפי אותו סדר.",
+    approach: "סכמי על דף כמה מים מקבל כל צמח, מה מוסיפים החום והתוספות, סדר הבדיקות ומצבי המסך. אחר כך עברי על כל שאלה לפי אותו סדר.",
   },
   numbers: {
     lead: "מופיעה סדרת מספרים, וצריך למצוא את המספר הבא.",
@@ -2680,7 +2680,7 @@ function renderManualIntro() {
   app.innerHTML = `
     <section class="q-screen">
       ${stageTrailHtml("manual")}
-      <p class="q-instruction">קראי את המסמך עד הסוף. ${state.skipExamples ? "אחר כך ממשיכים ישר לשאלות עם שעון." : `אחר כך ${practiceExampleCount(section)} דוגמאות רגועות בלי שעון, ורק אז השאלות.`} שווה לשרבט לעצמך על דף: את כמויות המים, הגבולות, סדר הבדיקות וארבעת מצבי הלוח.</p>
+      <p class="q-instruction">קראי את המסמך עד הסוף. ${state.skipExamples ? "אחר כך ממשיכים ישר לשאלות עם שעון." : `אחר כך ${practiceExampleCount(section)} דוגמאות רגועות בלי שעון, ורק אז השאלות.`} שווה לשרבט לעצמך על דף: את כמויות המים, הגבולות, סדר הבדיקות וארבעת מצבי המסך.</p>
       ${renderRulesManual()}
       <div class="q-footer">
         <button type="button" class="link-btn" id="back-home">חזרה לקטגוריות</button>
@@ -2700,82 +2700,84 @@ function renderRulesManual() {
     <article class="manual">
       <header class="manual-head">
         <h2>כללי ההשקיה של הגינה</h2>
-        <p>המערכת משקה עציצים בסבבים, מגש אחרי מגש. לא צריך שום ידע מוקדם, כל הכללים מופיעים כאן.</p>
+        <p>המערכת משקה עציצים ב<strong>הפעלות</strong>, חלקה אחרי חלקה. אין צורך בידע מוקדם - כל הכללים מופיעים כאן.</p>
       </header>
 
       <figure class="manual-figure">
-        <img class="manual-illustration" src="assets/irrigation.svg" width="1080" height="340" alt="מערכת ההשקיה: שלושה מכלים, בקר השקיה, מגש עציצים ולוח חיווי" />
-        <figcaption>משמאל לימין: שלושה מכלים (מים, מזון, תרסיס), בקר השקיה, מגש עציצים ולוח חיווי.</figcaption>
+        <img class="manual-illustration" src="assets/irrigation.svg" width="1080" height="340" alt="מערכת ההשקיה: שלושה מכלים, בקר השקיה, חלקת עציצים ומסך" />
+        <figcaption><strong>מבנה המערכת (משמאל לימין):</strong> שלושה מכלים (<strong>מים</strong>, <strong>מזון</strong>, <strong>תרסיס</strong>) ← <strong>בקר השקיה</strong> ← <strong>חלקת עציצים</strong> ← <strong>מסך</strong>.</figcaption>
       </figure>
 
       <section class="manual-block">
-        <h3>1. מה יש בכל סבב</h3>
+        <h3>1. מה יש בכל הפעלה</h3>
         <ul>
-          <li><strong>צמח ומספר עציצים:</strong> בכל סבב יש סוג אחד של צמח.</li>
+          <li><strong>צמח ומספר עציצים:</strong> בכל הפעלה יש סוג אחד של צמח.</li>
           <li><strong>מזג אוויר:</strong> יום רגיל או יום חם.</li>
-          <li><strong>תוספות:</strong> מזון לצמחים, תרסיס נגד חרקים, שניהם או בלי.</li>
-          <li><strong>לחות האדמה:</strong> מספר מ־1 (יבשה לגמרי) עד 10 (רטובה לגמרי).</li>
+          <li><strong>תוספות:</strong> מזון לצמחים, תרסיס נגד חרקים, שניהם, או בלי תוספות.</li>
+          <li><strong>לחות האדמה:</strong> מספר מ־<strong>1</strong> (יבשה לגמרי) עד <strong>10</strong> (רטובה לגמרי).</li>
         </ul>
       </section>
 
       <section class="manual-block">
-        <h3>2. כמה מים לוקח סבב</h3>
+        <h3>2. כמה מים לוקחת הפעלה</h3>
         <div class="manual-table">
-          <div><strong>תבלין</strong><span>כוס אחת לכל עציץ</span></div>
-          <div><strong>ירק</strong><span>2 כוסות לכל עציץ</span></div>
-          <div><strong>שיח</strong><span>3 כוסות לכל עציץ</span></div>
+          <div><strong>תבלין</strong><span>כוס אחת לעציץ</span></div>
+          <div><strong>ירק</strong><span>2 כוסות לעציץ</span></div>
+          <div><strong>שיח</strong><span>3 כוסות לעציץ</span></div>
         </div>
         <ul>
-          <li>ביום חם <strong>כל עציץ</strong> מקבל עוד כוס אחת.</li>
-          <li>כל תוספת מערבבים עם <strong>5 כוסות</strong> ממכל המים, פעם אחת לכל הסבב.</li>
-          <li>הסידור של העציצים במגש לא משנה את כמות המים. רק המספר שלהם קובע.</li>
+          <li><strong>יום חם:</strong> כל עציץ מקבל <strong>עוד כוס אחת</strong> מעבר לכמות הבסיסית.</li>
+          <li><strong>תוספות:</strong> כל תוספת שביקשו בהפעלה מוסיפה <strong>5 כוסות</strong> ממכל המים (פעם אחת לכל ההפעלה - לא לכל עציץ).</li>
+          <li><strong>סידור בחלקה:</strong> סידור העציצים בחלקה לא משנה את כמות המים. רק <strong>מספר העציצים</strong> קובע.</li>
         </ul>
-        <p>למשל, 10 עציצי ירק עם מזון ביום חם: כל עציץ מקבל 3 כוסות, ביחד 30, ועוד 5 לערבוב. הסבב לוקח 35 כוסות.</p>
+        <p><strong>דוגמה לחישוב:</strong> 10 עציצי ירק עם מזון ביום חם. כל עציץ מקבל 2 + 1 = 3 כוסות. עבור 10 עציצים זה 3 × 10 = 30 כוסות, ועוד 5 כוסות לערבוב המזון = <strong>35 כוסות</strong> בהפעלה.</p>
       </section>
 
       <section class="manual-block">
         <h3>3. המכלים</h3>
         <ul>
-          <li>מכל מים מלא מכיל <strong>60 כוסות</strong>.</li>
-          <li>במכלי המזון והתרסיס סופרים <strong>מנות</strong>. כל תוספת בסבב לוקחת מנה אחת מהמכל שלה.</li>
-          <li>המכלים לא מתמלאים לבד. מה שירד בסבב אחד חסר בסבב הבא.</li>
+          <li><strong>מכל המים:</strong> מכל מלא מכיל <strong>60 כוסות</strong>.</li>
+          <li><strong>מכלי המזון והתרסיס:</strong> נמדדים במנות. כל תוספת בהפעלה לוקחת <strong>מנה אחת</strong> מהמכל שלה.</li>
+          <li><strong>המשכיות בין הפעלות:</strong> המכלים לא מתמלאים לבד. מה שירד בהפעלה אחת - חסר בהפעלה הבאה (כאשר ההשקיה אכן מתבצעת).</li>
         </ul>
       </section>
 
       <section class="manual-block">
         <h3>4. סדר הבדיקות (חשוב!)</h3>
+        <p>המערכת בודקת את התנאים בדיוק בסדר הבא - ועוצרת ברגע שנתקלת בתנאי עוצר:</p>
         <ol>
-          <li><strong>אדמה:</strong> אם הלחות היא 7 ומעלה, הלוח מציג <em>דילוג</em> ועוצרים כאן.</li>
-          <li><strong>תוספות:</strong> אם הסבב ביקש תוספת והמכל שלה ריק, הלוח מציג <em>המתנה</em> ועוצרים.</li>
-          <li><strong>מים:</strong> אם במכל יש פחות מים ממה שהסבב לוקח, הלוח מציג <em>המתנה</em> ועוצרים.</li>
+          <li><strong>אדמה:</strong> אם הלחות היא <strong>7 ומעלה</strong> - המסך מציג <em>דילוג</em> ועוצרים כאן.</li>
+          <li><strong>תוספות:</strong> אם ההפעלה ביקשה תוספת והמכל שלה <strong>ריק</strong> - המסך מציג <em>המתנה</em> ועוצרים.</li>
+          <li><strong>מים:</strong> אם במכל המים יש <strong>פחות</strong> מים ממה שההפעלה לוקחת - המסך מציג <em>המתנה</em> ועוצרים.</li>
         </ol>
-        <p>עברנו את שלוש הבדיקות? משקים. מכל ריק של תוספת שלא ביקשו לא מפריע לאף אחד.</p>
+        <p>עברנו את שלוש הבדיקות? <strong>משקים.</strong></p>
+        <p><em>(הערה: מכל ריק של תוספת שלא ביקשו בהפעלה - לא מפריע להשקיה.)</em></p>
       </section>
 
       <section class="manual-block">
-        <h3>5. מה מציג הלוח</h3>
+        <h3>5. מה מציג המסך</h3>
         <div class="manual-table">
-          <div><strong>הושלם</strong><span>העציצים הושקו, ובמכל נשארו 10 כוסות או יותר</span></div>
-          <div><strong>תזכורת</strong><span>העציצים הושקו, אבל במכל נשארו פחות מ־10 כוסות וכדאי למלא</span></div>
-          <div><strong>המתנה</strong><span>חסרים מים או תוספת. לא משקים</span></div>
-          <div><strong>דילוג</strong><span>האדמה רטובה מספיק. לא משקים</span></div>
+          <div><strong>הושלם</strong><span>העציצים הושקו, ובמכל המים נשארו 10 כוסות או יותר</span></div>
+          <div><strong>תזכורת</strong><span>העציצים הושקו, אבל במכל המים נשארו פחות מ־10 כוסות - כדאי למלא</span></div>
+          <div><strong>המתנה</strong><span>חסרים מים או תוספת מבוקשת. לא משקים</span></div>
+          <div><strong>דילוג</strong><span>האדמה רטובה מספיק (לחות 7 ומעלה). לא משקים</span></div>
         </div>
-        <p>בהמתנה ובדילוג לא יורד כלום מהמכלים, וממשיכים לסבב הבא.</p>
+        <p><strong>ב„המתנה” וב„דילוג”:</strong> לא יורד כלום מהמכלים, וממשיכים להפעלה הבאה.</p>
       </section>
 
       <section class="manual-block">
-        <h3>6. פתק מהגננת</h3>
-        <p>בחלק מהשאלות מחכה לך פתק צהוב עם עדכון של אותו היום.</p>
+        <h3>6. פתק מהחלקאי</h3>
+        <p>בחלק מהשאלות מופיע <strong>פתק צהוב</strong> עם עדכון של אותו היום:</p>
         <ul>
           <li>הפתק תקף <strong>רק לשאלה שבה הוא מופיע</strong>. בשאלה הבאה חוזרים לכללים הרגילים.</li>
-          <li>כשהפתק סותר את המסמך, <strong>הפתק קובע</strong>. כל שאר הכללים נשארים כמו שהם.</li>
-          <li>לא כל פתק משנה את התשובה. לפעמים הוא סתם עדכון.</li>
+          <li>כשהפתק סותר את המסמך - <strong>הפתק קובע</strong>. כל שאר הכללים נשארים ללא שינוי.</li>
+          <li>לא כל פתק משנה את התשובה - לפעמים הוא רק עדכון.</li>
         </ul>
       </section>
 
       <section class="manual-block tip">
         <h3>מה שווה לרשום על דף</h3>
-        <p>תבלין 1, ירק 2, שיח 3 · יום חם: עוד כוס לכל עציץ · כל תוספת: 5 כוסות ומנה אחת · מכל מלא: 60 · קודם אדמה, אחר כך תוספות, ובסוף מים · דילוג מלחות 7 · תזכורת מתחת ל־10 · פתק תקף לשאלה אחת.</p>
+        <p>תבלין 1, ירק 2, שיח 3 · יום חם: +1 לעציץ · כל תוספת: +5 כוסות ו־1 מנה · מכל מלא: 60 · סדר בדיקות: 1. אדמה (7+ דילוג) ← 2. תוספות ← 3. מים · תזכורת: מתחת ל־10 כוסות אחרי השקיה · פתק צהוב: לשאלה אחת בלבד.</p>
       </section>
     </article>
   `;
@@ -3597,7 +3599,7 @@ function stationHtml({ plant, pots, hot = false, extras = [], soil, water, fert 
 
 function stationFigure(question) {
   return `
-    ${question.note ? `<div class="station-note" role="note"><p class="st-note-title">פתק מהגננת <small>רק בשאלה הזו</small></p><p>${isolateMath(question.note)}</p></div>` : ""}
+    ${question.note ? `<div class="station-note" role="note"><p class="st-note-title">פתק מהחלקאי <small>רק בשאלה הזו</small></p><p>${isolateMath(question.note)}</p></div>` : ""}
     ${question.station ? stationHtml(question.station) : ""}
     <p class="prompt">${isolateMath(question.prompt)}</p>
   `;
