@@ -10,6 +10,7 @@ const { listTopics } = require("./topics");
 const { paymentsOverview } = require("./payments");
 const { deviceRows, MAX_DEVICES } = require("./devices");
 const { demoTotals } = require("./demo");
+const { visitReport } = require("./visits");
 
 const FILES = path.join(__dirname, "..", "admin");
 const TIME_ZONE = "Asia/Jerusalem";
@@ -115,13 +116,15 @@ const USER_SORTS = {
 
 const pick = (table, key, fallback) => (Object.hasOwn(table, key) ? table[key] : table[fallback]);
 
-// The last CHART_DAYS calendar days in Israel, oldest first, as YYYY-MM-DD.
-function chartDays() {
+// The last `length` calendar days in Israel, oldest first, as YYYY-MM-DD.
+function chartDays(length = CHART_DAYS) {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(new Date());
   const end = Date.parse(`${today}T00:00:00Z`);
-  return Array.from({ length: CHART_DAYS }, (_, index) =>
-    new Date(end - (CHART_DAYS - 1 - index) * DAY_MS).toISOString().slice(0, 10));
+  return Array.from({ length }, (_, index) =>
+    new Date(end - (length - 1 - index) * DAY_MS).toISOString().slice(0, 10));
 }
+
+const VISIT_RANGES = { 7: 7, 30: 30, 90: 90 };
 
 async function topicStats(attempts, match) {
   const rows = await attempts.aggregate([
@@ -387,6 +390,19 @@ function adminRouter(db) {
   // Payments, declined attempts, checkouts left halfway and subscribers (server/payments.js).
   router.get("/payments", async (_req, res) => {
     res.json(await paymentsOverview(db));
+  });
+
+  // Visits to the site in the last 7, 30 or 90 days: each day, and where they came from (server/visits.js).
+  router.get("/visits", async (req, res) => {
+    const days = chartDays(pick(VISIT_RANGES, req.query.range, "30"));
+    const report = await visitReport(db, days[0]);
+    res.json({
+      days: days.map((day) => ({ day, visits: report.byDay.get(day)?.visits || 0, people: report.byDay.get(day)?.people || 0 })),
+      visits: report.visits,
+      people: report.people,
+      sources: report.sources,
+      devices: report.devices,
+    });
   });
 
   router.get("/topics", async (req, res) => {

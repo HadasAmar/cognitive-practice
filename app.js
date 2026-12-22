@@ -4035,4 +4035,25 @@ if (AUTH_ENABLED) {
     if (state.mode === "welcome") showEntry();
   }, AUTH_TIMEOUT_MS);
 }
+
+// Counts this visit on the server, once per tab, with where it came from (server/visits.js). Nothing about the
+// visitor is sent: only the site she came from, a ?utm_source=… tag, and whether this browser came before.
+(function countVisit() {
+  try {
+    if (sessionStorage.getItem("testtay:visit")) return;
+    sessionStorage.setItem("testtay:visit", "1");
+    const first = !localStorage.getItem("testtay:visited");
+    localStorage.setItem("testtay:visited", "1");
+    let from = "";
+    try { from = document.referrer ? new URL(document.referrer).hostname : ""; } catch { /* no referrer */ }
+    const utm = new URLSearchParams(window.location.search).get("utm_source") || "";
+    fetch("/api/visit", {
+      method: "POST",
+      keepalive: true,
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ from, utm: utm.slice(0, 60), first }),
+    }).catch(() => {});
+  } catch { /* storage blocked: not counted */ }
+})();
 showEntry();

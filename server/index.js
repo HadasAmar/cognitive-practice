@@ -11,6 +11,7 @@ const { authRouter, loadSession, requireAccess, AuthError, GOOGLE_CLIENT_ID } = 
 const { historyRouter } = require("./history");
 const { seenRouter } = require("./seen");
 const { demoRouter } = require("./demo");
+const { visitsRouter } = require("./visits");
 const { contactRouter } = require("./contact");
 const { subscriptionRouter } = require("./subscription");
 const { payments, checkoutRouter, ipnRouter } = require("./payments");
@@ -110,6 +111,7 @@ function createApp(db, service = payments(db)) {
   api.use("/contact", contactRouter(db));
   // Anonymous counts of the sample exam, open to visitors without an account (server/demo.js).
   api.use("/demo", demoRouter(db));
+  api.use("/visit", visitsRouter(db));
   api.use("/admin", adminRouter(db));
   api.use((_req, res) => res.status(404).json({ error: "not_found" }));
   app.use("/api", api);

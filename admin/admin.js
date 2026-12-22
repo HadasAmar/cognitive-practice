@@ -1,5 +1,5 @@
 // The admin area. Every number and action comes from /api/admin (server/admin.js), which checks the role on each request.
-// The address after # says which screen is open: #/overview, #/users, #/users/<id>, #/payments, #/topics, #/messages.
+// The address after # says which screen is open: #/overview, #/visits, #/users, #/users/<id>, #/payments, #/topics, #/messages.
 (() => {
   const main = document.getElementById("main");
   const toastBox = document.getElementById("toast");
@@ -12,6 +12,7 @@
   const messagesView = { filter: "open", page: 1 };
   const paymentsView = { list: "paid", q: "" };
   let topicsRange = "30";
+  let visitsRange = "30";
   let visit = 0;
 
   /* ---------- small helpers ---------- */
@@ -216,9 +217,13 @@
     }
   }
 
-  function chartHtml(days) {
-    const max = Math.max(...days.map((day) => day.rounds));
-    if (!max) return emptyNote("עוד לא היו סבבים ב־30 הימים האחרונים.");
+  // What a chart counts: the main number of each day, the second one, and their words.
+  const ROUNDS_CHART = { main: "rounds", second: "users", one: "סבב אחד", many: "סבבים", secondOne: "מתרגלת אחת", secondMany: "מתרגלות", empty: "עוד לא היו סבבים ב־30 הימים האחרונים." };
+  const VISITS_CHART = { main: "visits", second: "people", one: "כניסה אחת", many: "כניסות", secondOne: "אדם חדש אחד", secondMany: "אנשים חדשים", empty: "עוד לא היו כניסות בימים האלה." };
+
+  function chartHtml(days, unit = ROUNDS_CHART) {
+    const max = Math.max(...days.map((day) => day[unit.main]));
+    if (!max) return emptyNote(unit.empty);
     const step = chartStep(max);
     const top = step * 2;
     const last = days.length - 1;
@@ -226,7 +231,7 @@
       <div class="bars" dir="ltr" aria-hidden="true">
         ${[0, step, top].map((value) => `<span class="grid-line" style="bottom:${(value / top) * 100}%"><b>${number(value)}</b></span>`).join("")}
         <div class="columns">
-          ${days.map((day, index) => `<span class="column" data-index="${index}"><i style="height:${(day.rounds / top) * 100}%"></i></span>`).join("")}
+          ${days.map((day, index) => `<span class="column" data-index="${index}"><i style="height:${(day[unit.main] / top) * 100}%"></i></span>`).join("")}
         </div>
         <span class="chart-tip" dir="rtl" hidden></span>
       </div>
@@ -236,13 +241,13 @@
       <details class="chart-table">
         <summary>להציג כטבלה</summary>
         <div class="scroll"><table>
-          <thead><tr><th scope="col">יום</th><th scope="col">סבבים</th><th scope="col">מתרגלות</th></tr></thead>
-          <tbody>${days.slice().reverse().map((day) => `<tr><td>${chartDay(day.day, "long")}</td><td class="mono">${number(day.rounds)}</td><td class="mono">${number(day.users)}</td></tr>`).join("")}</tbody>
+          <thead><tr><th scope="col">יום</th><th scope="col">${unit.many}</th><th scope="col">${unit.secondMany}</th></tr></thead>
+          <tbody>${days.slice().reverse().map((day) => `<tr><td>${chartDay(day.day, "long")}</td><td class="mono">${number(day[unit.main])}</td><td class="mono">${number(day[unit.second])}</td></tr>`).join("")}</tbody>
         </table></div>
       </details>`;
   }
 
-  function bindChart(days) {
+  function bindChart(days, unit = ROUNDS_CHART) {
     const bars = main.querySelector(".bars");
     if (!bars) return;
     const tip = bars.querySelector(".chart-tip");
@@ -257,7 +262,7 @@
       hide();
       const day = days[Number(column.dataset.index)];
       column.classList.add("on");
-      tip.innerHTML = `<b>${count(day.rounds, "סבב אחד", "סבבים")}</b>${day.rounds ? ` · ${count(day.users, "מתרגלת אחת", "מתרגלות")}` : ""}<br>${chartDay(day.day, "long")}`;
+      tip.innerHTML = `<b>${count(day[unit.main], unit.one, unit.many)}</b>${day[unit.main] ? ` · ${count(day[unit.second], unit.secondOne, unit.secondMany)}` : ""}<br>${chartDay(day.day, "long")}`;
       tip.hidden = false;
       const box = bars.getBoundingClientRect();
       const spot = column.getBoundingClientRect();
@@ -309,6 +314,66 @@
         </section>
       </div>`;
     bindChart(data.days);
+  }
+
+  /* ---------- visits ---------- */
+
+  const SOURCE_NAMES = {
+    direct: "ישירות", google: "גוגל", bing: "Bing", instagram: "אינסטגרם", facebook: "פייסבוק",
+    whatsapp: "וואטסאפ", tiktok: "טיקטוק", linkedin: "לינקדאין", youtube: "יוטיוב", telegram: "טלגרם", x: "X (טוויטר)", chatgpt: "ChatGPT",
+  };
+  const DEVICE_NAMES = { mobile: "טלפון", desktop: "מחשב", tablet: "טאבלט" };
+  const sourceName = (key) => SOURCE_NAMES[key] || key.replace(/_/g, ".");
+
+  // One list of the visits screen: a name, a bar for its share, and the number.
+  function shareList(rows, total, name, limit = 10) {
+    if (!rows.length) return emptyNote("עוד אין כניסות בימים האלה.");
+    const shown = rows.slice(0, limit);
+    const rest = rows.slice(limit).reduce((sum, row) => sum + row.visits, 0);
+    if (rest) shown.push({ key: "", visits: rest, label: "שאר המקורות" });
+    return `<ul class="plain">
+      ${shown.map((row) => `
+        <li class="score-row"><span><bdi>${esc(row.label || name(row.key))}</bdi></span>${meter((row.visits / total) * 100)}<b class="mono">${number(row.visits)}</b></li>`).join("")}
+    </ul>`;
+  }
+
+  async function showVisits(still) {
+    const data = await api(`/visits?range=${visitsRange}`);
+    if (!still()) return;
+    const span = { 7: "7 הימים האחרונים", 30: "30 הימים האחרונים", 90: "90 הימים האחרונים" }[visitsRange];
+    const tiles = [
+      ["כניסות", number(data.visits), span],
+      ["אנשים חדשים", number(data.people), "דפדפנים שנכנסו בפעם הראשונה"],
+      ["ממוצע ליום", number(Math.round(data.visits / data.days.length)), "כניסות"],
+    ];
+    main.innerHTML = `
+      <div class="head">
+        <div><h1>כניסות</h1><p class="muted">כמה נכנסו לאתר ומאיפה. כניסה היא ביקור אחד, גם אם עברו בו בין כמה עמודים.</p></div>
+        ${segmented("טווח הזמן", [["7", "7 ימים"], ["30", "30 ימים"], ["90", "90 ימים"]], visitsRange)}
+      </div>
+      <div class="tiles">
+        ${tiles.map(([label, value, note]) => `<div class="card tile"><span>${label}</span><strong>${value}</strong><small>${note}</small></div>`).join("")}
+      </div>
+      <section class="card">
+        <h2>כניסות ביום <small>${span}</small></h2>
+        ${chartHtml(data.days, VISITS_CHART)}
+      </section>
+      <div class="two">
+        <section class="card">
+          <h2>מאיפה הגיעו</h2>
+          ${shareList(data.sources, data.visits, sourceName)}
+          <p class="muted small-note">וואטסאפ ואינסטגרם לא תמיד מוסרים מאיפה הגיעו, ואז הכניסה נספרת כ„ישירות” (כמו מי שמקלידה את הכתובת בעצמה). כדי לדעת בדיוק, אפשר לשתף קישור עם תוספת בסופו, למשל <code dir="ltr">testay.onrender.com/?utm_source=instagram</code>.</p>
+        </section>
+        <section class="card">
+          <h2>מאיזה מכשיר</h2>
+          ${shareList(data.devices, data.visits, (key) => DEVICE_NAMES[key] || key)}
+        </section>
+      </div>`;
+    bindChart(data.days, VISITS_CHART);
+    bindSegmented(main, (range) => {
+      visitsRange = range;
+      showVisits(still).catch((error) => toast(errorText(error), true));
+    });
   }
 
   /* ---------- users ---------- */
@@ -711,7 +776,7 @@
 
   async function route() {
     const [tab, id] = window.location.hash.replace(/^#\/?/, "").split("/");
-    const screens = { overview: showOverview, users: id ? showUser : showUsers, payments: showPayments, topics: showTopics, messages: showMessages };
+    const screens = { overview: showOverview, visits: showVisits, users: id ? showUser : showUsers, payments: showPayments, topics: showTopics, messages: showMessages };
     const name = Object.hasOwn(screens, tab) ? tab : "overview";
     const mine = ++visit;
     const still = () => mine === visit;
