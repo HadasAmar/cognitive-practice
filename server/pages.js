@@ -168,6 +168,7 @@ function renderPage(slug) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#F7F3EC">
+    <meta name="color-scheme" content="only light">
     <title>${title} · ${SITE}</title>
     <meta name="description" content="${title} של ${SITE}.">
     <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png">

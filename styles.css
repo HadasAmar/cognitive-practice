@@ -3,6 +3,8 @@
    ========================================================= */
 
 :root {
+  /* Light only: a phone in dark mode must not invert the site's colors (dark text on dark backgrounds). */
+  color-scheme: only light;
   --paper: #f7f3ec;
   --ink: #1c1b19;
   --ink-2: #33312d;
