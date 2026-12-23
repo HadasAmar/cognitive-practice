@@ -22,7 +22,13 @@ const PRICE = 49.9;
 const TEST_PRICE = 1;
 const TIME_ZONE = "Asia/Jerusalem";
 const HOUR_MS = 3600 * 1000;
-const CHECK_EVERY_MS = 5 * 60 * 1000;
+// SUMIT's API quota is small (a few hundred calls a month), so nothing here runs on a timer. SUMIT is asked only when
+// someone opens a payment page, comes back from it, when SUMIT's notice names a payment, or when the admin opens
+// the payments screen. The lists from SUMIT are kept for 10 minutes.
+const SUMIT_CACHE_MS = 10 * 60 * 1000;
+let lastSettle = 0; // the last time open orders were checked against SUMIT's list (settleOpen)
+let declinedCache = null; // { at, payments }: declined payments, for the admin screen
+const noticed = new Map(); // payment id → when a notice about it was checked
 // A payment page expires after an hour. A wider window also covers time the server was down.
 const LOOKBACK_MS = 3 * 24 * HOUR_MS;
 const MAX_OPEN_PER_HOUR = 5;
@@ -123,7 +129,9 @@ function payments(db) {
   async function start(req, user) {
     const recent = await orders.countDocuments({ userId: user._id, status: "pending", createdAt: { $gt: new Date(Date.now() - HOUR_MS) } });
     if (recent >= MAX_OPEN_PER_HOUR) throw new AuthError("too_many_requests", 429);
-    const customerId = await sumit.resolveCustomer({ id: String(user._id), name: user.name, email: user.email });
+    // The SUMIT customer is kept on the earlier order: one call fewer.
+    const previous = await orders.findOne({ userId: user._id }, { sort: { createdAt: -1 }, projection: { customerId: 1 } });
+    const customerId = previous?.customerId ?? await sumit.resolveCustomer({ id: String(user._id), name: user.name, email: user.email });
     const order = { userId: user._id, customerId, amount: priceFor(user), status: "pending", createdAt: new Date() };
     const { insertedId } = await orders.insertOne(order);
     if (order.amount !== PRICE) console.warn(`[payments] test purchase of ${order.amount} ₪ for ${user.email}`);
@@ -142,52 +150,47 @@ function payments(db) {
     });
   }
 
-  // After coming back from SUMIT. The payment id comes from the address, so it is only a hint.
+  // After coming back from SUMIT: one payments/get for this payment. The id comes from the address, so it is only a hint.
+  // SUMIT not answering is an error (the browser tries again); SUMIT saying there is no such payment opens nothing.
   async function confirm(userId, paymentId) {
     await finishPaid({ userId });
+    if (!paymentId) return;
     const list = await openOrders({ userId });
     if (!list.length) return;
-    if (paymentId) {
-      const payment = await sumit.getPayment(paymentId).catch(() => null);
-      if (payment) for (const order of list) if (await settle(order, payment)) return;
-    }
-    await settleFromList(list);
+    const payment = await sumit.getPayment(paymentId).catch((error) => {
+      if (error instanceof sumit.SumitUnavailable) throw error;
+      return null;
+    });
+    if (payment) for (const order of list) if (await settle(order, payment)) return;
   }
 
+  // Payments of someone who closed the page before coming back, whose notice did not arrive. Runs when the admin opens
+  // the payments screen (paymentsOverview), at most every 10 minutes, and only while an order is open.
   async function settleOpen() {
     if (!checkoutOpen()) return 0;
     await finishPaid();
-    return settleFromList(await openOrders());
+    if (Date.now() - lastSettle < SUMIT_CACHE_MS) return 0;
+    const list = await openOrders();
+    if (!list.length) return 0;
+    lastSettle = Date.now();
+    return settleFromList(list);
   }
 
-  // One sweep at a time, and at most every 30 seconds: the notice is open to the world.
-  let sweeping = null;
-  let lastSweep = 0;
-  function sweepSoon() {
-    if (sweeping) return sweeping;
-    if (Date.now() - lastSweep < 30_000) return Promise.resolve();
-    lastSweep = Date.now();
-    sweeping = settleOpen().finally(() => { sweeping = null; });
-    return sweeping;
-  }
-
+  // SUMIT's notice. Its content is not verified: the payment id is checked with payments/get, once per payment, and
+  // only while some order is open. Without an id it does nothing.
   async function notice(paymentId) {
-    if (!checkoutOpen()) return;
-    if (!paymentId) return sweepSoon();
+    if (!checkoutOpen() || !paymentId) return;
+    const now = Date.now();
+    for (const [id, at] of noticed) if (now - at > SUMIT_CACHE_MS) noticed.delete(id);
+    if (noticed.has(paymentId)) return;
+    if (!(await orders.findOne({ status: "pending", createdAt: { $gt: new Date(now - LOOKBACK_MS) } }, { projection: { _id: 1 } }))) return;
+    noticed.set(paymentId, now);
     const payment = await sumit.getPayment(paymentId).catch(() => null);
     if (!payment) return console.warn(`[payments] notice about payment ${paymentId}, which SUMIT does not know`);
     for (const order of await openOrders({ customerId: payment.CustomerID })) if (await settle(order, payment)) return;
   }
 
-  function startScheduler() {
-    const tick = () => settleOpen()
-      .then((settled) => { if (settled) console.log(`[payments] ${settled} payments completed`); })
-      .catch((error) => console.error("[payments] check failed:", error.message));
-    tick();
-    setInterval(tick, CHECK_EVERY_MS).unref();
-  }
-
-  return { start, confirm, notice, settleOpen, startScheduler };
+  return { start, confirm, notice, settleOpen };
 }
 
 // /api/subscription/checkout
@@ -245,7 +248,7 @@ function ipnRouter(service) {
   router.use(express.urlencoded({ extended: false, limit: "64kb" }), express.json({ limit: "64kb" }));
   router.post("/ipn", async (req, res) => {
     // Per address, and for everyone together, so a flood never becomes a flood of calls to SUMIT.
-    if (!allow(`ipn:${req.ip}`, 30, 60 * 1000) || !allow("ipn:all", 120, 60 * 1000)) return res.status(429).json({ error: "too_many_requests" });
+    if (!allow(`ipn:${req.ip}`, 30, 60 * 1000) || !allow("ipn:all", 30, 60 * 60 * 1000)) return res.status(429).json({ error: "too_many_requests" });
     const paymentId = paymentIdOf(req.body, req.body?.Data, req.body?.Payment, req.query);
     console.log(`[payments] notice from SUMIT${paymentId ? ` about payment ${paymentId}` : " without a payment id"}`);
     try {
@@ -262,6 +265,10 @@ function ipnRouter(service) {
 // For the admin area: payments, declined attempts (from SUMIT), checkouts left halfway, and who is subscribed now.
 async function paymentsOverview(db) {
   const DAY_MS = 24 * HOUR_MS;
+  // Payments of someone who closed the page before coming back (at most every 10 minutes, only while an order is open).
+  await payments(db).settleOpen()
+    .then((settled) => { if (settled) console.log(`[payments] ${settled} payments completed`); })
+    .catch((error) => console.error("[payments] check of open orders failed:", error.message));
   const now = Date.now();
   const orders = await db.collection("payments").find().sort({ createdAt: -1 }).limit(1000).toArray();
   const ids = [...new Set(orders.map((order) => String(order.userId)))].map((id) => new ObjectId(id));
@@ -294,7 +301,10 @@ async function paymentsOverview(db) {
   let failedError = false;
   if (checkoutOpen() && customers.size) {
     try {
-      failed = (await sumit.listPayments(new Date(now - 90 * DAY_MS), false))
+      if (!declinedCache || now - declinedCache.at > SUMIT_CACHE_MS) {
+        declinedCache = { at: now, payments: await sumit.listPayments(new Date(now - 90 * DAY_MS), false) };
+      }
+      failed = declinedCache.payments
         .filter((payment) => customers.has(payment.CustomerID))
         .map((payment) => ({
           paymentId: payment.ID,

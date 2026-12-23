@@ -51,9 +51,14 @@ test("SUMIT checkout, notices and the admin overview", async (t) => {
   const customers = new Map();
   let redirect = {};
   let down = false;
+  // SUMIT calls by endpoint: the quota there is small, so the test counts them.
+  const calls = {};
+  const count = (name) => calls[name] || 0;
   globalThis.fetch = async (input, init) => {
     const url = String(input);
     if (!url.startsWith("https://api.sumit.co.il/")) return realFetch(input, init);
+    const name = url.replace("https://api.sumit.co.il/", "").replace(/\/$/, "");
+    calls[name] = count(name) + 1;
     if (down) return new Response("", { status: 500 });
     const body = JSON.parse(String(init.body));
     assert.deepEqual(body.Credentials, { CompanyID: 123, APIKey: "test-key" });
@@ -128,6 +133,16 @@ test("SUMIT checkout, notices and the admin overview", async (t) => {
   assert.equal(redirect.RedirectURL, `${base}/?payment=success`);
   assert.equal(redirect.IPNURL, undefined, "no public address locally");
   await call(bob, checkout, 201, {});
+  assert.ok(!("startScheduler" in service), "nothing asks SUMIT on a timer");
+  // A second payment page reuses the SUMIT customer: one create call per account.
+  assert.equal(count("accounting/customers/create"), 2);
+
+  // Coming back without a payment id asks SUMIT nothing; with one, payments/get once and never payments/list.
+  const before = { ...calls };
+  await call(alice, confirm, 200, {});
+  assert.deepEqual(calls, before);
+  await call(alice, confirm, 200, { paymentId: 5 });
+  assert.equal(count("billing/payments/get"), (before["billing/payments/get"] || 0) + 1);
 
   // Nothing opens without a valid, full, shekel payment of this account.
   assert.equal((await call(alice, confirm, 200, { paymentId: 5 })).user.access, false);
@@ -154,11 +169,15 @@ test("SUMIT checkout, notices and the admin overview", async (t) => {
   await call(alice, checkout, 201, {});
   assert.equal((await call(alice, confirm, 200, { paymentId: 10 })).user.access, false);
 
-  // Bob paid and closed the tab: the scheduled check finds it.
+  assert.equal(count("billing/payments/list"), 0, "coming back never lists payments");
+
+  // Bob paid and closed the tab: the admin's check finds it, and not more than once in 10 minutes.
   pay(20, bob.customer());
   assert.equal(await service.settleOpen(), 1);
   about90Days(await endsAt(bob));
+  assert.equal(count("billing/payments/list"), 1);
   assert.equal(await service.settleOpen(), 0);
+  assert.equal(count("billing/payments/list"), 1);
 
   // A notice from SUMIT is only a hint: it opens nothing until SUMIT confirms the payment.
   const dana = await account("dana");
@@ -172,6 +191,12 @@ test("SUMIT checkout, notices and the admin overview", async (t) => {
   const order = await db.collection("payments").findOne({ paymentId: 40 });
   assert.equal(order.status, "granted");
   assert.equal(order.documentId, 7);
+  // A repeated notice, or one without a payment id, asks SUMIT nothing; notices never list payments.
+  const gets = count("billing/payments/get");
+  await ipn("PaymentID=40");
+  await ipn("Status=1");
+  assert.equal(count("billing/payments/get"), gets);
+  assert.equal(count("billing/payments/list"), 1);
 
   // Only the account in PAYMENT_TEST_EMAIL pays the test price.
   process.env.PAYMENT_TEST_EMAIL = "Tester@example.test";
@@ -195,6 +220,10 @@ test("SUMIT checkout, notices and the admin overview", async (t) => {
   sumitPayments.push({ ID: 50, CustomerID: eve.customer(), ValidPayment: false, Amount: 49.9, Currency: 0, Date: new Date().toISOString(), StatusDescription: "כרטיס חסום" });
   sumitPayments.push({ ID: 51, CustomerID: 5555, ValidPayment: false, Amount: 10, Currency: 0 });
   const overview = await call(admin, "/admin/payments", 200);
+  // Opening the screen again within 10 minutes asks SUMIT nothing.
+  const lists = count("billing/payments/list");
+  await call(admin, "/admin/payments", 200);
+  assert.equal(count("billing/payments/list"), lists);
   const paidBy = overview.orders.filter((o) => o.state === "paid").map((o) => o.name).sort();
   assert.deepEqual(paidBy, ["alice", "bob", "dana", "tester"]);
   assert.equal(overview.summary.revenueTotal, 150.7);

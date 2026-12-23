@@ -15,16 +15,24 @@ function credentials() {
 const sumitConfigured = () => credentials() !== null;
 
 // Errors name the endpoint and SUMIT's message, never the key.
+// SUMIT did not answer (network, time, a server error). Not the same as SUMIT saying there is no such payment.
+class SumitUnavailable extends Error {}
+
 async function call(path, body) {
   const Credentials = credentials();
   if (!Credentials) throw new Error("SUMIT is not configured");
-  const res = await fetch(`${API}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...body, Credentials }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!res.ok) throw new Error(`SUMIT ${path}: HTTP ${res.status}`);
+  let res;
+  try {
+    res = await fetch(`${API}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...body, Credentials }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (error) {
+    throw new SumitUnavailable(`SUMIT ${path}: ${error.message}`);
+  }
+  if (!res.ok) throw new SumitUnavailable(`SUMIT ${path}: HTTP ${res.status}`);
   const json = await res.json();
   if ((json.Status !== 0 && json.Status !== "Success") || !json.Data) {
     throw new Error(`SUMIT ${path}: ${json.UserErrorMessage || `status ${json.Status}`}`);
@@ -85,4 +93,4 @@ async function listPayments(from, valid = true) {
   return payments;
 }
 
-module.exports = { sumitConfigured, resolveCustomer, beginPayment, getPayment, listPayments };
+module.exports = { sumitConfigured, resolveCustomer, beginPayment, getPayment, listPayments, SumitUnavailable };

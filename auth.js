@@ -99,8 +99,9 @@
     // Gives back the account as it is now, without reporting it (the caller decides what to show).
     async confirmPayment(paymentId) {
       let user = null;
-      for (let i = 0; i < 5; i += 1) {
-        if (i) await new Promise((resolve) => setTimeout(resolve, 2500));
+      // Each try is one call to SUMIT, whose quota is small.
+      for (let i = 0; i < 3; i += 1) {
+        if (i) await new Promise((resolve) => setTimeout(resolve, 3000));
         user = (await post("/subscription/checkout/confirm", { paymentId }).catch(() => ({}))).user || user;
         if (user?.access) break;
       }

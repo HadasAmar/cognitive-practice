@@ -154,7 +154,6 @@ async function main() {
   const { db } = await connect();
   const service = payments(db);
   const app = createApp(db, service);
-  service.startScheduler();
 
   app.listen(PORT, (error) => {
     if (error) {
