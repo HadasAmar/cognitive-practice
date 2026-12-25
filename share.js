@@ -2,7 +2,7 @@
 // It opens a small panel with the message: send it on WhatsApp, or copy it. Looks: share.css.
 (() => {
   const SHARE_TEXT =
-    "היי, מצאתי אתר חינמי וממש נוח לתרגול לקראת מבחנים קוגניטיביים: סדרות, צורות, תחביר ועוד, עם טיימר וגרפים. יש שם גם מבחן לדוגמה בלי להירשם, שווה לנסות.";
+    "היי, מצאתי אתר נוח לתרגול לקראת מבחנים קוגניטיביים: סדרות, צורות, תחביר ועוד, עם טיימר וגרפים. יש שם מבחן קצר לדוגמה בחינם ובלי להירשם, שווה לך להציץ.";
   // The address the site is open at, so the link is right wherever the site is hosted.
   const SHARE_URL = `${window.location.origin}/`;
   const MESSAGE = `${SHARE_TEXT}\n${SHARE_URL}`;

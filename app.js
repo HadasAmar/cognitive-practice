@@ -23,13 +23,13 @@ const NAV_FOR_MODE = {
 };
 
 const TIPS = [
-  "בסדרות מספרים: תבדקי קודם הפרשים, אחר כך מכפלות, ורק בסוף חפשי שתי סדרות שזורות.",
+  "בסדרות מספרים: בדקי קודם הפרשים, אחר כך מכפלות, ורק בסוף חפשי שתי סדרות לסירוגין.",
   "בזיהוי צמדים: אל תסרקי את הכול בבת אחת. חלקי את המחרוזת למקטעים של 3-4 תווים.",
-  "נתקעת על שאלה? תדלגי. תוכלי לחזור אליה בקלות דרך הנקודות למעלה.",
+  "נתקעת על שאלה? דלגי. תוכלי לחזור אליה בקלות דרך הנקודות למעלה.",
   "בתיבות: סופרים רק פאות שנוגעות במלואן. פינה או צלע משותפת לא נחשבות.",
   "בתחביר: לפני שמתחילים לספור, שימי לב מאיזה צד סופרים: מימין או משמאל.",
   "ביחס בין כמויות: קודם מצאי את הסכום הישן ופי כמה הכמות השתנתה, ורק אז הכפילי את החלק ששאלו עליו.",
-  "דקה של נשימה עמוקה לפני מבחן מלא תוסיף לך יותר מעוד סבב בלחץ.",
+  "לפני מבחן מלא, דקה של נשימות עוזרת יותר מעוד סבב בלחץ.",
 ];
 
 const state = {
@@ -460,13 +460,13 @@ const CATEGORY_GUIDES = {
       "אם האדמה רטובה מספיק, מדלגים על ההפעלה ולא בודקים את המכלים.",
       "סדר הבדיקות קובע מה יציג המסך: הושלם, תזכורת, המתנה או דילוג.",
     ],
-    approach: "סכמי על דף כמה מים מקבל כל צמח, מה מוסיפים החום והתוספות, סדר הבדיקות ומצבי המסך. אחר כך עברי על כל שאלה לפי אותו סדר.",
+    approach: "רשמי על דף כמה מים מקבל כל צמח, מה מוסיפים החום והתוספות, סדר הבדיקות ומצבי המסך. אחר כך עברי על כל שאלה לפי אותו סדר.",
   },
   numbers: {
     lead: "מופיעה סדרת מספרים, וצריך למצוא את המספר הבא.",
     rules: [
       "החוק יכול להיות חיבור, חיסור, כפל, או שילוב שלהם.",
-      "לפעמים שתי סדרות שזורות זו בזו.",
+      "לפעמים אלה שתי סדרות לסירוגין.",
       "בודקים את כל הסדרה, לא רק את שני המספרים האחרונים.",
     ],
     approach: "חשבי את ההפרשים בין איברים סמוכים. אם אין חוק קבוע, בדקי כפל, או פצלי לאיברים במקומות הזוגיים והאי־זוגיים.",
@@ -475,7 +475,7 @@ const CATEGORY_GUIDES = {
     lead: "סדרת צורות מתקדמת לפי כמה חוקים במקביל, וצריך לבחור את הצורה הבאה.",
     rules: [
       "כל תכונה יכולה להשתנות בנפרד: סוג הצורה, מיקום, סיבוב, צבע, גודל וכמות.",
-      "המסיחים דומים מאוד לצורה הנכונה.",
+      "התשובות השגויות דומות מאוד לנכונה.",
       "חוק אחד נכון לא מספיק אם תכונה אחרת לא מתאימה.",
     ],
     approach: "עקבי אחרי תכונה אחת בכל פעם לאורך כל הסדרה. רק אפשרות שמתאימה לכל התכונות היא התשובה.",
@@ -496,12 +496,12 @@ const CATEGORY_GUIDES = {
       "שמים לב לתנאי, ולכיוון הספירה: מימין או משמאל.",
       "בוחרים את המילה או האות המדויקת ברשימה.",
     ],
-    approach: "סמני באצבע את נקודת ההתחלה, וספרי לפי הכיוון שכתוב. אם יש תנאי, בדקי אותו לפני שבוחרים תשובה.",
+    approach: "שימי אצבע על נקודת ההתחלה, וספרי לפי הכיוון שכתוב. אם יש תנאי, בדקי אותו לפני שבוחרים תשובה.",
   },
   pairs: {
     lead: "מופיעות שתי מחרוזות ארוכות, וצריך לקבוע אם הן זהות.",
     rules: [
-      "זהות פירושה אותו רצף לכל האורך.",
+      "זהות זה אותם תווים, באותו סדר, מההתחלה ועד הסוף.",
       "הבדל של תו אחד כבר הופך אותן לשונות.",
       "כדאי להשוות מקטעים, לא רק את ההתחלה.",
     ],
@@ -523,7 +523,7 @@ const CATEGORY_GUIDES = {
       "פאות נגדיות בפריסה לא יכולות להופיע יחד בקובייה.",
       "סדר הפאות סביב פינה וכיוון הסימנים חייבים להתאים.",
     ],
-    approach: "בחרי פאה מרכזית, וקפלי סביבה את השכנות. פסלי כל אפשרות שיש בה פאות נגדיות, סדר הפוך או סימן מסובב.",
+    approach: "בחרי פאה אחת באמצע, וקפלי אליה את הפאות שלידה. פסלי כל אפשרות שיש בה פאות נגדיות, סדר הפוך או סימן מסובב.",
   },
   matrix: {
     lead: "לוח של 3×3 עם צורות, וחסרה משבצת אחת.",
@@ -655,12 +655,12 @@ function homeSuggestion(history) {
 
 function resultMessage({ percent, prevBest, skipped, total }) {
   if (prevBest !== null && percent > prevBest) {
-    return { pose: "cheer", text: `שיא חדש! קפצת מ־${prevBest}% ל־${percent}%. תענוג לראות את זה.` };
+    return { pose: "cheer", text: `שיא חדש! קפצת מ־${prevBest}% ל־${percent}%. איזה כיף!` };
   }
   if (percent >= 85) {
     return {
       pose: "cheer",
-      text: "חדות מרשימה. בדיוק ככה מגיעות מוכנות למבחן.",
+      text: "איזה סבב! ככה את מגיעה מוכנה למבחן.",
     };
   }
   if (percent >= PASS_PERCENT) return { pose: "cheer", text: "אחלה סבב! עוד אחד כזה, ואפשר לקחת הפסקה בראש שקט." };
@@ -763,10 +763,10 @@ const AUTH_ERRORS = {
   weak_password: "הסיסמה קצרה מדי, צריך לפחות 8 תווים.",
   name_required: "כתבי כאן שם מלא: שם פרטי ושם משפחה.",
   age_required: "כתבי כאן את הגיל שלך במספר, למשל 24.",
-  bad_credentials: "המייל או הסיסמה לא מסתדרים. נסי שוב.",
-  too_many_requests: "נרשמו יותר מדי ניסיונות ברצף. קחי כמה דקות ונסי שוב.",
+  bad_credentials: "המייל או הסיסמה לא נכונים. נסי שוב.",
+  too_many_requests: "היו יותר מדי ניסיונות ברצף. חכי כמה דקות ונסי שוב.",
   network: "נראה שאין חיבור לאינטרנט. בדקי את הרשת ונסי שוב.",
-  invalid_token: "הקישור הזה כבר לא בתוקף. אפשר לבקש חדש, זה עניין של שנייה.",
+  invalid_token: "הקישור הזה כבר לא בתוקף. אפשר לבקש חדש.",
   google_not_configured: "הכניסה עם Google עוד לא זמינה כאן. בינתיים אפשר להיכנס או להירשם עם מייל.",
   blocked: "החשבון הזה חסום כרגע. אם נראה לך שזו טעות, כתבי לנו דרך „צור קשר”.",
   google_failed: "הכניסה עם Google לא הצליחה הפעם. נסי שוב בעוד רגע.",
@@ -802,7 +802,7 @@ window.onAuthChange = async (user) => {
         account.user = fresh;
         paid = true;
       } else {
-        account.paymentNote = "התשלום עוד לא אושר אצלנו. אם הוא עבר, המנוי ייפתח לבד בדקות הקרובות ויישלח אלייך מייל, ואין צורך לשלם שוב.";
+        account.paymentNote = "התשלום עוד לא אושר אצלנו. אם הוא עבר, המנוי ייפתח לבד בדקות הקרובות ותקבלי על זה מייל, ואין צורך לשלם שוב.";
       }
     }
   }
@@ -874,14 +874,14 @@ function showDeviceLimit({ deviceToken, maxDevices = 3 } = {}) {
     <section class="sheet verify-card">
       ${tai("think", "המכשיר הזה עוד לא מוכר לי, ואין לו מקום פנוי בחשבון שלך.", { size: "s" })}
       <h1>החשבון כבר פתוח ב־${maxDevices} מכשירים</h1>
-      <p>כל מנוי אפשר לפתוח בעד ${maxDevices} מכשירים שונים, והחשבון שלך כבר פתוח בשלושה אחרים.<br>שימי לב להיכנס מהדפדפן שבו התחברת בעבר לחשבון.</p>
-      <p class="muted">החלפת מכשיר? שלחי לנו כאן בקשה, ונפנה לך מקום.<br>תזכורת: גלישה בסתר או ניקוי נתוני הגלישה נספרים כמכשיר חדש.</p>
+      <p>כל מנוי אפשר לפתוח בעד ${maxDevices} מכשירים, וכולם כבר תפוסים.<br>אפשר להיכנס מהדפדפן שבו התחברת בעבר.</p>
+      <p class="muted">החלפת מכשיר? שלחי לנו כאן בקשה, ונפנה לך מקום.<br>תזכורת: גם גלישה בסתר או מחיקת נתוני הגלישה נחשבות כמכשיר חדש.</p>
       ${deviceToken ? `
       <form class="auth-form" id="devices-form" novalidate>
-        <label class="field"><span>סיבה אחרת? כתבי לנו ונדאג שיטופל</span><textarea name="note" rows="3" maxlength="1000" placeholder="למשל: החלפתי טלפון"></textarea></label>
+        <label class="field"><span>רוצה להוסיף משהו? כתבי כאן (לא חובה)</span><textarea name="note" rows="3" maxlength="1000" placeholder="למשל: החלפתי טלפון"></textarea></label>
         <p class="auth-error" id="auth-error" role="alert" hidden></p>
         <p class="auth-ok" id="auth-ok" role="status" hidden></p>
-        <button type="submit" class="primary wide">שלחו בקשה לפינוי מקום</button>
+        <button type="submit" class="primary wide">לשליחת בקשה לפינוי מקום</button>
       </form>` : `<p class="muted">כדי לשלוח בקשה לפינוי מקום, התחברי שוב מהמכשיר הזה.</p>`}
       <button type="button" class="link-btn" id="back-signin">חזרה לכניסה</button>
     </section>
@@ -968,7 +968,7 @@ function showWelcome(view = account.view) {
   setTopSide("");
 
   app.innerHTML = `
-    <p class="greet-sub welcome-sub">תרגול קוגניטיבי לפי נושאים, עם טיימר ו<em>מעקב</em> התקדמות.</p>
+    <p class="greet-sub welcome-sub">תרגול למבחנים קוגניטיביים, נושא אחרי נושא, עם טיימר ו<em>מעקב</em> אחרי ההתקדמות.</p>
 
     <div class="welcome-grid">
       <section class="sheet auth-card" id="auth-card">${authCardHtml(view)}</section>
@@ -985,7 +985,7 @@ function showWelcome(view = account.view) {
 
 // What the topics train, for the overview on the sign-in and subscription pages.
 const TOPIC_GROUPS = [
-  { title: "מספרים", text: "לזהות חוקיות, לחשב יחסים ולתפוס כל ספרה שזזה.", ids: ["numbers", "ratios", "grid", "speed-numbers"] },
+  { title: "מספרים", text: "למצוא את החוקיות, לחשב יחסים ולשים לב לכל ספרה.", ids: ["numbers", "ratios", "grid", "speed-numbers"] },
   { title: "צורות ומרחב", text: "לדמיין קיפול וסיבוב, ולראות את החוק שמאחורי הציור.", ids: ["shapes", "matrix", "cubes", "solids", "boxes"] },
   { title: "מילים והיגיון", text: "לקרוא הוראות עד הסוף, לשים לב לפרטים ולהסיק מסקנות.", ids: ["analogies", "syntax", "pairs", "diagram", "instructions", "nabiya"] },
   { title: "ידע במחשבים", text: "ללמוד מדף זיכרון קצר, ואז לבדוק מה נשאר בראש.", ids: ["networks", "hardware", "csharp"] },
@@ -1002,7 +1002,7 @@ function topicsOverviewHtml() {
     <section class="topics" id="topics" aria-labelledby="topics-title">
       <header class="topics-head">
         <h2 id="topics-title">מה מחכה לך בפנים?</h2>
-        <p>האתר מכיל <b>${SECTIONS.length}</b> נושאים שונים. בכל אחד מהנושאים מתחילים עם דוגמאות פשוטות והסבר כללי, ומשם עוברים לתרגול אמיתי עם טיימר.</p>
+        <p>יש כאן <b>${SECTIONS.length}</b> נושאים. בכל אחד מתחילים בהסבר קצר ובדוגמאות, ואחר כך מתרגלים עם שעון.</p>
       </header>
       ${groups.map((group) => `
         <div class="topics-row">
@@ -1029,7 +1029,7 @@ function authCardHtml(view) {
   if (view === "reset") {
     return `
       <h2>איפוס סיסמה</h2>
-      <p class="muted">נשלח אלייך קישור לאיפוס הסיסמה לכתובת המייל של החשבון.</p>
+      <p class="muted">כתבי את המייל של החשבון, ונשלח אלייך קישור לסיסמה חדשה.</p>
       ${failed}
       <form class="auth-form" id="auth-form" data-view="reset" novalidate>
         <label class="field"><span>מייל</span><input type="email" name="email" autocomplete="email" dir="ltr" required /></label>
@@ -1061,7 +1061,7 @@ function authCardHtml(view) {
       <button type="submit" class="primary wide">${signup ? "יצירת חשבון" : "כניסה"}</button>
     </form>
     ${signup
-      ? `<p class="auth-note">מיד אחרי ההרשמה יחכה לך מייל אימות. אחרי שתלחצי על הקישור, אפשר לבקש מנוי ל־90 יום ולהתחיל לתרגל.</p>`
+      ? `<p class="auth-note">מיד אחרי ההרשמה יחכה לך מייל אימות. אחרי שתלחצי על הקישור, אפשר לרכוש מנוי ל־90 יום ולהתחיל לתרגל.</p>`
       : `<button type="button" class="link-btn" data-auth-view="reset">שכחתי את הסיסמה</button>`}
   `;
 }
@@ -1390,7 +1390,7 @@ function showAccount() {
         <h1>החשבון שלי</h1>
         <p class="muted">כל ההיסטוריה והגרפים נשמרים בחשבון שלך, כך שאפשר להמשיך בדיוק מאיפה שעצרת מכל מכשיר.</p>
       </div>
-      ${open ? tai("cheer", rounds.length ? `כבר ${rounds.length} סבבים מאחורייך, קצב מעולה.` : "הכול מוכן, רק מחכה לסבב הראשון. נתחיל?", { size: "s" }) : ""}
+      ${open ? tai("cheer", rounds.length ? `כבר ${rounds.length} סבבים מאחורייך, כל הכבוד.` : "הכול מוכן, רק מחכה לסבב הראשון. נתחיל?", { size: "s" }) : ""}
     </section>
 
     <div class="badges account-badges">
@@ -1398,7 +1398,7 @@ function showAccount() {
         <div class="id-main">
           <span class="id-band">
             <span class="id-hole" aria-hidden="true"></span>
-            <span>כרטיס מתרגלת</span>
+            <span>הכרטיס שלי</span>
             <span class="mono">#${profile.id.slice(-4).toUpperCase()}</span>
           </span>
           <span class="id-body">
@@ -1425,7 +1425,7 @@ function showAccount() {
 
     <div class="actions">
       ${adminLinkHtml("primary admin-link")}
-      ${open ? "" : `<button type="button" class="primary" id="to-subscription">לבקשת מנוי</button>`}
+      ${open ? "" : `<button type="button" class="primary" id="to-subscription">לפתיחת מנוי</button>`}
       <button type="button" class="ghost" id="signout-btn">התנתקות</button>
     </div>
   `;
@@ -1463,8 +1463,8 @@ function showSubscription({ again = false } = {}) {
   const bubble = waiting
     ? "הבקשה שלך אצלנו. בינתיים אפשר להציץ למטה במה שמחכה לך בפנים."
     : endsAt
-      ? "כיף לראות אותך שוב! למטה יש הצצה למה שמחכה לך בפנים."
-      : "למטה יש הצצה למה שמחכה לך בפנים. עם מנוי הכול נפתח.";
+      ? "כיף לראות אותך שוב! למטה אפשר לראות מה יש באתר."
+      : "עם מנוי הכול נפתח. רוצה לראות קודם מה יש? זה למטה.";
 
   app.innerHTML = `
     <section class="page-head subscription-head">
@@ -1482,11 +1482,11 @@ function showSubscription({ again = false } = {}) {
         ${tai(waiting ? "cheer" : "pencil", bubble, { size: "s", extra: "tai-peek", action: { id: "topics-go", label: "להציץ למטה ↓" } })}
         <section class="sheet demo-card">
           <p class="kicker">רכישת מנוי אישי</p>
-          <h2>מנוי תקף ל${SUBSCRIPTION_DAYS} יום, וכולל את כל התכונות</h2>
+          <h2>מנוי ל־${SUBSCRIPTION_DAYS} יום, והכול פתוח</h2>
           <p class="price"><bdi>${SUBSCRIPTION_PRICE} ₪</bdi> <b>מחיר היכרות</b> <span>תשלום חד פעמי</span></p>
           <ul class="included">
             <li>כל ${SECTIONS.length} הנושאים, עם דוגמאות, הסברים ורמות שונות</li>
-            <li>מבחן מלא עם טיימר שמהווה סימולציה אמיתית</li>
+            <li>מבחן מלא עם שעון, כמו ביום האמיתי</li>
             <li>גרפים והיסטוריה שנשמרים בחשבון שלך</li>
             <li>המנוי מיועד למשתמשת אחת, עם חיבור ממקום אחד בכל פעם</li>
           </ul>
@@ -1533,7 +1533,7 @@ function bindCardPayment() {
   };
   button.addEventListener("click", async () => {
     let leaving = false;
-    button.innerHTML = `<span class="pay-spinner" aria-hidden="true"></span>מעבירות אותך לדף התשלום המאובטח…`;
+    button.innerHTML = `<span class="pay-spinner" aria-hidden="true"></span>עוברות לדף התשלום המאובטח…`;
     button.classList.add("paying");
     button.setAttribute("aria-busy", "true");
     await runAuth(button, async () => {
@@ -1578,7 +1578,7 @@ function showPaymentDone() {
 function subscriptionFormHtml() {
   return `
     <h2>בקשה למנוי</h2>
-    <p class="muted">יש לשלוח בקשה לפתיחת מנוי, ואנו נחזור אלייך עם פרטי תשלום.</p>
+    <p class="muted">שלחי לנו בקשה, ונחזור אלייך עם פרטי התשלום.</p>
     <form class="auth-form" id="subscription-form" novalidate>
       <p class="subscription-for"><span>המנוי ייפתח לחשבון</span> <bdi>${escapeXml(account.user.email)}</bdi></p>
       <label class="field"><span>טלפון (לא חובה)</span><input type="tel" name="phone" autocomplete="tel" dir="ltr" maxlength="20" /><small>כדי שיהיה קל לתאם את התשלום. בלי טלפון נחזור אלייך במייל.</small></label>
@@ -1615,7 +1615,7 @@ function bindSubscriptionWaiting() {
   document.getElementById("check-subscription").addEventListener("click", (event) => {
     runAuth(event.currentTarget, async () => {
       const user = await window.Auth.refresh();
-      if (user && !user.access) showAuthError("המנוי עוד לא נפתח. אם כבר שילמת, תני לנו רגע לעדכן ונסי שוב.");
+      if (user && !user.access) showAuthError("המנוי עוד לא נפתח. אם כבר שילמת, ייקח לנו קצת זמן לעדכן. נסי שוב אחר כך.");
     });
   });
   document.getElementById("request-again").addEventListener("click", () => showSubscription({ again: true }));
@@ -1656,10 +1656,10 @@ function demoCardHtml() {
   const total = demoTotalSeconds();
   return `
     <section class="sheet demo-card">
-      <p class="kicker">לא נדרשת הרשמה</p>
+      <p class="kicker">בלי הרשמה</p>
       <h2>מבחן לדוגמה</h2>
-      <p class="muted">במבחן לדוגמה נכללים ${sections.length} נושאים, עם ${DEMO_PER_SECTION} שאלות לכל נושא, אורך המבחן הוא כ־${Math.round(total / 60)} דקות.</p>
-      <p class="muted">המבחן מכיל טעימה קצרה מכל החלקים עם טיימר פעיל, התוצאות לא נשמרות.</p>
+      <p class="muted">${sections.length} נושאים, ${DEMO_PER_SECTION} שאלות בכל אחד, בערך ${Math.round(total / 60)} דקות.</p>
+      <p class="muted">זו טעימה קצרה מכמה מהנושאים, עם שעון. התוצאות לא נשמרות.</p>
       <button type="button" class="primary" id="demo-btn">למבחן לדוגמה</button>
     </section>
   `;
@@ -1676,7 +1676,7 @@ function showDemoIntro() {
   app.innerHTML = `
     <button type="button" class="back-link" id="back-entry">→ חזרה</button>
     <section class="sheet exam-intro">
-      <p class="kicker">לא נדרשת הרשמה</p>
+      <p class="kicker">בלי הרשמה</p>
       <h1>מבחן לדוגמה</h1>
       <p class="muted">${sections.length} נושאים ברצף, ${DEMO_PER_SECTION} שאלות בכל נושא. השאלות קבועות, כדי שתוכלי לחזור ולהשוות תוצאות, ולכל חלק יש שעון משלו.</p>
       <ol class="exam-steps">
@@ -1753,8 +1753,8 @@ function finishDemoExam() {
   const weakest = exam.results.slice().sort((a, b) => a.percent - b.percent)[0];
   const weakTitle = SECTIONS.find((section) => section.id === weakest?.sectionId)?.title;
   const text = percent >= PASS_PERCENT
-    ? "אחלה פתיחה! עם מנוי תוכלי לתרגל כל נושא לעומק ולראות איך את מתקדמת בגרפים."
-    : `טעימה ראשונה מוצלחת. ${weakTitle ? `הייתי מתחילה דווקא מ„${weakTitle}”.` : ""} עם מנוי כל סבב נשמר אוטומטית.`;
+    ? "אחלה התחלה! עם מנוי אפשר לתרגל כל נושא לעומק ולראות בגרפים איך את מתקדמת."
+    : `יפה, טעימה ראשונה מאחורייך. ${weakTitle ? `הייתי מתחילה דווקא מ„${weakTitle}”.` : ""} עם מנוי כל סבב נשמר אוטומטית.`;
 
   app.innerHTML = `
     <section class="results-top">
@@ -1870,7 +1870,7 @@ function idBadge(profile, active) {
       <button type="button" class="id-main" data-profile="${profile.id}">
         <span class="id-band">
           <span class="id-hole" aria-hidden="true"></span>
-          <span>כרטיס מתרגלת</span>
+          <span>הכרטיס שלי</span>
           <span class="mono">#${serial}</span>
         </span>
         <span class="id-body">
@@ -1946,7 +1946,7 @@ function showHome() {
       <h2 class="h-sec">ידע במחשבים</h2>
       <span class="muted"><span class="mono">${learned}/${knowledge.length}</span> נושאים תורגלו</span>
     </div>
-    <p class="path-home">כאן יש גם חומר ללמוד: קוראים דף זיכרון קצר, ואז עוברים לדוגמאות ולשאלות.</p>
+    <p class="path-home">כאן יש גם חומר לימוד: קוראים דף זיכרון קצר, ואז עוברים לדוגמאות ולשאלות.</p>
     <div class="cat-grid">
       ${knowledge.map(card).join("")}
       <aside class="sticky" aria-label="טיפ">
@@ -2136,9 +2136,9 @@ function showExamIntro() {
         <div>
           <p class="kicker">סימולציה</p>
           <h1>מבחן מלא</h1>
-          <p class="muted">כל נושאי החשיבה ברצף, עם שעון, כמו ביום האמיתי. דקה של הכנה עכשיו תחסוך לך לחץ אחר כך.</p>
+          <p class="muted">כל נושאי החשיבה ברצף, עם שעון, כמו במבחן. שווה להתארגן דקה לפני, ויהיה פחות לחץ.</p>
         </div>
-        ${tai("pencil", "מים לידך, נשימה עמוקה, ויאללה. את יודעת יותר ממה שנדמה לך.")}
+        ${tai("pencil", "מים לידך, נשימה עמוקה, ויאללה. יהיה טוב.")}
       </header>
 
       <div class="fx-main">
@@ -2168,7 +2168,7 @@ function showExamIntro() {
               <div><dt>דקות</dt><dd class="mono">${examTotalSeconds() / 60}</dd></div>
             </dl>
             <p>${examPartSizesText()} פני לעצמך כשעה וחצי, עם ההפסקות בין החלקים.</p>
-            <button type="button" class="primary wide" id="start-exam"${missing.length ? ' disabled aria-describedby="exam-lock"' : ""}>אני מוכנה, מתחילים!</button>
+            <button type="button" class="primary wide" id="start-exam"${missing.length ? ' disabled aria-describedby="exam-lock"' : ""}>אני מוכנה, מתחילות!</button>
             ${missing.length ? examLockHtml(missing, true) : ""}
             ${exams.length ? `<p class="fx-record">שיא <span class="mono">${Math.max(...exams.map((row) => row.percent))}%</span> · אחרון <span class="mono">${exams[exams.length - 1].percent}%</span> · ${exams.length === 1 ? "מבחן אחד" : `${exams.length} מבחנים`}</p>` : ""}
           </section>
@@ -2294,7 +2294,7 @@ function renderExamGate() {
         <div><dt>שאלות</dt><dd class="mono">${count}</dd></div>
         <div><dt>זמן</dt><dd class="mono">${formatClock(sectionSeconds(section))}</dd></div>
       </dl>
-      <button type="button" class="primary wide" id="start-test">יאללה · מפעילים שעון</button>
+      <button type="button" class="primary wide" id="start-test">יאללה, מפעילות שעון</button>
     </section>
   `;
   document.getElementById("start-test").addEventListener("click", startTest);
@@ -2336,8 +2336,8 @@ function finishExam() {
   const message = prevBest !== null && percent > prevBest
     ? { pose: "cheer", text: `שיא חדש במבחן המלא: ${percent}%! לגמרי מגיעה לך הפסקה עכשיו.` }
     : percent >= PASS_PERCENT
-      ? { pose: "cheer", text: "מבחן שלם מתחילתו ועד סופו. זו בדיוק הסיבולת שצריך." }
-      : { pose: "think", text: "מבחן מלא הוא סוג של מרתון. בסיכום תוכלי לראות בדיוק על מה שווה להתמקד השבוע." };
+      ? { pose: "cheer", text: "עשית מבחן שלם מההתחלה ועד הסוף. זה בדיוק האימון שצריך." }
+      : { pose: "think", text: "מבחן מלא זה ארוך ומעייף, וסיימת אותו. בסיכום רואים על מה כדאי לעבוד." };
 
   app.innerHTML = `
     <section class="results-top">
@@ -2410,7 +2410,7 @@ function showProgress() {
       <section class="empty">
         <img class="empty-tai" src="assets/tai/sleep.svg" alt="" />
         <h1>מחכה לסבב הראשון…</h1>
-        <p class="muted">ברגע שתסיימי סבב ראשון, הגרפים יופיעו כאן. עד אז טיי לוקחת רגע לנוח.</p>
+        <p class="muted">אחרי הסבב הראשון יופיעו כאן הגרפים. בינתיים אני נחה.</p>
         <button type="button" class="primary" id="go-start">בואי נתחיל</button>
       </section>
     `;
@@ -2469,11 +2469,11 @@ function showProgress() {
             </div>
           `).join("")}
         </div>
-      ` : `<p class="chart-empty">עדיין אין מבחן מלא בפרופיל הזה.</p>`}
+      ` : `<p class="chart-empty">עוד לא עשית מבחן מלא.</p>`}
     </section>
 
     <div class="actions end">
-      <button type="button" class="link-btn" id="clear-history">מחיקת ההיסטוריה של הפרופיל</button>
+      <button type="button" class="link-btn" id="clear-history">מחיקת היסטוריית התרגול</button>
     </div>
   `;
 
@@ -2483,7 +2483,7 @@ function showProgress() {
   document.getElementById("clear-history").addEventListener("click", async () => {
     const ok = await askConfirm({
       title: "למחוק את היסטוריית התרגול?",
-      text: "כל הסבבים של הפרופיל הפעיל יימחקו, ואי אפשר לבטל את זה.",
+      text: "כל הסבבים שלך יימחקו, ואי אפשר להחזיר אותם.",
       confirmLabel: "מחיקה",
       danger: true,
     });
@@ -2635,7 +2635,7 @@ function askIfReallyRead(onYes) {
       ${tai("think", "רגע, רגע... קראת הכול? עליי לא עובדים!", { extra: "tai-pop" })}
       <div class="tai-guide-copy">
         <h2 id="tai-check-title">בטוחה שקראת את הדף?</h2>
-        <p id="tai-check-text">הדף הזה כאן בשבילך. כדאי להשקיע בו עוד כמה דקות עכשיו, והשאלות אחר כך ירגישו הרבה יותר קלות.</p>
+        <p id="tai-check-text">עוד כמה דקות על הדף עכשיו, והשאלות יהיו הרבה יותר קלות.</p>
         <div class="tai-check-btns">
           <button type="button" class="primary" data-yes>כן, קראתי באמת</button>
           <button type="button" class="ghost" data-back>אחזור לקרוא עוד קצת</button>
@@ -2702,7 +2702,7 @@ function renderManualIntro() {
   app.innerHTML = `
     <section class="q-screen">
       ${stageTrailHtml("manual")}
-      <p class="q-instruction">קראי את המסמך עד הסוף. ${state.skipExamples ? "אחר כך ממשיכים ישר לשאלות עם שעון." : `אחר כך ${practiceExampleCount(section)} דוגמאות רגועות בלי שעון, ורק אז השאלות.`} שווה לשרבט לעצמך על דף: את כמויות המים, הגבולות, סדר הבדיקות וארבעת מצבי המסך.</p>
+      <p class="q-instruction">קראי את המסמך עד הסוף. ${state.skipExamples ? "אחר כך ממשיכים ישר לשאלות עם שעון." : `אחר כך ${practiceExampleCount(section)} דוגמאות בלי שעון, ואז השאלות.`} כדאי לרשום על דף את כמויות המים, הגבולות, סדר הבדיקות וארבעת מצבי המסך.</p>
       ${renderRulesManual()}
       <div class="q-footer">
         <button type="button" class="link-btn" id="back-home">חזרה לקטגוריות</button>
@@ -2722,7 +2722,7 @@ function renderRulesManual() {
     <article class="manual">
       <header class="manual-head">
         <h2>כללי ההשקיה של הגינה</h2>
-        <p>המערכת משקה עציצים בהפעלות, חלקה אחרי חלקה. אין צורך בידע מוקדם — כל הכללים מופיעים כאן.</p>
+        <p>המערכת משקה עציצים בהפעלות, חלקה אחרי חלקה. לא צריך ידע מוקדם, כל הכללים מופיעים כאן.</p>
       </header>
 
       <figure class="manual-figure">
@@ -2741,7 +2741,7 @@ function renderRulesManual() {
       </section>
 
       <section class="manual-block">
-        <h3>2. כמה מים לוקחת הפעלה</h3>
+        <h3>2. כמה מים צריך לכל הפעלה</h3>
         <table class="manual-table">
           <thead><tr><th>סוג צמח</th><th>כמות בסיסית לעציץ</th></tr></thead>
           <tbody>
@@ -2752,10 +2752,10 @@ function renderRulesManual() {
         </table>
         <ul>
           <li><strong>יום חם:</strong> כל עציץ מקבל עוד כוס אחת מעבר לכמות הבסיסית.</li>
-          <li><strong>תוספות:</strong> כל תוספת שביקשו בהפעלה מוסיפה 5 כוסות ממכל המים (פעם אחת לכל ההפעלה — לא לכל עציץ).</li>
+          <li><strong>תוספות:</strong> כל תוספת שביקשו בהפעלה מוסיפה 5 כוסות ממכל המים (פעם אחת לכל ההפעלה, לא לכל עציץ).</li>
           <li><strong>סידור בחלקה:</strong> סידור העציצים בחלקה לא משנה את כמות המים. רק מספר העציצים קובע.</li>
         </ul>
-        <p class="manual-example"><strong>דוגמה לחישוב:</strong> 10 עציצי ירק עם מזון ביום חם. כל עציץ מקבל 2 + 1 = 3 כוסות. עבור 10 עציצים זה 3 × 10 = 30 כוסות, ועוד 5 כוסות לערבוב המזון — סך הכול 35 כוסות בהפעלה.</p>
+        <p class="manual-example"><strong>דוגמה לחישוב:</strong> 10 עציצי ירק עם מזון ביום חם. כל עציץ מקבל 2 + 1 = 3 כוסות. עבור 10 עציצים זה 3 × 10 = 30 כוסות, ועוד 5 כוסות לערבוב המזון. ביחד 35 כוסות בהפעלה.</p>
       </section>
 
       <section class="manual-block">
@@ -2763,20 +2763,20 @@ function renderRulesManual() {
         <ul>
           <li><strong>מכל המים:</strong> מכל מלא מכיל 60 כוסות.</li>
           <li><strong>מכלי המזון והתרסיס:</strong> נמדדים במנות. כל תוספת בהפעלה לוקחת מנה אחת מהמכל שלה.</li>
-          <li><strong>המשכיות בין הפעלות:</strong> המכלים לא מתמלאים לבד. מה שירד בהפעלה אחת — חסר בהפעלה הבאה (כאשר ההשקיה אכן מתבצעת).</li>
+          <li><strong>בין הפעלה להפעלה:</strong> המכלים לא מתמלאים לבד. מה שהשתמשנו בו בהפעלה אחת לא יהיה בהפעלה הבאה (אם באמת השקו).</li>
         </ul>
       </section>
 
       <section class="manual-block">
         <h3>4. סדר הבדיקות (חשוב!)</h3>
-        <p>המערכת בודקת את התנאים בדיוק בסדר הבא — ועוצרת ברגע שנתקלת בתנאי עוצר:</p>
+        <p>המערכת בודקת לפי הסדר הזה, ועוצרת בבדיקה הראשונה שנכשלת:</p>
         <ol>
-          <li><strong>אדמה:</strong> אם הלחות היא 7 ומעלה — המסך מציג „דילוג” ועוצרים כאן.</li>
-          <li><strong>תוספות:</strong> אם ההפעלה ביקשה תוספת והמכל שלה ריק — המסך מציג „המתנה” ועוצרים.</li>
-          <li><strong>מים:</strong> אם במכל המים יש פחות מים ממה שההפעלה לוקחת — המסך מציג „המתנה” ועוצרים.</li>
+          <li><strong>אדמה:</strong> אם הלחות היא 7 ומעלה, המסך מציג „דילוג” ועוצרים כאן.</li>
+          <li><strong>תוספות:</strong> אם ההפעלה ביקשה תוספת והמכל שלה ריק, המסך מציג „המתנה” ועוצרים.</li>
+          <li><strong>מים:</strong> אם במכל המים יש פחות מים ממה שההפעלה לוקחת, המסך מציג „המתנה” ועוצרים.</li>
         </ol>
-        <p>עברנו את שלוש הבדיקות? משקים.</p>
-        <p class="manual-remark">הערה: מכל ריק של תוספת שלא ביקשו בהפעלה — לא מפריע להשקיה.</p>
+        <p>אם עברנו את שלוש הבדיקות, משקים.</p>
+        <p class="manual-remark">שימי לב: אם לא ביקשו תוספת, לא משנה שהמכל שלה ריק.</p>
       </section>
 
       <section class="manual-block">
@@ -2785,7 +2785,7 @@ function renderRulesManual() {
           <thead><tr><th>מצב במסך</th><th>משמעות</th></tr></thead>
           <tbody>
             <tr><td>הושלם</td><td>העציצים הושקו, ובמכל המים נשארו 10 כוסות או יותר.</td></tr>
-            <tr><td>תזכורת</td><td>העציצים הושקו, אבל במכל המים נשארו פחות מ־10 כוסות — כדאי למלא.</td></tr>
+            <tr><td>תזכורת</td><td>העציצים הושקו, אבל במכל המים נשארו פחות מ־10 כוסות. כדאי למלא.</td></tr>
             <tr><td>המתנה</td><td>חסרים מים או תוספת מבוקשת. לא משקים.</td></tr>
             <tr><td>דילוג</td><td>האדמה רטובה מספיק (לחות 7 ומעלה). לא משקים.</td></tr>
           </tbody>
@@ -2794,12 +2794,12 @@ function renderRulesManual() {
       </section>
 
       <section class="manual-block">
-        <h3>6. פתק מהחלקאי</h3>
+        <h3>6. פתק מהגנן</h3>
         <p>בחלק מהשאלות מופיע פתק צהוב עם עדכון של אותו היום:</p>
         <ul>
           <li>הפתק תקף רק לשאלה שבה הוא מופיע. בשאלה הבאה חוזרים לכללים הרגילים.</li>
-          <li>כשהפתק סותר את המסמך — הפתק קובע. כל שאר הכללים נשארים ללא שינוי.</li>
-          <li>לא כל פתק משנה את התשובה — לפעמים הוא רק עדכון.</li>
+          <li>כשהפתק סותר את המסמך, הפתק קובע. כל שאר הכללים נשארים ללא שינוי.</li>
+          <li>לא כל פתק משנה את התשובה. לפעמים הוא רק עדכון.</li>
         </ul>
       </section>
 
@@ -3014,10 +3014,10 @@ function renderGate() {
       </dl>
       <ul class="gate-tips">
         <li>סמני תשובה בכל שאלה. אפשר לחזור ולשנות דרך הנקודות למעלה, עד ההגשה.</li>
-        <li class="desk-only">מקשים <kbd>1</kbd>-<kbd>4</kbd> בחרי תשובה, והחיצים יעבירו אותך בין השאלות.</li>
+        <li class="desk-only">במקשים <kbd>1</kbd>-<kbd>4</kbd> בוחרים תשובה, ובחיצים עוברים בין השאלות.</li>
         ${section.hasManual ? "<li>המסמך יישאר זמין לך בכל רגע דרך הכפתור „פתיחת המסמך”.</li>" : ""}
       </ul>
-      <button type="button" class="primary wide" id="start-test">מתחילים · השעון רץ</button>
+      <button type="button" class="primary wide" id="start-test">להתחיל ולהפעיל שעון</button>
     </section>
   `;
   document.getElementById("start-test").addEventListener("click", startTest);
@@ -3206,7 +3206,7 @@ function finishTest() {
         </dl>
         ${last
           ? `<p class="muted">הסיכום המלא מחכה לך.</p>`
-          : `<div class="break-note"><strong>השעון עומד עכשיו</strong><p>קחי לגימת מים, כמה נשימות, ואפשר גם לקום להתמתח רגע.</p></div>${nextPartHtml()}`}
+          : `<div class="break-note"><strong>השעון עומד עכשיו</strong><p>אפשר לשתות מים, לנשום ולקום להתמתח.</p></div>${nextPartHtml()}`}
         <button type="button" class="primary wide" id="exam-next">${last ? "לסיכום המלא" : "לחלק הבא ←"}</button>
       </section>
     `;
@@ -3557,7 +3557,7 @@ function renderBody(sectionId, question, selected = null) {
   if (sectionId === "grid") {
     return stackQuestion(
       `<div class="figure-card">${renderNumberGrid(question)}</div>
-      <p class="prompt">איזה מספר מסתתר ולא מופיע בלוח?</p>`,
+      <p class="prompt">איזה מספר חסר בלוח?</p>`,
       choiceList(question.choices, selected, "omr-line"),
     );
   }
@@ -3627,7 +3627,7 @@ function stationHtml({ plant, pots, hot = false, extras = [], soil, water, fert 
 
 function stationFigure(question) {
   return `
-    ${question.note ? `<div class="station-note" role="note"><p class="st-note-title">פתק מהחלקאי <small>רק בשאלה הזו</small></p><p>${isolateMath(question.note)}</p></div>` : ""}
+    ${question.note ? `<div class="station-note" role="note"><p class="st-note-title">פתק מהגנן <small>רק בשאלה הזו</small></p><p>${isolateMath(question.note)}</p></div>` : ""}
     ${question.station ? stationHtml(question.station) : ""}
     <p class="prompt">${isolateMath(question.prompt)}</p>
   `;

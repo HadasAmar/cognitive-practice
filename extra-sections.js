@@ -203,7 +203,7 @@ function buildCubeQuestion(rand, level) {
     if (cell < opp) pairs.push(`${faceName(cell)} ↔ ${faceName(opp)}`);
   });
   const notes = reasons.map((reason, i) => {
-    if (reason === "opposite") return `באפשרות ${i + 1} מופיעות יחד שתי פאות שבכלל אמורות להיות נגדיות.`;
+    if (reason === "opposite") return `באפשרות ${i + 1} רואים יחד שתי פאות נגדיות, וזה לא אפשרי.`;
     if (reason === "order") return `באפשרות ${i + 1} סדר הפאות סביב הפינה או כיוון הסימן לא מסתדרים עם הקיפול.`;
     return null;
   }).filter(Boolean);
@@ -233,6 +233,8 @@ const MATRIX_SHAPES = {
 };
 const MATRIX_FILLS = ["ריקים", "מפוספסים", "מלאים"];
 const MATRIX_ATTRS = { shape: "צורה", count: "מספר", fill: "מילוי" };
+const MATRIX_ONE_SHAPE = { circle: "עיגול", square: "ריבוע", triangle: "משולש", diamond: "מעוין", hexagon: "משושה" };
+const MATRIX_ONE_FILL = ["ריק", "מפוספס", "מלא"];
 const MATRIX_RULE_TEXT = {
   constant: "זהה בכל המשבצות",
   rowConst: "קבוע לאורך כל שורה",
@@ -338,7 +340,7 @@ function buildAttrMatrix(rand, level) {
   }
   const ruleLines = Object.keys(MATRIX_ATTRS).map((attr) => `${MATRIX_ATTRS[attr]}: ${MATRIX_RULE_TEXT[rules[attr].type]}.`);
   return finishMatrixQuestion(rand, level, grid, distractors,
-    `${ruleLines.join(" ")} לכן החסר: ${answerCell.count} ${MATRIX_SHAPES[answerCell.shape]} ${MATRIX_FILLS[answerCell.fill]}.`);
+    `${ruleLines.join(" ")} לכן החסר: ${answerCell.count === 1 ? `${MATRIX_ONE_SHAPE[answerCell.shape]} ${MATRIX_ONE_FILL[answerCell.fill]} אחד` : `${answerCell.count} ${MATRIX_SHAPES[answerCell.shape]} ${MATRIX_FILLS[answerCell.fill]}`}.`);
 }
 
 // --- kinds 2+3: rotating arrows / dots walking around the frame (steps mod 8)
@@ -490,7 +492,7 @@ function buildSumMatrix(rand, level) {
     ? (byCols ? "מספר הצורות למטה = העליונה פחות האמצעית" : "מספר הצורות בשלישית = הראשונה פחות השנייה")
     : (byCols ? "מספר הצורות למטה = העליונה ועוד האמצעית" : "מספר הצורות בשלישית = הראשונה ועוד השנייה");
   const order = byCols ? "" : " (משמאל לימין)";
-  return finishMatrixQuestion(rand, level, grid, distractors, `${where}${order}: ${rule}. ולכן החסר הוא ${answer} ${MATRIX_SHAPES[grid[2][2].shape]}.`);
+  return finishMatrixQuestion(rand, level, grid, distractors, `${where}${order}: ${rule}. ולכן החסר הוא ${answer === 1 ? `${MATRIX_ONE_SHAPE[grid[2][2].shape]} אחד` : `${answer} ${MATRIX_SHAPES[grid[2][2].shape]}`}.`);
 }
 
 const MATRIX_KINDS = ["attr", "arrows", "dots", "lines", "sum"];
@@ -1206,7 +1208,7 @@ function buildDiagramQuestions(rand, level) {
     const taken = condition.holds ? yes : no;
     const takenIndex = condition.holds ? c : d;
     return {
-      prompt: `אם ${conditionText}, כתבו את ${yes.ref} של המילה ${ORD[c]}. אחרת, כתבו את ${no.ref} של המילה ${ORD[d]}.`,
+      prompt: `אם ${conditionText}, בחרי את ${yes.ref} של המילה ${ORD[c]}. אחרת, בחרי את ${no.ref} של המילה ${ORD[d]}.`,
       choices: letterOptions(taken.answer, [condition.holds ? no.answer : yes.answer, ...taken.traps]),
       answer: taken.answer,
       explain: `${condition.why}, אז התנאי ${condition.holds ? "מתקיים" : "לא מתקיים"} ועוברים למילה ${ORD[takenIndex]}. ${letterWalk(taken.word, taken.p, taken.side)}`,
@@ -1289,7 +1291,7 @@ function buildDiagramQuestions(rand, level) {
       const firstB = chars(list[b - 1])[0];
       const lastA = chars(list[a - 1]).slice(-1)[0];
       return {
-        prompt: `חברו את האות הראשונה של המילה ${ORD[a]} לאות האחרונה של המילה ${ORD[b]}, בסדר הזה. איזה צירוף מתקבל?`,
+        prompt: `חברי את האות הראשונה של המילה ${ORD[a]} לאות האחרונה של המילה ${ORD[b]}, בסדר הזה. איזה צירוף מתקבל?`,
         choices: options(answer, [last + first, firstB + lastA, first + firstB, lastA + last].filter((s) => !FINALS[s[0]]), []),
         answer,
         explain: `האות הראשונה של „${list[a - 1]}” היא ${first}, והאות האחרונה של „${list[b - 1]}” היא ${last}. יחד: ${answer}.`,
@@ -1326,7 +1328,7 @@ function buildDiagramQuestions(rand, level) {
       const target = list[t - 1];
       const answer = chars(target)[0];
       return {
-        prompt: `ספרו כמה אותיות יש במילה ${ORD[a]}. מהי האות הראשונה מימין של המילה שנמצאת ברשימה במקום הזה?`,
+        prompt: `ספרי כמה אותיות יש במילה ${ORD[a]}. מהי האות הראשונה מימין של המילה שנמצאת ברשימה במקום הזה?`,
         choices: letterOptions(answer, [chars(list[a - 1])[0], list[t] && chars(list[t])[0], list[t - 2] && chars(list[t - 2])[0], chars(target)[1]]),
         answer,
         explain: `ב„${list[a - 1]}” יש ${t} אותיות. במקום ${t} ברשימה נמצאת „${target}”, והאות הראשונה שלה מימין היא ${answer}.`,
@@ -1683,7 +1685,7 @@ function buildDiagramQuestions(rand, level) {
           { ...answer, sides: answer.sides + 1 },
           { ...answer, fill: fills[(n + 1) % 2] },
         ],
-        explain: `בכל צעד נוספת צלע ויורדת נקודה, כך שצלעות ועוד נקודות הם תמיד ${total}. הצבע מתחלף בכל צעד. לכן הבאה היא בעלת ${answer.sides} צלעות ${answer.dots ? `עם ${steps(answer.dots, "נקודה אחת", "נקודות")}` : "ובלי נקודות"}.`,
+        explain: `בכל צעד נוספת צלע ויורדת נקודה, כך שמספר הצלעות והנקודות ביחד הוא תמיד ${total}. הצבע מתחלף בכל צעד. לכן הבאה היא בעלת ${answer.sides} צלעות ${answer.dots ? `עם ${steps(answer.dots, "נקודה אחת", "נקודות")}` : "ובלי נקודות"}.`,
       };
     },
     countPattern() {
@@ -1697,7 +1699,7 @@ function buildDiagramQuestions(rand, level) {
           sequence: counts.map((count) => ({ kind: "group", unit, count, fill })),
           answer,
           wrong: [{ ...answer, count: 7 }, { ...answer, count: 6 }, { ...answer, count: 9 }],
-          explain: `כל מספר צורות הוא סכום שני הקודמים לו: ${counts.join(", ")}, ולכן הבא הוא 3 + 5 = 8.`,
+          explain: `בכל שלב מספר הצורות הוא הסכום של שני השלבים שלפניו: ${counts.join(", ")}, ולכן הבא הוא 3 + 5 = 8.`,
         };
       }
       const a = int(1, 3);
@@ -1716,7 +1718,7 @@ function buildDiagramQuestions(rand, level) {
           { ...answer, count: answer.count - 1 },
           { ...frame(n + 1), unit: units[0] },
         ],
-        explain: `שתי סדרות שזורות: ב${UNITS[units[0]]} נוספת צורה בכל פעם (${a}, ${a + 1}, ${a + 2}), וב${UNITS[units[1]]} יורדת צורה (${b}, ${b - 1}, ומכאן ${b - 2}).`,
+        explain: `שתי סדרות לסירוגין: ב${UNITS[units[0]]} נוספת צורה בכל פעם (${a}, ${a + 1}, ${a + 2}), וב${UNITS[units[1]]} יורדת צורה (${b}, ${b - 1}, ומכאן ${b - 2}).`,
       };
     },
     nested() {
@@ -1757,7 +1759,7 @@ function buildDiagramQuestions(rand, level) {
           { ...answer, rotate: mod(answer.rotate - rot, 360) },
           { ...answer, rotate: mod(answer.rotate + rot, 360) },
         ],
-        explain: `שתי סדרות שזורות: במקומות האי־זוגיים ה${KIND[kind] || "חץ"} מסתובב ברבע סיבוב ${rot > 0 ? "עם" : "נגד"} כיוון השעון, ובמקומות הזוגיים הנקודה הכתומה זזה ${steps(k, "מקום אחד", "מקומות")}. השלב הבא שייך לסדרה הראשונה.`,
+        explain: `שתי סדרות לסירוגין: במקומות האי־זוגיים ה${KIND[kind] || "חץ"} מסתובב ברבע סיבוב ${rot > 0 ? "עם" : "נגד"} כיוון השעון, ובמקומות הזוגיים הנקודה הכתומה זזה ${steps(k, "מקום אחד", "מקומות")}. השלב הבא שייך לסדרה הראשונה.`,
       };
     },
     rhythm() {

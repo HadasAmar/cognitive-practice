@@ -30,7 +30,7 @@ function layout(title, body, link, button, note = true) {
     <h1 dir="rtl" style="margin:0 0 12px;font-size:22px;${RTL}">${title}</h1>
     <p dir="rtl" style="margin:0 0 22px;font-size:16px;line-height:1.6;${RTL}">${body}</p>
     <div dir="rtl" style="${RTL}"><a href="${link}" style="display:inline-block;background:#1c1b19;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:12px;font-weight:bold">${button}</a></div>
-    ${note ? `<p dir="rtl" style="margin:22px 0 0;font-size:13px;color:#7a7368;line-height:1.6;${RTL}">לא ביקשת את זה? אפשר להתעלם מהמייל בראש שקט.<br>הקישור: <span dir="ltr" style="direction:ltr;unicode-bidi:embed;word-break:break-all">${link}</span></p>` : ""}
+    ${note ? `<p dir="rtl" style="margin:22px 0 0;font-size:13px;color:#7a7368;line-height:1.6;${RTL}">לא ביקשת את זה? אפשר פשוט להתעלם מהמייל.<br>הקישור: <span dir="ltr" style="direction:ltr;unicode-bidi:embed;word-break:break-all">${link}</span></p>` : ""}
   </div>
 </body></html>`;
 }
@@ -48,7 +48,7 @@ function sendVerification(to, name, link) {
     to,
     "אימות כתובת המייל · TestTay",
     `היי ${name}, נשאר רק ללחוץ ולאמת את המייל: ${link}\nהקישור בתוקף ל־24 שעות.`,
-    layout(`היי ${escapeHtml(name)},`, "נשאר רק לאמת את המייל, ואפשר להמשיך באתר. הקישור בתוקף ל־24 שעות.", link, "אימות המייל"),
+    layout(`היי ${escapeHtml(name)},`, "לחצי על הכפתור כדי לאמת את המייל, ואפשר להמשיך באתר. הקישור בתוקף ל־24 שעות.", link, "אימות המייל"),
   );
 }
 
@@ -57,7 +57,7 @@ function sendReset(to, link) {
     to,
     "איפוס סיסמה · TestTay",
     `הקישור לבחירת סיסמה חדשה מחכה לך כאן: ${link}\nהוא בתוקף לשעה אחת.`,
-    layout("איפוס סיסמה", "ביקשת להחליף סיסמה? הכול מוכן, רק ללחוץ ולבחור חדשה. הקישור בתוקף לשעה אחת.", link, "לבחירת סיסמה חדשה"),
+    layout("איפוס סיסמה", "ביקשת להחליף סיסמה? לחצי על הכפתור ובחרי חדשה. הקישור בתוקף לשעה אחת.", link, "לבחירת סיסמה חדשה"),
   );
 }
 
