@@ -165,15 +165,21 @@ function isPracticeRow(row) {
   return (!row.kind || row.kind === "practice") && SECTIONS.some((section) => section.id === row.sectionId);
 }
 
-// The full exam opens after one finished practice round, at any level, in every topic. These are the topics still missing.
-function topicsBeforeExam(history = loadHistory()) {
-  return examTopics().filter((section) => !account.practiced.has(section.id) && !sectionAttempts(section.id, history));
+// The full exam opens after one finished practice round, at any level, in a few of its topics.
+const EXAM_MIN_TOPICS = 5;
+
+function practicedExamTopics(history = loadHistory()) {
+  return examTopics().filter((section) => account.practiced.has(section.id) || sectionAttempts(section.id, history)).length;
 }
 
-function examLockHtml(missing, names = false) {
-  const left = missing.length === 1 ? "נשאר לך עוד נושא אחד" : `נשארו לך עוד ${missing.length} נושאים`;
-  const list = names && missing.length <= 5 ? `: ${missing.map((section) => section.title).join(", ")}` : "";
-  return `<p class="exam-lock" id="exam-lock">${LOCK_ICON}<span>המבחן ייפתח אחרי סבב תרגול אחד לפחות בכל נושא שבמבחן. ${left}${list}.</span></p>`;
+// How many more topics have to be practiced before the exam opens; 0 once it is open.
+function topicsNeededForExam(history = loadHistory()) {
+  return Math.max(0, EXAM_MIN_TOPICS - practicedExamTopics(history));
+}
+
+function examLockHtml(needed) {
+  const left = needed === 1 ? "נשאר לך עוד נושא אחד" : `נשארו לך עוד ${needed} נושאים`;
+  return `<p class="exam-lock" id="exam-lock">${LOCK_ICON}<span>המבחן ייפתח אחרי סבב תרגול אחד ב־${EXAM_MIN_TOPICS} נושאים מתוך נושאי המבחן. ${left}.</span></p>`;
 }
 
 function sectionBest(sectionId, history = loadHistory(), level = null) {
@@ -334,7 +340,7 @@ function focusLabel() {
   if (!section) return "";
   if (!state.exam) return section.title;
   const kind = state.exam.demo ? "מבחן לדוגמה" : "מבחן";
-  return `${section.title} · ${kind} · חלק ${state.exam.index + 1}/${state.exam.sectionIds.length}`;
+  return `<span>${section.title}</span><span class="fb-part"><span class="fb-sep"> · </span>${kind} · חלק ${state.exam.index + 1}/${state.exam.sectionIds.length}</span>`;
 }
 
 function timerHtml() {
@@ -970,7 +976,7 @@ function showWelcome(view = account.view) {
   app.innerHTML = `
     <p class="greet-sub welcome-sub">תרגול למבחנים קוגניטיביים, נושא אחרי נושא, עם טיימר ו<em>מעקב</em> אחרי ההתקדמות.</p>
 
-    <div class="welcome-grid">
+    <div class="welcome-grid guest">
       <section class="sheet auth-card" id="auth-card">${authCardHtml(view)}</section>
       <div class="welcome-side">
         ${tai("pencil", "היי, אני טיי. אפשר להתחבר לחשבון, או להתחיל ממבחן קצר לדוגמה בלי להירשם.", { size: "s" })}
@@ -1908,7 +1914,7 @@ function showHome() {
   const suggestion = homeSuggestion(history);
   const lastExam = [...history].reverse().find((row) => row.kind === "exam");
   const examSeconds = examTotalSeconds();
-  const missing = topicsBeforeExam(history);
+  const needed = topicsNeededForExam(history);
   const thinking = examTopics();
   const knowledge = SECTIONS.filter((section) => section.knowledge);
   const learned = knowledge.filter((section) => account.practiced.has(section.id) || sectionAttempts(section.id, history)).length;
@@ -1928,14 +1934,14 @@ function showHome() {
         <p class="kicker">סימולציה</p>
         <h2>מבחן מלא</h2>
         <p class="muted">${examTopics().length} חלקים · ${examTotalQuestions()} שאלות · כ־${Math.round(examSeconds / 60)} דקות${lastExam ? ` · אחרון <span class="mono">${lastExam.percent}%</span>` : ""}</p>
-        ${missing.length ? examLockHtml(missing) : ""}
+        ${needed ? examLockHtml(needed) : ""}
       </div>
-      <button type="button" class="primary" id="exam-btn"${missing.length ? ' disabled aria-describedby="exam-lock"' : ""}>יאללה למבחן</button>
+      <button type="button" class="primary" id="exam-btn"${needed ? ' disabled aria-describedby="exam-lock"' : ""}>יאללה למבחן</button>
     </section>
 
     <div class="row-head">
       <h2 class="h-sec">קטגוריות</h2>
-      <span class="muted"><span class="mono">${thinking.length - missing.length}/${thinking.length}</span> נושאים תורגלו</span>
+      <span class="muted"><span class="mono">${practicedExamTopics(history)}/${thinking.length}</span> נושאים תורגלו</span>
     </div>
     <p class="path-home">בכל נושא מתחילים בדוגמאות בלי לחץ, ורק אחר כך עוברים לשאלות עם שעון.</p>
     <div class="cat-grid">
@@ -2128,7 +2134,7 @@ function showExamIntro() {
   setTimeTrack(false);
   setProfileTop();
   const exams = loadHistory().filter((row) => row.kind === "exam");
-  const missing = topicsBeforeExam();
+  const needed = topicsNeededForExam();
   app.innerHTML = `
     <button type="button" class="back-link" id="back-home">→ חזרה</button>
     <section class="full-exam">
@@ -2168,8 +2174,8 @@ function showExamIntro() {
               <div><dt>דקות</dt><dd class="mono">${examTotalSeconds() / 60}</dd></div>
             </dl>
             <p>${examPartSizesText()} פני לעצמך כשעה וחצי, עם ההפסקות בין החלקים.</p>
-            <button type="button" class="primary wide" id="start-exam"${missing.length ? ' disabled aria-describedby="exam-lock"' : ""}>אני מוכנה, מתחילות!</button>
-            ${missing.length ? examLockHtml(missing, true) : ""}
+            <button type="button" class="primary wide" id="start-exam"${needed ? ' disabled aria-describedby="exam-lock"' : ""}>אני מוכנה, מתחילות!</button>
+            ${needed ? examLockHtml(needed) : ""}
             ${exams.length ? `<p class="fx-record">שיא <span class="mono">${Math.max(...exams.map((row) => row.percent))}%</span> · אחרון <span class="mono">${exams[exams.length - 1].percent}%</span> · ${exams.length === 1 ? "מבחן אחד" : `${exams.length} מבחנים`}</p>` : ""}
           </section>
           <ol class="fx-rules">
@@ -2199,7 +2205,7 @@ function showExamIntro() {
 
 function startExam(level = "hard") {
   if (lockedScreen(() => startExam(level))) return;
-  if (topicsBeforeExam().length) {
+  if (topicsNeededForExam()) {
     showExamIntro();
     return;
   }

@@ -1587,7 +1587,8 @@ main:focus { outline: none; }
   /* Keep the net small enough for the answers to show without much scrolling. */
   .q-stack .cube-net, .q-stack .solid-net { width: auto; max-width: 100%; height: 220px; object-fit: contain; }
   /* Too wide or too detailed for four across on a phone. */
-  .omr-list.omr-line.omr-words, .omr-list.omr-line.omr-flow, .omr-list.omr-line.omr-solids { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .omr-list.omr-line.omr-words, .omr-list.omr-line.omr-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .omr-list.omr-line.omr-solids { grid-template-columns: minmax(0, 1fr); }
   .omr-list.omr-line[data-n="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
@@ -1678,7 +1679,7 @@ main:focus { outline: none; }
 .cube-net { display: block; width: min(100%, 300px); height: auto; }
 .cube-view { display: block; width: 92px; height: 104px; }
 .solid-net { display: block; width: min(100%, 460px); height: auto; }
-.solid-view { display: block; width: 136px; height: auto; }
+.solid-view { display: block; width: min(100%, 260px); height: auto; margin-inline: auto; }
 .omr-cubes .omr, .omr-matrix .omr { justify-content: flex-start; }
 .matrix-grid {
   display: grid;
@@ -1757,9 +1758,9 @@ main:focus { outline: none; }
 .mini-option.correct { border-color: var(--ok); background: var(--ok-soft); }
 .mini-option b { position: absolute; top: 4px; inset-inline-start: 8px; font-size: 0.8rem; color: var(--muted); }
 .mini-option .cube-view { width: 70px; height: 80px; }
-.mini-option .solid-view { width: 78px; height: auto; }
+.mini-option .solid-view { width: 150px; max-width: 100%; height: auto; }
 .inline-shape .cube-view, .inline-shape .matrix-cell { width: 40px; height: 44px; }
-.inline-shape .solid-view { width: 46px; height: auto; }
+.inline-shape .solid-view { width: 92px; height: auto; }
 
 /* manual illustration */
 
@@ -2914,7 +2915,8 @@ main:focus { outline: none; }
 
   .q-sheet .cube-net, .q-sheet .solid-net { width: auto; max-width: 100%; height: clamp(200px, 27vh, 300px); object-fit: contain; }
   .q-sheet .omr-cubes .omr { gap: 6px; padding: 10px; }
-  .q-sheet .omr-solids .solid-view { width: 118px; height: 100px; object-fit: contain; }
+  .q-sheet .omr-solids .omr { flex-direction: column; gap: 4px; }
+  .q-sheet .omr-solids .solid-view { width: 100%; max-width: 230px; height: 100px; object-fit: contain; }
   .q-sheet .cubes { width: min(100%, 400px); max-height: 300px; }
   .q-sheet .boxes-figure { width: 100%; }
   .q-sheet .omr-matrix .matrix-cell { width: 76px; height: 76px; }
@@ -3061,7 +3063,7 @@ main:focus { outline: none; }
   .q-sheet .omr-matrix .matrix-cell { width: 64px; height: 64px; }
   .q-sheet .cube-net, .q-sheet .solid-net { height: 28vh; }
   .q-sheet .diagram-svg, .q-sheet .cubes { max-height: 30vh; }
-  .q-sheet .omr-solids .solid-view { width: 96px; height: 78px; }
+  .q-sheet .omr-solids .solid-view { height: 80px; }
   .q-stack:has(.inst-grid) { gap: 10px; }
   .q-stack:has(.inst-grid) .q-figure { gap: 8px; }
   .q-sheet .inst-words .chip { padding-block: 4px; font-size: 1.05rem; }
@@ -3164,7 +3166,10 @@ main:focus { outline: none; }
   /* focus bar on small screens */
   .focus-bar { grid-template-columns: 1fr auto; }
   .fb-count { display: none; }
-  .fb-label { font-size: 0.9rem; }
+  .fb-label { font-size: 0.9rem; line-height: 1.25; }
+  .fb-label > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .fb-part { color: var(--muted); font-size: 0.78rem; font-weight: 400; }
+  .fb-sep { display: none; }
   .fb-timer small { display: none; }
 
   .prompt { font-size: 1.1rem; }
@@ -3208,6 +3213,12 @@ main:focus { outline: none; }
   .welcome-grid { grid-template-columns: 1fr; }
   .welcome-side .tai { gap: 6px; }
   .welcome-side .tai-bubble { margin-bottom: 0; }
+  /* On the sign-in page the sample exam comes first, then the form, then Tai. */
+  .welcome-grid.guest .welcome-side { display: contents; }
+  .welcome-grid.guest .demo-card { order: -1; padding-block: 18px; }
+  .welcome-grid.guest .demo-card h2 { font-size: 1.6rem; }
+  .welcome-grid.guest .demo-card .primary { margin-top: 12px; }
+  .welcome-grid.guest .tai { order: 1; }
   .account-facts { grid-template-columns: 1fr; }
   .account-facts div, .account-facts div:nth-child(-n + 2) { grid-column: auto; }
   .account-facts div + div { border-inline-start: 0; border-top: 1.5px solid var(--line); }
