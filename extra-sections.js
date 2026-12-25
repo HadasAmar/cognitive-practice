@@ -559,7 +559,7 @@ const FLOW_OPS = {
   dupLast: { f: (s) => (s.length < 6 ? s + s.slice(-1) : null), text: "מכפיל את האות האחרונה" },
   rotL: { f: (s) => s.slice(1) + s[0], text: "מעביר את האות הראשונה לסוף" },
   rotR: { f: (s) => s.slice(-1) + s.slice(0, -1), text: "מעביר את האות האחרונה להתחלה" },
-  swapEnds: { f: (s) => s.slice(-1) + s.slice(1, -1) + s[0], text: "מחליף בין האות הראשונה לאחרונה" },
+  swapEnds: { f: (s) => (s.length > 1 ? s.slice(-1) + s.slice(1, -1) + s[0] : null), text: "מחליף בין האות הראשונה לאחרונה" },
 };
 const FLOW_ALL_OPS = Object.keys(FLOW_OPS);
 const FLOW_EASY_OPS = ["reverse", "dropFirst", "dropLast", "dupFirst", "dupLast"];

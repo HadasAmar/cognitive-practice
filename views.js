@@ -66,7 +66,8 @@ function renderCubeNet(question) {
 
 function renderCubeView(question, view) {
   const S = 52;
-  const P = ([x, y, z]) => [(x - y) * S * 0.866, (x + y) * S * 0.5 - z * S];
+  // Seen from the front corner: +x is on the left and +y on the right. The other way round draws a mirror image.
+  const P = ([x, y, z]) => [(y - x) * S * 0.866, (x + y) * S * 0.5 - z * S];
   const centers = [[0.5, 0.5, 1], [1, 0.5, 0.5], [0.5, 1, 0.5]];
   const corners = [
     [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]],

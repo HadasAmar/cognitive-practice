@@ -387,6 +387,13 @@ function authRouter(db) {
     rejectBlocked(user);
     if (user) {
       // Google vouches for this address, so an existing email account is linked to it.
+      // An address that was never verified may have been registered by someone else: her password, sessions,
+      // links and devices go, so only the owner of the address gets in.
+      if (!user.emailVerified) {
+        await users.updateOne({ _id: user._id }, { $unset: { passwordHash: "", sessionId: "", devices: "" } });
+        await db.collection("sessions").deleteMany({ userId: user._id });
+        await db.collection("tokens").deleteMany({ userId: user._id });
+      }
       await users.updateOne({ _id: user._id }, { $set: { googleSub: payload.sub, emailVerified: true } });
       user = await users.findOne({ _id: user._id });
     } else {
